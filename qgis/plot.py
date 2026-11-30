@@ -2,6 +2,7 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
+from asyncio.windows_events import NULL
 from enum import Enum
 import math
 import os
@@ -119,7 +120,7 @@ class PrintLayout(QObject):
             # add the translator to the current Qt application
             QCoreApplication.instance().installTranslator(self._translator)
 
-    def init(self, pages_to_plot=[]):
+    def init(self, pages_to_plot=NULL):
         """ Initializes the plot layout and emits the progessChanged signal. """
         if self.__init_called:
             raise RuntimeError("init already called")
