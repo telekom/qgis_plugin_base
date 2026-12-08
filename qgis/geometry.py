@@ -621,7 +621,7 @@ def reorder_points_in_poly_lines(poly_lines, start_point,
         try:
             new_poly_lines.append(__get_poly_line(remaining, new_poly_lines[-1][-1]))
         except ValueError as e:
-            raise ValueError(f"resort error in index {i + 1} from {poly_lines}") from e
+            raise ValueError(f"resort error in index {i + 1} ({poly_lines[i + 1]}) \nfrom {poly_lines}") from e
 
     return new_poly_lines
 
