@@ -50,6 +50,53 @@ def test_gap_finder_wkt_equal(plugin_qgis_new_project):
         raise AssertionError(f"check for point_check_wkt_equal failed")
 
 
+@pytest.mark.parametrize("reverse", [False, True])
+def test_connected_endpoint_can_be_reported_in_two_gaps(plugin_qgis_new_project, reverse):
+    from ..qgis.gap_finder import GapFinder, CheckTypes
+
+    layer = QgsVectorLayer("LineString?crs=epsg:25832", "test", "memory")
+    routes = [
+        "LINESTRING(-0.75 0.2, -5 5)",
+        "LINESTRING(0 0, 0 -5)",
+        "LINESTRING(-5 0, 5 0)",
+        "LINESTRING(0.75 0.2, 5 5)",
+    ]
+    for wkt in reversed(routes) if reverse else routes:
+        assert layer.dataProvider().addFeature(__get_new_feature(wkt))
+
+    finder = GapFinder(layer, [CheckTypes.LineEnds], distance=1,
+                       minimum_distance=0.1, ignore_connected_pairs=True)
+    finder.run()
+
+    gaps = {}
+    for point, mode, details in finder.points:
+        assert mode is CheckTypes.LineEnds
+        gaps.setdefault(details, set()).add((point.x(), point.y()))
+    assert sorted(map(sorted, gaps.values())) == [
+        [(-0.75, 0.2), (0, 0)],
+        [(0, 0), (0.75, 0.2)],
+    ]
+
+
+def test_endpoints_below_minimum_do_not_hide_gap_between_neighbors(plugin_qgis_new_project):
+    from ..qgis.gap_finder import GapFinder, CheckTypes
+
+    layer = QgsVectorLayer("LineString?crs=epsg:25832", "test", "memory")
+    for wkt in [
+        "LINESTRING(0 0, 0 -5)",
+        "LINESTRING(-0.75 0, -5 5)",
+        "LINESTRING(0.75 0, 5 5)",
+    ]:
+        assert layer.dataProvider().addFeature(__get_new_feature(wkt))
+
+    finder = GapFinder(layer, [CheckTypes.LineEnds], distance=2, minimum_distance=1)
+    finder.run()
+
+    assert {(point.x(), point.y()) for point, _, _ in finder.points} == {
+        (-0.75, 0), (0.75, 0),
+    }
+
+
 def test_gap_finder_on_segment(plugin_qgis_new_project):
     from ..qgis.gap_finder import GapFinder, CheckTypes
 
