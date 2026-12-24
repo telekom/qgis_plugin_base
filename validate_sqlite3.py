@@ -278,7 +278,7 @@ def _get_indexes(
         JOIN pragma_index_list(t.name, 'main') AS il
         LEFT JOIN main.sqlite_master AS s ON s.type = 'index' AND s.name = il.name
         LEFT JOIN pragma_index_xinfo(il.name, 'main') AS x ON x."key" = 1
-        WHERE t.type = 'table' AND t.name NOT LIKE 'sqlite_%'
+        WHERE t.type = 'table' AND lower(substr(t.name, 1, 7)) <> 'sqlite_'
         ORDER BY t.name, il.name, x.seqno
     """)
     named = {}
