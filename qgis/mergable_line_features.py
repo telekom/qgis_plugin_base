@@ -2,35 +2,48 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-from typing import Dict, List, Tuple, Union, Optional
+""" Sort connected line features into ordered groups. """
 
-from qgis.core import (QgsGeometry, QgsPointXY, QgsFeatureIterator, QgsFeature, QgsWkbTypes,
-                       QgsSpatialIndex, QgsRectangle)
+from typing import Dict, List, Optional, Tuple, Union
+
+from qgis.core import (
+    QgsFeature,
+    QgsFeatureIterator,
+    QgsGeometry,
+    QgsPointXY,
+    QgsRectangle,
+    QgsSpatialIndex,
+    QgsWkbTypes,
+)
 from qgis.PyQt.QtCore import QObject, pyqtSignal
 
+from .. import constants
 from .geometry import get_polyline
 from .geometry_sort_line import get_neighbor_type
-from .. import constants
 
 
 class GroupMergableLineFeatures(QObject):
-    """ Small helper class with the option to a progressbar to get mergable line features.
-
-        :param features: List of QgsFeatures to group by their coordinates
-        :param epsilon: Epsilon/Tolerance for some coordinate precisions
-    """
+    """ Sort connected line features and report progress. """
 
     # pyqtSignal(current step, max steps, text)
     progressChanged = pyqtSignal(int, int, str, name="progressChanged")
 
-    def __init__(self, features: Union[List[QgsFeature], QgsFeatureIterator],
-                 epsilon: float = constants.EPSILON,
-                 parent: Optional[QObject]=None):
+    def __init__(
+        self,
+        features: Union[List[QgsFeature], QgsFeatureIterator],
+        epsilon: float = constants.EPSILON,
+        parent: Optional[QObject] = None,
+    ):
+        """ Initialize the feature grouper.
 
+            :param features: Features to group by their coordinates.
+            :param epsilon: Coordinate comparison tolerance.
+            :param parent: Optional QObject parent.
+        """
         super().__init__(parent)
 
         if not isinstance(features, list):
-            # convert a tuple to a list, fetch all features from the iterator
+            # Materialize the iterator so the feature collection can be reused.
             features = list(features)
 
         # internal attributes
@@ -42,7 +55,15 @@ class GroupMergableLineFeatures(QObject):
         self.fid_to_possible_poly_line = {}
 
     @staticmethod
-    def __get_polyline(feature: QgsFeature) -> List[QgsFeature]:
+    def __get_polyline(feature: QgsFeature) -> List[QgsPointXY]:
+        """ Return a line feature's vertices, rejecting non-line geometries.
+
+            :param feature: Feature whose geometry is converted to a polyline.
+
+            :return: Vertices in the feature geometry.
+
+            :raises ValueError: If the feature geometry is not a line.
+        """
         geometry = feature.geometry()
         if geometry.type() != QgsWkbTypes.LineGeometry:
             geometry_type_name = QgsWkbTypes.geometryDisplayString(geometry.type())
@@ -53,8 +74,11 @@ class GroupMergableLineFeatures(QObject):
         return poly_line
 
     def run(self) -> List[List[QgsFeature]]:
-        """ Sorts a list of QgsFeature (geometry = LineString) by given line end points.
-            Not connected features will be sorted in a separate feature list.
+        """ Sort features into groups connected by line endpoints.
+
+            Disconnected features are returned in separate groups.
+
+            :return: Feature groups ordered along their connected geometries.
         """
         # internal mappings
         feature_list = [(f.id(), self.__get_polyline(f), f) for f in self.__features]
@@ -68,11 +92,19 @@ class GroupMergableLineFeatures(QObject):
 
         max_progress = len(self.__features)
 
-        # helper to pop the first key and value from the features to check
-        lambda_pop = lambda: all_feature_dict.pop(list(all_feature_dict.keys())[0])
+        # A stable cursor skips neighbours already consumed without rescanning deleted keys.
+        remaining_feature_ids = iter(feature_dict)
+
+        def pop_next_feature() -> Tuple[int, List[QgsPointXY], QgsFeature]:
+            """ Remove and return the next feature not already consumed. """
+            return all_feature_dict.pop(
+                next(fid for fid in remaining_feature_ids if fid in all_feature_dict)
+            )
 
         # init values with the first feature to pop from the main dictionary
-        all_sorted_geometries: List[List[Tuple[int, List[QgsPointXY], QgsFeature]]] = [[lambda_pop()]]
+        all_sorted_geometries: List[List[Tuple[int, List[QgsPointXY], QgsFeature]]] = [
+            [pop_next_feature()]
+        ]
         current_sorting_list = all_sorted_geometries[-1]
         # remove from the spatial index
         spatial.deleteFeature(current_sorting_list[0][2])
@@ -92,19 +124,23 @@ class GroupMergableLineFeatures(QObject):
             # distance does not matter here
             fids = set(spatial.intersects(bbox_1)) | set(spatial.intersects(bbox_2))
 
-            for i, element in enumerate(map(lambda fid_: all_feature_dict[fid_], fids)):
+            for fid in fids:
                 # unpack the current intersecting feature data
-                fid, poly_line, _ = element
+                _, poly_line, _ = all_feature_dict[fid]
                 feature_to_check = feature_dict[fid]
 
-                if (first_n_type := get_neighbor_type(current_poly_line, poly_line, self.__epsilon)) == constants.N_LEFT:
+                if (
+                    first_n_type := get_neighbor_type(current_poly_line, poly_line, self.__epsilon)
+                ) == constants.N_LEFT:
                     current_sorting_list.insert(0, all_feature_dict.pop(fid))
                     spatial.deleteFeature(feature_to_check)
                     current_poly_line = poly_line + current_poly_line[1:]
                     found = True
                     break
 
-                if (last_n_type := get_neighbor_type(current_poly_line, poly_line, self.__epsilon)) == constants.N_RIGHT:
+                if (
+                    last_n_type := get_neighbor_type(current_poly_line, poly_line, self.__epsilon)
+                ) == constants.N_RIGHT:
                     current_sorting_list.append(all_feature_dict.pop(fid))
                     spatial.deleteFeature(feature_to_check)
                     current_poly_line.extend(poly_line[1:])
@@ -141,7 +177,7 @@ class GroupMergableLineFeatures(QObject):
                 })
 
                 # start the next iteration
-                all_sorted_geometries.append([lambda_pop()])
+                all_sorted_geometries.append([pop_next_feature()])
                 current_sorting_list = all_sorted_geometries[-1]
                 current_poly_line = current_sorting_list[0][1].copy()
                 spatial.deleteFeature(current_sorting_list[0][2])
