@@ -10,7 +10,6 @@ import pytest
 from qgis.analysis import QgsVectorLayerDirector
 from qgis.core import QgsFeature, QgsGeometry, QgsPointXY, QgsVectorLayer
 
-from ..qgis.path_finder_v2 import PathFinderMethods, PathFinderV2
 from .fixtures import plugin_qgis_new_project
 
 
@@ -53,6 +52,8 @@ def test_batch_matches_individual_routes(
         :param direction: Direction mode used to construct the network graph.
         :param target_xs: X coordinates of destination points.
     """
+    from ..qgis.path_finder_v2 import PathFinderMethods, PathFinderV2
+
     starts = [QgsPointXY(x, 0) for x in (0, 5, 10, 20, 100, 110)]
     starts.append(QgsPointXY(5, 1))
     ends = [QgsPointXY(x, 0) for x in target_xs]
@@ -92,6 +93,8 @@ def test_batch_fallback_only_for_unresolved_starts(
         :param network: Test network layer.
         :param monkeypatch: Pytest fixture for replacing the route method.
     """
+    from ..qgis.path_finder_v2 import PathFinderMethods, PathFinderV2
+
     starts = [QgsPointXY(0, 0), QgsPointXY(100, 0), QgsPointXY(5, 1)]
     ends = [QgsPointXY(20, 0)]
     finder = PathFinderV2(network, vector_layer_director_graph_points=starts + ends)
@@ -127,6 +130,8 @@ def test_batch_other_method_order_and_empty_inputs(
         :param network: Test network layer.
         :param monkeypatch: Pytest fixture for replacing the route method.
     """
+    from ..qgis.path_finder_v2 import PathFinderMethods, PathFinderV2
+
     finder = PathFinderV2(network)
     starts, ends = [QgsPointXY(0, 0)], [QgsPointXY(20, 0)]
     calls = []
