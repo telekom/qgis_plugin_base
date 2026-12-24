@@ -32,6 +32,10 @@ Last tested with QGIS version: 3.40.7
 
 Some tests may require a different setup or must fulfill some requirements.
 
+Run `python test.py` with a QGIS-compatible Python environment and the test dependencies installed.
+The runner initializes QGIS, runs the tests in this repository and returns the pytest exit status.
+It does not load authentication configurations from `QGIS_PYTEST_AUTHENTICATION_CONFIG_DIR`.
+
 Do not use the pytest plugin `pytest-qgis`. This may result in some mock issues.
 
 ### Environment Variable `QGIS_PYTEST_AUTHENTICATION_CONFIG_DIR`
