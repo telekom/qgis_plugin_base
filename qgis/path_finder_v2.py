@@ -2,89 +2,107 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
+""" Find routes and feature IDs on line-based network layers. """
+
 import processing
 
+from collections import deque
 from enum import auto
+from typing import Any, Callable, Deque, Dict, List, Optional, Set, Tuple
 
+from qgis.analysis import (
+    QgsGraphAnalyzer,
+    QgsGraphBuilder,
+    QgsNetworkDistanceStrategy,
+    QgsNetworkStrategy,
+    QgsVectorLayerDirector,
+)
+from qgis.core import (
+    QgsFeature,
+    QgsFeatureRequest,
+    QgsFeatureSink,
+    QgsGeometry,
+    QgsPointXY,
+    QgsProcessingException,
+    QgsSpatialIndexKDBush,
+    QgsTracer,
+    QgsVectorLayer,
+    QgsWkbTypes,
+)
 from qgis.PyQt.QtCore import QObject
-from qgis.core import (QgsVectorLayer, QgsProcessingException, QgsPointXY, QgsWkbTypes, QgsTracer,
-                       QgsSpatialIndexKDBush, QgsFeatureRequest, QgsFeature, QgsGeometry, QgsFeatureSink)
-from qgis.analysis import (QgsVectorLayerDirector, QgsNetworkDistanceStrategy, QgsNetworkStrategy,
-                           QgsGraphBuilder, QgsGraphAnalyzer)
 
-from typing import Optional, List, Dict, Callable, Any
-
-from .geometry import remove_duplicated_points, get_transform, get_polyline, is_point_on_line
 from ..constants import EPSILON
 from ..enum_ import Enum
+from .geometry import get_polyline, get_transform, is_point_on_line, remove_duplicated_points
 
 
 class PathFinderMethods(Enum):
-    """ Methods in a default order for the PathFinderV2. """
+    """ Available route calculation methods. """
 
     ProcessingDijkstra = auto()
-    """ Uses the processing algorithm 'native:shortestpathpointtopoint' """
+    """ Use the processing algorithm 'native:shortestpathpointtopoint'. """
 
     Dijkstra = auto()
-    """ Use the 'QgsGraphAnalyzer.dijkstra' method """
+    """ Use the 'QgsGraphAnalyzer.dijkstra' method. """
 
     ShortestTree = auto()
-    """ Use the 'QgsGraphAnalyzer.shortestTree' method """
+    """ Use the 'QgsGraphAnalyzer.shortestTree' method. """
 
     Tracer = auto()
-    """ Use the implementation from the QgsTracer class with 'QgsTracer.findShortestPath()'. """
+    """ Use the QgsTracer implementation through 'QgsTracer.findShortestPath()'. """
 
 
 class PathFinderFidRouteModes(Enum):
+    """ Coordinate comparison modes for feature ID routes. """
+
     STRICT = auto()
-    """ "strict" that the found fid route must start and end with the given points. """
+    """ Require the feature ID route to start and end at the given points. """
 
     CONTAINS = auto()
-    """ "contains" is less strict to get fids with some overlapping points, 
-        but not fully included in the path.
-    """
+    """ Include features that overlap the route without being fully contained. """
 
 
 class PathFinderV2(QObject):
+    """ Find paths and corresponding feature IDs on a single-part line network. """
 
-    def __init__(self, network_layer: QgsVectorLayer, *,
-                 vector_layer_director_params: Optional[dict] = None,
-                 vector_layer_director_dijkstra_strategy: QgsNetworkStrategy = None,
-                 epsilon: float = EPSILON,
-                 vector_layer_director_graph_points: Optional[List[QgsPointXY]] = None,
-                 processing_dijkstra_params: Optional[Dict[str, Any]] = None,
-                 parent: Optional[QObject] = None):
-        """ The Path Finder helps to find the shortest/fastest path on a line layer (LineString, not multipart).
-            The Path Finder can find the route with different methods from QGIS
-            and can find the underlying feature ids from the found polyline list based on equality and intersection.
+    def __init__(
+        self,
+        network_layer: QgsVectorLayer,
+        *,
+        vector_layer_director_params: Optional[Dict[str, Any]] = None,
+        vector_layer_director_dijkstra_strategy: Optional[QgsNetworkStrategy] = None,
+        epsilon: float = EPSILON,
+        vector_layer_director_graph_points: Optional[List[QgsPointXY]] = None,
+        processing_dijkstra_params: Optional[Dict[str, Any]] = None,
+        parent: Optional[QObject] = None,
+    ):
+        """ Initialize routing strategies and graph builders for a network layer.
 
-            This class is reusable as an object, until the used network layer has been changed with geometry data.
+            The instance can be reused until the network layer's geometry changes.
 
-            :param network_layer: Layer to find the route on (must be a layer from geometry type LineString).
-            :param vector_layer_director_params: Additional arguments parsed as kwargs to the QgsVectorLayerDirector.
-                                                 The kwarg 'source' will be overwritten with the network_layer.
-            :param vector_layer_director_dijkstra_strategy: Strategy for the Dijkstra method
-                                                            with the QgsVectorLayerDirector.
-                                                            Defaults to QgsNetworkDistanceStrategy()
-            :param epsilon: Epsilon value for point comparison.
-            :param vector_layer_director_graph_points: All points that should be tied in the graph.
-                                                       Case 1: Find the route only for one given start and end,
-                                                               then provide a list with only this to points.
-                                                       Case 2: Reusing the Path Finder a list of many points,
-                                                               that should be used in the following
-                                                               path finding progress.
-           :param processing_dijkstra_params: Additional processing algorithm arguments.
-                                              Defaults to internal preset values.
+            :param network_layer: Single-part LineString layer to route on.
+            :param vector_layer_director_params: Keyword arguments for QgsVectorLayerDirector; ``source`` is replaced
+                                                 with the network layer.
+            :param vector_layer_director_dijkstra_strategy: Strategy for the director's Dijkstra method.
+                                                             Defaults to QgsNetworkDistanceStrategy().
+            :param epsilon: Tolerance used for point comparisons.
+            :param vector_layer_director_graph_points: Points to tie into the graph. Include the query endpoints for
+                                                       one route, or provide all points for repeated route queries.
+            :param processing_dijkstra_params: Processing algorithm arguments, or the internal defaults.
+            :param parent: Optional QObject parent.
 
+            :raises ValueError: If the network layer is not a single-part LineString layer.
         """
         super().__init__(parent)
 
         # pre-check some basic data
         wkb_type = network_layer.wkbType()
         if wkb_type != QgsWkbTypes.LineString:
-            raise ValueError(f"The given network_layer ('{network_layer.id()}') "
-                             f"is not from type {QgsWkbTypes.displayString(QgsWkbTypes.LineString)}, "
-                             f"but got {QgsWkbTypes.displayString(wkb_type)}")
+            raise ValueError(
+                f"The given network_layer ('{network_layer.id()}') "
+                f"is not from type {QgsWkbTypes.displayString(QgsWkbTypes.LineString)}, "
+                f"but got {QgsWkbTypes.displayString(wkb_type)}"
+            )
 
         # set default variables
         self.__network_layer = network_layer
@@ -136,12 +154,95 @@ class PathFinderV2(QObject):
         # layer id: {layer fid: poly line]
         self.__layer_fid_to_polyline: Dict[str, Dict[int, List[QgsPointXY]]] = {}
 
-    def __get_layer_director_dijkstra(self) -> QgsVectorLayerDirector:
-        """ Returns the QgsVectorLayerDirector for the internal Dijkstra solution.
-            The director will be set to self to become reusable in this object.
-            The initial creation of the director may take a moment.
+    def get_reachability(
+        self,
+        start_points: List[QgsPointXY],
+        end_points: List[QgsPointXY],
+        methods: List[PathFinderMethods],
+        progress: Optional[Callable[[int, int], None]] = None,
+    ) -> List[bool]:
+        """ Determine whether each start point can reach any destination.
 
-            This director is reusable in the method PathFinderMethods.Dijkstra.
+            For Dijkstra-first checks, the shared graph is traversed backwards from exact destination vertices.
+            Missing exact vertices use the configured fallback methods; tied or snapped coordinates are not
+            substituted. Other method orders use point-to-point route calculations.
+
+            Supply all query points through ``vector_layer_director_graph_points`` at construction and recreate the
+            instance after network geometry changes. Progress receives ``(current, total)``.
+
+            :param start_points: Points from which to search for a route.
+            :param end_points: Points accepted as route destinations.
+            :param methods: Ordered route calculation methods.
+            :param progress: Optional callback receiving completed and total start-point counts.
+
+            :return: Whether each start point can reach at least one destination.
+
+            :raises ValueError: If no route calculation methods are provided.
+        """
+        if not methods:
+            raise ValueError("no methods defined")
+        reachable = [False] * len(start_points)
+        if not start_points or not end_points:
+            return reachable
+        if progress is not None:
+            progress(0, len(start_points))
+
+        fallback_methods = methods
+        if methods[0] == PathFinderMethods.Dijkstra:
+            self.__get_layer_director_dijkstra()
+            graph = self.__graph_builder_dijkstra.graph()
+            vertex_ids: Dict[QgsPointXY, int] = {}
+            for vertex_id in range(graph.vertexCount()):
+                vertex_ids.setdefault(graph.vertex(vertex_id).point(), vertex_id)
+            targets = {vertex_ids[point] for point in end_points if point in vertex_ids}
+            labels: Dict[int, Set[int]] = {}
+            pending: Deque[Tuple[int, int]] = deque()
+
+            def visit(vertex_id: int, target: int):
+                """ Record a destination label and queue newly visited vertices.
+
+                    :param vertex_id: Graph vertex to label.
+                    :param target: Destination vertex represented by the label.
+                """
+                origins = labels.setdefault(vertex_id, set())
+                # Two distinct targets suffice to exclude a start == end route,
+                # which the existing Dijkstra implementation treats as empty.
+                if target not in origins and len(origins) < 2:
+                    origins.add(target)
+                    pending.append((vertex_id, target))
+
+            for target in targets:
+                visit(target, target)
+            while pending:
+                vertex_id, target = pending.popleft()
+                for edge_id in graph.vertex(vertex_id).incomingEdges():
+                    visit(graph.edge(edge_id).fromVertex(), target)
+
+            for index, point in enumerate(start_points):
+                vertex_id = vertex_ids.get(point, -1)
+                reachable[index] = any(
+                    target != vertex_id for target in labels.get(vertex_id, ())
+                )
+            fallback_methods = [
+                method for method in methods if method != PathFinderMethods.Dijkstra
+            ]
+
+        for index, point in enumerate(start_points):
+            if progress is not None:
+                progress(index, len(start_points))
+            if not reachable[index] and fallback_methods:
+                reachable[index] = any(
+                    self.get_poly_line(point, end, methods=fallback_methods)
+                    for end in end_points
+                )
+        if progress is not None:
+            progress(len(start_points), len(start_points))
+        return reachable
+
+    def __get_layer_director_dijkstra(self) -> QgsVectorLayerDirector:
+        """ Return the reusable director for the Dijkstra route method.
+
+            :return: Initialized vector layer director.
         """
         if self.__vector_layer_director_dijkstra is not None:
             # already set, return it
@@ -159,13 +260,9 @@ class PathFinderV2(QObject):
         return self.__vector_layer_director_dijkstra
 
     def __get_layer_director_shortest(self) -> QgsVectorLayerDirector:
-        """ Returns the QgsVectorLayerDirector for the internal shortest tree solution.
-            The director will be set to self to become reusable in this object.
-            The initial creation of the director may take a moment.
+        """ Return the reusable director for the shortest-tree route method.
 
-            The created directory does not have a strategy.
-
-            This director is reusable in the method PathFinderMethods.ShortestTree.
+            :return: Initialized vector layer director.
         """
         if self.__vector_layer_director_shortest is not None:
             # already set, return it
@@ -182,8 +279,9 @@ class PathFinderV2(QObject):
         return self.__vector_layer_director_shortest
 
     def __get_tracer(self) -> QgsTracer:
-        """ Returns the QgsTracer with preset values.
-            The tracer is reusable in the method PathFinderMethods.Tracer.
+        """ Return the reusable tracer configured for the network layer.
+
+            :return: Initialized QGIS tracer.
         """
         if self.__tracer is not None:
             # already created the tracer, return it
@@ -206,14 +304,19 @@ class PathFinderV2(QObject):
 
     def get_poly_line(self, start_point: QgsPointXY, end_point: QgsPointXY,
                       methods: Optional[List[PathFinderMethods]] = None) -> List[QgsPointXY]:
-        """ Returns the found route of points as a poly line.
-            In case of no route or an error, the returned list is empty.
-            The first (index 0) point in the return list is 'start_point' and the last (index -1) is 'end_point'.
+        """ Find a route as an ordered list of points.
+
+            An empty list is returned if no route is found. The first and last points correspond to the requested
+            start and end points.
 
             :param start_point: Start point for the route
             :param end_point: Destination point for the route
             :param methods: Ordered/Prioritized methods to calculate the poly line.
                             First match results into the found route.
+
+            :return: Route vertices, or an empty list if no route is found.
+
+            :raises ValueError: If an empty method list is provided.
         """
         if methods is None:
             methods = PathFinderMethods.members().values()
@@ -240,12 +343,13 @@ class PathFinderV2(QObject):
 
     def __get_fixed_poly_line(self, start_point: QgsPointXY, end_point: QgsPointXY,
                               poly_line: List[QgsPointXY]) -> List[QgsPointXY]:
-        """ Fixes the found poly_line, to add the missing start vertex, add the missing end vertex
-            or update the vertex to fix inaccuracies with the coordinates.
+        """ Add missing endpoints and correct endpoint coordinate inaccuracies.
 
             :param start_point: Start point for the route.
             :param end_point: Destination point for the route.
-            :param poly_line: Polyline to fix.
+            :param poly_line: Route vertices to correct.
+
+            :return: Corrected route vertices.
         """
         poly_line = poly_line.copy()
 
@@ -269,17 +373,14 @@ class PathFinderV2(QObject):
         return poly_line
 
     def get_poly_line_director_dijkstra(self, start_point: QgsPointXY, end_point: QgsPointXY) -> List[QgsPointXY]:
-        """ Returns the found route of points as a poly line.
-            Uses the python based Dijkstra implementation from PyQGIS.
+        """ Find a route with the PyQGIS Dijkstra implementation.
 
-            This implementation orientated at PyQGIS Cookbook and C++ implementation.
+            The graph is reused when it has already been created.
 
-            Reuses the created graph if present, otherwise create it.
+            :param start_point: Start point, which should be included in ``vector_layer_director_graph_points``.
+            :param end_point: Destination point, which should be included in ``vector_layer_director_graph_points``.
 
-            :param start_point: Start point for the route. The provided point should be included
-                                in the vector_layer_director_graph_points argument list.
-            :param end_point: Destination point for the route. The provided point should be included
-                              in the vector_layer_director_graph_points argument list.
+            :return: Route vertices, or an empty list if no route is found.
         """
 
         # create the director and graph, if not exists
@@ -322,17 +423,17 @@ class PathFinderV2(QObject):
         new_points.reverse()
         return new_points
 
-    def get_poly_line_processing_dijkstra(self, start_point: QgsPointXY, end_point: QgsPointXY):
-        """ Returns the found route of points as a poly line.
-            Uses the C++ Dijkstra implementation from QGIS with the processing plugin.
-            The algorithm name is 'native:shortestpathpointtopoint'.
+    def get_poly_line_processing_dijkstra(
+        self, start_point: QgsPointXY, end_point: QgsPointXY
+    ) -> List[QgsPointXY]:
+        """ Find a route using QGIS's native point-to-point shortest-path algorithm.
 
-            No reuse of created graphs in the background.
+            The processing algorithm is ``native:shortestpathpointtopoint`` and does not reuse a graph between calls.
 
-            :param start_point: Start point for the route. The provided point should be included
-                                in the vector_layer_director_graph_points argument list.
-            :param end_point: Destination point for the route. The provided point should be included
-                              in the vector_layer_director_graph_points argument list.
+            :param start_point: Start point for the route.
+            :param end_point: Destination point for the route.
+
+            :return: Route vertices, or an empty list if no route is found.
         """
 
         # prepare the algorithm arguments
@@ -372,17 +473,14 @@ class PathFinderV2(QObject):
             return poly_line
 
     def get_poly_line_shortest_tree(self, start_point: QgsPointXY, end_point: QgsPointXY) -> List[QgsPointXY]:
-        """ Returns the found route of points as a poly line.
-            Uses the python based shortest tree implementation from PyQGIS.
+        """ Find a route using the PyQGIS shortest-tree implementation.
 
-            This implementation orientated at PyQGIS Cookbook and C++ implementation.
+            The graph is reused when it has already been created.
 
-            Reuses the created graph if present, otherwise create it.
+            :param start_point: Start point, which should be included in ``vector_layer_director_graph_points``.
+            :param end_point: Destination point, which should be included in ``vector_layer_director_graph_points``.
 
-            :param start_point: Start point for the route. The provided point should be included
-                                in the vector_layer_director_graph_points argument list.
-            :param end_point: Destination point for the route. The provided point should be included
-                              in the vector_layer_director_graph_points argument list.
+            :return: Route vertices, or an empty list if no route is found.
         """
 
         # prepare the director and get the graph
@@ -423,15 +521,12 @@ class PathFinderV2(QObject):
         return points
 
     def get_poly_line_tracer(self, start_point: QgsPointXY, end_point: QgsPointXY) -> List[QgsPointXY]:
-        """ Returns the found route of points as a poly line.
-            Uses the QgsTracer.
+        """ Find a route using QgsTracer.
 
-            Reuses the created tracer if present, otherwise create it.
+            :param start_point: Start point for the route.
+            :param end_point: Destination point for the route.
 
-            :param start_point: Start point for the route. The provided point should be included
-                                in the vector_layer_director_graph_points argument list.
-            :param end_point: Destination point for the route. The provided point should be included
-                              in the vector_layer_director_graph_points argument list.
+            :return: Route vertices returned by the tracer.
         """
         # get the tracer
         tracer = self.__get_tracer()
@@ -445,17 +540,16 @@ class PathFinderV2(QObject):
                       methods: Optional[List[PathFinderMethods]] = None,
                       *,
                       mode: PathFinderFidRouteModes = PathFinderFidRouteModes.STRICT) -> List[int]:
-        """ Returns a sorted feature id list based on the found path with the start and end point.
-            The start_point and the end_point must be equal to the first
-            or last vertex in the first or last poly line from the fid list.
+        """ Return feature IDs along a route between the given endpoints.
 
             :param start_point: Start point for the route.
             :param end_point: Destination point for the route.
-            :param origin_layer: Optional layer to get the feature ids from. Defaults to the network_layer.
-                                 The CRS must be equal to the network layer.
+            :param origin_layer: Layer for feature IDs; defaults to the network layer and must use the same CRS.
             :param methods: Ordered/Prioritized methods to calculate the poly line.
                             First match results into the found route.
-            :param mode: Mode for coordinates comparison
+            :param mode: Coordinate comparison mode.
+
+            :return: Feature IDs ordered along the route, or an empty list if no route is found.
         """
         # get the polyline path from the network layer
         if not (poly_line := self.get_poly_line(start_point, end_point, methods)):
@@ -466,20 +560,19 @@ class PathFinderV2(QObject):
     def get_fid_route_from_line(
             self,
             start_point: QgsPointXY, end_point: QgsPointXY,
-            poly_line: list[QgsPointXY],
+            poly_line: List[QgsPointXY],
             origin_layer: Optional[QgsVectorLayer] = None,
             *,
             mode: PathFinderFidRouteModes = PathFinderFidRouteModes.STRICT) -> List[int]:
-        """ Returns a sorted feature id list based on the give poly line with the start and end point.
-            The start_point and the end_point must be equal to the first
-            or last vertex in the first or last poly line from the polyline.
+        """ Return feature IDs whose geometries overlap consecutive route vertices.
 
             :param start_point: Start point for the route.
             :param end_point: Destination point for the route.
             :param poly_line: Polyline from start_point to end_point.
-            :param origin_layer: Optional layer to get the feature ids from. Defaults to the network_layer.
-                                 The CRS must be equal to the network layer.
-            :param mode: Mode for coordinates comparison
+            :param origin_layer: Layer for feature IDs; defaults to the network layer and must use the same CRS.
+            :param mode: Coordinate comparison mode.
+
+            :return: Feature IDs ordered along the route.
         """
 
         # layer to use
@@ -547,7 +640,14 @@ class PathFinderV2(QObject):
         return feature_ids
 
     def __get_fid_route_spatial_index(self, layer: QgsVectorLayer) -> QgsSpatialIndexKDBush:
-        """ Returns the existing spatial index for this layer or create a new one. """
+        """ Return the cached spatial index for a layer, creating it if needed.
+
+            :param layer: Layer whose feature vertices are indexed.
+
+            :return: Spatial index of the layer's feature vertices.
+
+            :raises ValueError: If the layer contains no non-empty geometries.
+        """
         layer_id = layer.id()
         if layer_id in self.__spatial_indices_fid_routes:
             # spatial index for this layer already created
@@ -561,7 +661,7 @@ class PathFinderV2(QObject):
         mem_layer_uri = f"Point?crs={self.__network_layer.dataProvider().crs().authid()}"
         mem_layer = QgsVectorLayer(mem_layer_uri, "memory", "memory")
         self.__layer_fid_to_polyline[layer_id] = layer_fid_to_polyline = {}
-        self.__mem_feature_id_to_layer_fid_id[layer_id] = mem_feature_id_to_layer_fid_id= {}
+        self.__mem_feature_id_to_layer_fid_id[layer_id] = mem_feature_id_to_layer_fid_id = {}
 
         for feature in layer.getFeatures(request):
 
@@ -588,8 +688,10 @@ class PathFinderV2(QObject):
                 mem_feature_id += 1
 
         if mem_layer.featureCount() < 1:
-            raise ValueError(f"the memory layer is empty, no features available. "
-                             f"The source layer's id is '{layer_id}'")
+            raise ValueError(
+                f"the memory layer is empty, no features available. "
+                f"The source layer's id is '{layer_id}'"
+            )
 
         # create the spatial index
         spatial = QgsSpatialIndexKDBush(mem_layer)
