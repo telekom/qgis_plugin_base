@@ -287,7 +287,7 @@ def _get_indexes(
         index_rows = list(group)
         _, _, unique, origin, partial, sql, *_ = index_rows[0]
         columns = tuple(
-            (column, bool(descending), collation, cid == -2)
+            (column, bool(descending), re.sub(r"[a-z]", lambda match: match.group().upper(), collation), cid == -2)
             for _, _, _, _, _, _, cid, column, descending, collation in index_rows
             if cid is not None
         )
