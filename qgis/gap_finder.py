@@ -7,8 +7,8 @@ from math import isfinite
 from pathlib import Path
 from typing import Optional, List, Set, Tuple
 
-from qgis.core import (QgsVectorLayer, QgsField, QgsSpatialIndex, QgsFeature, QgsFeatureRequest,
-                       QgsGeometry, QgsPointXY, QgsRectangle, NULL)
+from qgis.core import (Qgis, QgsVectorLayer, QgsField, QgsSpatialIndex, QgsFeature, QgsFeatureRequest,
+                       QgsGeometry, QgsMessageLog, QgsPointXY, QgsRectangle, NULL)
 from qgis.PyQt.QtCore import QVariant, QObject, pyqtSignal
 
 from .geometry import get_polyline, is_point_on_line
@@ -125,8 +125,17 @@ class GapFinder(QObject):
         self.layer = layer
         self.distance = distance
         self._handled_point_fids = set()
+        self._reported_endpoint_pairs: Set[Tuple[int, int]] = set()
         self._handled_point_fids_segment = set()
         self._connected_endpoints = {}
+        self._unusable_connection_fids = set()
+        if ignore_connected_pairs and CheckTypes.LineEnds in self.modes:
+            self._unusable_connection_fids.update(self.spatial_line_end.not_loaded_ids)
+            if self._unusable_connection_fids:
+                QgsMessageLog.logMessage(
+                    f"Excluded {len(self._unusable_connection_fids)} invalid line geometries "
+                    "from endpoint connectivity checks",
+                    "GapFinder", Qgis.Warning, notifyUser=False)
 
         # result layer with point features where maybe is a gap
         self.debug_layer: Optional[QgsVectorLayer] = None
@@ -300,12 +309,16 @@ class GapFinder(QObject):
         rect = QgsRectangle(point.x() - tolerance, point.y() - tolerance,
                             point.x() + tolerance, point.y() + tolerance)
         for fid in self.__spatial_index_snapped_segment.intersects(rect):
-            if fid == source_fid:
+            if fid == source_fid or fid in self._unusable_connection_fids:
                 continue
             geometry = self.__spatial_index_snapped_segment.geometry(fid)
             squared_distance, _, _, _ = geometry.closestSegmentWithContext(point, 0.0)
-            if squared_distance < 0:
-                raise RuntimeError(f"Could not check endpoint connectivity for feature {fid}")
+            if not isfinite(squared_distance) or squared_distance < 0:
+                self._unusable_connection_fids.add(fid)
+                QgsMessageLog.logMessage(
+                    f"Could not check endpoint connectivity for feature {fid}",
+                    "GapFinder", Qgis.Warning, notifyUser=False)
+                continue
             if squared_distance == 0 or squared_distance < tolerance * tolerance:
                 self._connected_endpoints[point_fid] = True
                 return True
@@ -314,6 +327,9 @@ class GapFinder(QObject):
 
     def __check_line_ends(self, point: QgsPointXY, current_point_fid: int):
         """ Performs a spatial test on self.spatial_line_end to find not snapped line ends/starts.
+
+            With connected-pair suppression, each endpoint can still be the nearest
+            match for multiple other endpoints; each reported pair is emitted once.
 
             :param point: point to test
         """
@@ -325,8 +341,6 @@ class GapFinder(QObject):
                                                                                    self.distance * 2))
         errors = set()
         suppress_connected = self.ignore_connected_pairs and CheckTypes.LineEnds in self.modes
-        if suppress_connected and current_point_fid in self._handled_point_fids:
-            return
 
         if suppress_connected:
             neighbor.sort(key=lambda fid: (
@@ -344,26 +358,31 @@ class GapFinder(QObject):
             if distance < self.minimum_distance:
                 continue
 
-            point_wkt = point.asWkt()
-            source_point_wkt = source_point.asWkt()
-
-            if source_point.distance(point) > self.distance:
-                # point distance is larger than the check distance, do not check
-                # break here, because the nearestNeighbor list is sorted by distance
-                break
+            if distance > self.distance:
+                if suppress_connected or self.minimum_distance == 0:
+                    break
+                # Rectangle hits are not distance-ordered in this mode.
+                continue
 
             if (suppress_connected
                     and self.__endpoint_connected(current_point_fid)
                     and self.__endpoint_connected(point_fid)):
                 continue
 
+            point_wkt = point.asWkt()
+            source_point_wkt = source_point.asWkt()
+
             if (CheckTypes.LineEnds in self.modes
                     and (self.minimum_distance > 0
                          or not point.compare(source_point, EPSILON))):
+                if suppress_connected:
+                    pair = (min(current_point_fid, point_fid), max(current_point_fid, point_fid))
+                    if pair in self._reported_endpoint_pairs:
+                        # The nearest gap was already reported from its other end.
+                        break
+                    self._reported_endpoint_pairs.add(pair)
                 errors |= {(point, CheckTypes.LineEnds, f"A: {point_wkt}\nB: {source_point_wkt}")}
                 errors |= {(source_point, CheckTypes.LineEnds, f"A: {point_wkt}\nB: {source_point_wkt}")}
-                if suppress_connected:
-                    self._handled_point_fids.update((current_point_fid, point_fid))
                 # break, invalid coordinate found
                 break
 
@@ -383,7 +402,10 @@ class GapFinder(QObject):
                 break
 
         if not suppress_connected:
-            self._handled_point_fids.update(neighbor)
+            if self.minimum_distance > 0:
+                self._handled_point_fids.add(current_point_fid)
+            else:
+                self._handled_point_fids.update(neighbor)
         self.points |= errors
 
     def __check_overlapping_parts(self):
