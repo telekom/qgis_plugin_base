@@ -12,6 +12,8 @@ from ..enum_ import Enum
 class MyTestEnum(Enum):
     IsAnnotated: Annotated[str, "Yes I am annotated!"] = "yes"
     IsAnnotatedEmpty: Annotated[str, ""] = "partiallyyes"
+    IsAnnotatedMultiple: Annotated[str, "First line", "Second line"] = "multiple"
+    IsTyped: str = "typed"
     IsNotAnnotated = "no"
 
 
@@ -29,7 +31,9 @@ def test_get_enum():
 def test_is_annotated():
     assert MyTestEnum.get_doc(MyTestEnum.IsAnnotated) == "Yes I am annotated!"
     assert MyTestEnum.get_doc(MyTestEnum.IsAnnotatedEmpty) == ""
+    assert MyTestEnum.get_doc(MyTestEnum.IsAnnotatedMultiple) == "First line\nSecond line"
 
 
 def test_is_not_annotated():
     assert MyTestEnum.get_doc(MyTestEnum.IsNotAnnotated) is None
+    assert MyTestEnum.get_doc(MyTestEnum.IsTyped) is None

@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 from enum import Enum as Enum_
-from typing import Any, Dict, List, Optional, get_type_hints
+from typing import Annotated, Any, Dict, List, Optional, get_origin, get_type_hints
 
 
 class Enum(Enum_):
@@ -81,11 +81,11 @@ class Enum(Enum_):
     def get_doc(cls, value: Enum_) -> Optional[str]:
         """ Returns a doc string for the given enum value, defaults to None if not set. """
         try:
-            # get the type hints from the given value
-            hints = get_type_hints(value, include_extras=True)
+            hints = get_type_hints(type(value), include_extras=True)
 
-            # get the metadata values to return the docstring
             annotated_hint = hints[value.name]
+            if get_origin(annotated_hint) is not Annotated:
+                return None
             return "\n".join(annotated_hint.__metadata__)
         except (TypeError, KeyError):
             return None
