@@ -4,6 +4,7 @@
 """ Tests for the standalone QGIS pytest runner. """
 
 import runpy
+import shutil
 import sys
 
 from pathlib import Path
@@ -14,13 +15,24 @@ import pytest
 
 
 @pytest.mark.parametrize("exit_code", [0, 1])
-def test_standalone_runner(monkeypatch: pytest.MonkeyPatch, exit_code: int):
-    """ Verify QGIS setup, test selection, import paths and exit status.
+def test_standalone_runner(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, exit_code: int):
+    """ Verify QGIS setup, test selection, import paths, exit status and result cleanup.
 
         :param monkeypatch: fixture for isolating the runner
+        :param tmp_path: temporary folder for the runner copy
         :param exit_code: pytest status to propagate
     """
-    root = Path(__file__).resolve().parent.parent
+    # A copy prevents the runner from removing results of the active test run.
+    root = tmp_path.resolve() / f"runner_base_{exit_code}"
+    root.mkdir()
+    for file in Path(__file__).resolve().parent.parent.glob("*.py"):
+        shutil.copy(file, root)
+
+    old_result = root / "tests" / ".test-results-old" / "plot.pdf"
+    old_result.parent.mkdir(parents=True)
+    old_result.touch()
+    new_result = root / "tests" / ".test-results-new" / "plot.pdf"
+
     qgis_env = ModuleType(f"{root.name}.qgis.qgis_env")
     calls = []
 
@@ -37,6 +49,9 @@ def test_standalone_runner(monkeypatch: pytest.MonkeyPatch, exit_code: int):
         assert args == [f"--rootdir={root}", f"--confcutdir={root}", str(root / "tests")]
         assert sys.path[0] == str(root.parent)
         assert all(Path(path).resolve() != root for path in sys.path)
+        assert not old_result.parent.exists()
+        new_result.parent.mkdir()
+        new_result.touch()
         calls.append("pytest")
         return exit_code
 
@@ -51,3 +66,4 @@ def test_standalone_runner(monkeypatch: pytest.MonkeyPatch, exit_code: int):
 
     assert result.value.code == exit_code
     assert calls == ["setup", "pytest"]
+    assert new_result.is_file()

@@ -16,6 +16,9 @@ FILE_ENDINGS_PY_TO_UI = (".py", ".cp312-win_amd64.pyd")
 FILE_ENDINGS_RE_PATTERN = "|".join(map(escape, FILE_ENDINGS_PY_TO_UI))
 FILE_ENDINGS_RE_COMPILED = re.compile(FILE_ENDINGS_RE_PATTERN)
 
+# name prefixes of files and folders created by tests
+TEST_RESULT_PREFIXES = (".test-results", "temp-plugin-test-")
+
 UPDATE_HINT_COMPILED = """
 <ol>
 <li>QGIS-Erweiterung '{NAME}' in der Erweiterungsliste deaktivieren</li>

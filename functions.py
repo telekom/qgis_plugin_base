@@ -187,6 +187,38 @@ def get_test_folders(root_folder: Union[str, Path], ends_with: Optional[List[str
     return test_folders
 
 
+def remove_test_results(root_folder: Union[str, Path]) -> List[Path]:
+    """ Remove files and folders created by tests below the given folder.
+
+        Names must start with one of `constants.TEST_RESULT_PREFIXES`.
+        Other hidden folders are not searched and symbolic links are not followed.
+
+        :param root_folder: folder to search recursively
+
+        :return: paths that could not be removed
+    """
+    failed_paths = []
+    for current_folder, folders, files in os.walk(root_folder):
+        for name in folders + files:
+            if not name.startswith(constants.TEST_RESULT_PREFIXES):
+                continue
+
+            path = Path(current_folder) / name
+            try:
+                if path.is_dir() and not path.is_symlink():
+                    shutil.rmtree(path)
+                else:
+                    path.unlink()
+            except OSError:
+                failed_paths.append(path)
+
+        # os.walk only descends into the folders that remain in this list
+        folders[:] = [name for name in folders
+                      if not name.startswith((".", *constants.TEST_RESULT_PREFIXES))]
+
+    return failed_paths
+
+
 def get_uri_mode(uri: str):
     """ Checks if given uri string is a web address or local file """
     if uri.casefold().startswith(("http://", "https://", "www.")):

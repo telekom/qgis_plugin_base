@@ -34,6 +34,8 @@ Some tests may require a different setup or must fulfill some requirements.
 
 Run `python test.py` with a QGIS-compatible Python environment and the test dependencies installed.
 The runner initializes QGIS, runs the tests in this repository and returns the pytest exit status.
+Before running tests, it removes old files and folders starting with `.test-results` or `temp-plugin-test-`
+from this repository. Results produced by the run are kept for inspection regardless of its outcome.
 It does not load authentication configurations from `QGIS_PYTEST_AUTHENTICATION_CONFIG_DIR`.
 
 Do not use the pytest plugin `pytest-qgis`. This may result in some mock issues.
