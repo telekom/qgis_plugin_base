@@ -19,20 +19,21 @@ def get_project_layers(layer_type: QgsMapLayerType = QgsMapLayer.VectorLayer,
 
         :param layer_type: Layer type (defaults to only vector layers)
         :param geometry_type: Optional filter argument to get vector layers with a specific geometry type.
+
         :return: layers
     """
     to_return: List[QgsMapLayer] = []
     layers = QgsProject.instance().mapLayers().values()
 
     for layer in layers:
-        if layer.type() == layer_type:
-            if (layer_type == QgsMapLayer.VectorLayer and geometry_type is not None
-                    and layer.geometryType() == geometry_type):
-                # append filtered layer with the expected geometry type
-                to_return.append(layer)
-            else:
-                # default behavior
-                to_return.append(layer)
+        if layer.type() != layer_type:
+            continue
+
+        if (layer_type == QgsMapLayer.VectorLayer and geometry_type is not None
+                and layer.geometryType() != geometry_type):
+            continue
+
+        to_return.append(layer)
 
     return to_return
 

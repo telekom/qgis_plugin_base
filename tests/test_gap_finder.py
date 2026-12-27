@@ -5,6 +5,7 @@
 import pytest
 
 from qgis.core import QgsVectorLayer, QgsFeature, QgsGeometry
+from qgis.PyQt.QtCore import QVariant
 
 from .fixtures import plugin_qgis_new_project
 
@@ -167,3 +168,11 @@ def test_gap_finder_overlapping(plugin_qgis_new_project):
             break
     else:
         raise AssertionError(f"check for point_overlapping_2 failed")
+
+    fields = gap_finder.debug_layer.dataProvider().fields()
+    assert [field.name() for field in fields] == ["mode", "source_fid", "details"]
+    assert [field.type() for field in fields] == [
+        QVariant.String, QVariant.LongLong, QVariant.String,
+    ]
+    assert fields.at(1).comment() == "Source fid from OverlappingParts"
+    assert fields.at(2).comment() == "Optional more details"

@@ -5,9 +5,14 @@
 
 import logging
 import pytest
+import base64
+
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
 
 from dataclasses import FrozenInstanceError
 from pathlib import Path
+from qgis.core import QgsApplication, QgsAuthMethodConfig
 from qgis.PyQt.QtNetwork import QNetworkReply
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -253,37 +258,59 @@ def test_get_local_repository_authcfg(tmp_path: Path, metadata: str, expected: s
     ("get_repository_version_name", "Plugin Template"),
     ("get_repository_version_zipname", "plugin_template.zip"),
 ])
-@pytest.mark.parametrize("auth_cfg", ["", "auth-id"])
-def test_repository_version_passes_authcfg(monkeypatch: pytest.MonkeyPatch, plugin: Plugin, auth_ids: list[str],
-                                          method: str, plugin_ref: str, auth_cfg: str) -> None:
-    """ Pass the (optional) authcfg ID to the GET request.
+def test_repository_version_passes_real_authcfg(plugin: Plugin, method: str, plugin_ref: str) -> None:
+    """ Authenticate a real localhost request with a stored QGIS authcfg.
 
-        :param monkeypatch: pytest monkeypatch fixture
         :param plugin: plugin with mocked logger
-        :param auth_ids: configurable authcfg IDs known to QGIS
         :param method: name of the lookup method
         :param plugin_ref: plugin name or zip file name
-        :param auth_cfg: authcfg ID to pass
     """
-    auth_ids.append("auth-id")
-    requests = []
+    class AuthHandler(BaseHTTPRequestHandler):
+        """ Return plugin XML only when Basic authentication succeeds. """
 
-    def get_mock(url: str, **kwargs: object) -> SimpleNamespace:
-        """ Record the request and return a successful response.
+        def do_GET(self) -> None:
+            """ Handle one authenticated or unauthenticated request. """
+            expected = "Basic " + base64.b64encode(b"user:pass").decode("ascii")
+            if self.headers.get("Authorization") == expected:
+                content = TEST_XML
+                status = 200
+            else:
+                content = b""
+                status = 401
+            self.send_response(status)
+            self.send_header("Content-Length", str(len(content)))
+            self.end_headers()
+            self.wfile.write(content)
 
-            :param url: requested url
-            :param kwargs: request keyword arguments
-        """
-        requests.append((url, kwargs))
-        return _response()
+        def log_message(self, format: str, *args: object) -> None:
+            """ Keep localhost request logs out of pytest output.
 
-    monkeypatch.setattr(base_plugin, "get", get_mock)
+                :param format: server log format
+                :param args: server log arguments
+            """
 
-    result = getattr(plugin, method)(XML_URL, plugin_ref, auth_cfg=auth_cfg)
+    server = ThreadingHTTPServer(("127.0.0.1", 0), AuthHandler)
+    thread = Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    url = f"http://127.0.0.1:{server.server_port}/plugins.xml"
+    auth_manager = QgsApplication.authManager()
+    config = QgsAuthMethodConfig("Basic")
+    config.setName("pytest-basic")
+    config.setConfig("username", "user")
+    config.setConfig("password", "pass")
+    stored, _ = auth_manager.storeAuthenticationConfig(config, True)
 
-    assert not isinstance(result, VersionError)
-    assert requests == [(XML_URL, {"authCfg": auth_cfg})]
-    plugin.log.assert_not_called()
+    try:
+        assert stored
+        result = getattr(plugin, method)(url, plugin_ref, auth_cfg=config.id())
+
+        assert not isinstance(result, VersionError)
+        plugin.log.assert_not_called()
+    finally:
+        auth_manager.removeAuthenticationConfig(config.id())
+        server.shutdown()
+        server.server_close()
+        thread.join()
 
 
 @pytest.mark.parametrize(("method", "plugin_ref"), [
