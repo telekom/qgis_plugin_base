@@ -29,8 +29,6 @@ def test_left_click_emits_map_coordinate_and_restores_previous_tool(plugin_qgis_
     QTest.qWait(50)
 
     click_position = canvas.viewport().rect().center()
-    QTest.mouseMove(canvas.viewport(), click_position)
-    QTest.qWait(10)
     expected_point = canvas.getCoordinateTransform().toMapCoordinates(click_position)
     tool = MapClickTool.start_map_tool(canvas)
     finished_points = []

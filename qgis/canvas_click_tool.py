@@ -41,7 +41,7 @@ class MapClickTool(QgsMapTool):
             return
 
         if self.reference_layer is None:
-            point = self.toMapCoordinates(self.canvas.mouseLastXY())
+            point = self.toMapCoordinates(event.pos())
         else:
             point = self.toLayerCoordinates(self.reference_layer, event.pos())
 
