@@ -37,7 +37,7 @@ jobs:
 
       - name: Install test dependencies
         run: |
-          "$RUNNER_TEMP/qgis-venv/bin/python" -m pip install -r base/requirements-dev.txt openpyxl
+          "$RUNNER_TEMP/qgis-venv/bin/python" -m pip install -r base/requirements-dev.txt
 
       - name: Run base tests
         run: '"$RUNNER_TEMP/qgis-venv/bin/python" base/test.py'

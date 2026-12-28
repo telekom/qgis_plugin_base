@@ -17,3 +17,4 @@ __pycache__/
 # Tests
 .test-results*
 *_generated_ui.py
+.pytest_cache/

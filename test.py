@@ -10,7 +10,7 @@ from pathlib import Path
 
 
 def main() -> int:
-    """ Initialize QGIS and return the pytest exit code. """
+    """ Remove old test results, run the tests and return the pytest exit code. """
     root = Path(__file__).resolve().parent
 
     # The repository's qgis directory must not shadow the installed QGIS package.
@@ -21,6 +21,10 @@ def main() -> int:
 
     qgis_env = import_module(f"{root.name}.qgis.qgis_env")
     _app = qgis_env.setup_qgis()
+    functions = import_module(f"{root.name}.functions")
+    for path in functions.remove_test_results(root):
+        print(f"Could not remove test result: {path}", file=sys.stderr)
+
     return int(pytest.main([f"--rootdir={root}", f"--confcutdir={root}", str(root / "tests")]))
 
 

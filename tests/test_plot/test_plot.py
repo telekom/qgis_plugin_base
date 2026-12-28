@@ -6,15 +6,15 @@ import tempfile
 import pytest
 from pathlib import Path
 
-from qgis.core import (QgsGeometry, QgsProject,
-                       QgsFeature, QgsVectorLayer, QgsVectorFileWriter,
-                       QgsCoordinateTransform, QgsApplication, QgsRasterLayer,
-                       QgsCoordinateReferenceSystem, QgsRectangle)
+from qgis.core import (QgsApplication, QgsCoordinateReferenceSystem, QgsCoordinateTransform,
+                       QgsFeature, QgsGeometry, QgsLegendStyle, QgsProject, QgsRasterLayer,
+                       QgsRectangle, QgsVectorFileWriter, QgsVectorLayer)
+from qgis.PyQt.QtGui import QFont
 
 from ..fixtures import qgis_activate_internet_proxy, plugin_qgis_new_project
 from ..markers import skipif_no_qgis_app
 from ...qgis.plot_layout_templates import PlotLayoutTemplates
-from ...qgis.plot_layer import PlotLayerMemory
+from ...qgis.plot_layer import PlotLayer, PlotLayerMemory
 from ...qgis.plot import PrintLayout
 from ...qgis.plot_rectangles_from_geometries import PlotRectanglesFromGeometries
 
@@ -164,6 +164,105 @@ def test_plot_pdf(plugin_qgis_new_project, qgis_activate_internet_proxy):
                 QgsProject.instance().transformContext(),
                 options
             )
+
+
+def test_create_page_copies_legend_fonts_and_line_spacing(plugin_qgis_new_project: None):
+    """ Verify legend formatting survives copying a real layout page.
+
+        :param plugin_qgis_new_project: initialized QGIS project fixture
+    """
+    templates = PlotLayoutTemplates()
+    templates.plots.append(Path(__file__).parent / "public1")
+    templates.load_plots()
+    templates.load_layouts()
+    source_layout = templates["public1/A3_Landscape.qpt"]
+    source_legend = source_layout.item_legend
+    assert source_legend is not None
+
+    styles = [
+        QgsLegendStyle.Title,
+        QgsLegendStyle.Subgroup,
+        QgsLegendStyle.SymbolLabel,
+        QgsLegendStyle.Symbol,
+        QgsLegendStyle.Group,
+    ]
+    expected_fonts = {}
+    expected_line_heights = {}
+    source_legend.setLineSpacing(2.5)
+    for index, style in enumerate(styles):
+        font = QFont("Arial", 8 + index)
+        expected_fonts[style] = font
+        legend_style = source_legend.style(style)
+        text_format = legend_style.textFormat()
+        text_format.setFont(font)
+        text_format.setSize(8 + index)
+        text_format.setLineHeight(1.5 + index)
+        expected_line_heights[style] = 1.5 + index
+        legend_style.setTextFormat(text_format)
+        source_legend.setStyle(style, legend_style)
+
+    plot_layer = PlotLayerMemory.create_new(
+        QgsCoordinateReferenceSystem("EPSG:25832"),
+        "legend-copy-test",
+    )
+    plot_layer.create_overview_page = False
+    plot_layer.legend_on_extra_page = False
+    plot_layer.file = source_layout.path
+    plot_layer.add_page(source_layout, QgsGeometry.fromRect(source_layout.item_map.extent()), 2500)
+
+    print_layout = PrintLayout(plot_layer, templates)
+    _, _, page_items = print_layout.create_page(source_layout.path)
+    copied_legend = page_items[source_layout.id_item_legend]
+
+    assert copied_legend.lineSpacing() == pytest.approx(2.5)
+    for style in expected_fonts:
+        source_style = source_legend.style(style)
+        copied_style = copied_legend.style(style)
+        source_format = source_style.textFormat()
+        copied_format = copied_style.textFormat()
+        source_family = source_format.font().family()
+        copied_family = copied_format.font().family()
+        source_size = source_format.size()
+        copied_size = copied_format.size()
+        assert copied_family == source_family
+        assert copied_size == source_size
+        source_line_height = source_format.lineHeight()
+        copied_line_height = copied_format.lineHeight()
+        assert source_line_height == pytest.approx(expected_line_heights[style])
+        assert copied_line_height == pytest.approx(source_line_height), (
+            f"{style}: expected line height {source_line_height}, got {copied_line_height}"
+        )
+
+
+def test_plot_page_visibility_round_trips_through_geopackage(
+        plugin_qgis_new_project: None, tmp_path: Path):
+    """ Persist page-specific layer visibility in a GeoPackage and reload it.
+
+        :param plugin_qgis_new_project: initialized QGIS project fixture
+        :param tmp_path: temporary directory for the plot GeoPackage
+    """
+    crs = QgsCoordinateReferenceSystem("EPSG:25832")
+    plot_path = tmp_path / "visibility.gpkg"
+    plot_layer = PlotLayer.create_new(str(plot_path), crs, "visibility")
+    map_layer = QgsVectorLayer("Point?crs=EPSG:25832", "visible layer", "memory")
+    QgsProject.instance().addMapLayer(map_layer)
+    page = plot_layer.add_page(
+        "public1/A3_Landscape.qpt",
+        QgsGeometry.fromRect(QgsRectangle(0, 0, 100, 100)),
+        500,
+    )
+    visibility = page.visibility
+    visibility.set_layer_visible_on_page(map_layer, False)
+    visibility.set_layer_visible_legend(map_layer, True)
+
+    reloaded_plot_layer = PlotLayer(str(plot_path), "visibility")
+    reloaded_page = reloaded_plot_layer.get_page(page.page)
+
+    assert PlotLayer.is_plot_file(str(plot_path))
+    assert visibility.get_layers() == [map_layer]
+    assert reloaded_page.visibility.is_layer_visible_on_page(map_layer) is False
+    assert reloaded_page.visibility.is_layer_visible_on_legend(map_layer) is True
+
 
 def test_load_templates(plugin_qgis_new_project):
 

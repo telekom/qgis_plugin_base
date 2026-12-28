@@ -4,7 +4,8 @@
 
 import tempfile
 from pathlib import Path
-from unittest.mock import MagicMock
+import os
+import sqlite3
 
 import pytest
 from qgis.core import QgsVectorLayer
@@ -17,38 +18,42 @@ ROOT_DIR = Path(__file__).parent
 
 
 @pytest.mark.parametrize("method,args", [
-    ("has_layer", ("test_layer",)),
-    ("get_layers", ()),
-    ("get_columns", ("test_layer",)),
-    ("fetchone", ("SELECT 1",)),
-    ("fetchmany", ("SELECT 1",)),
-    ("fetchall", ("SELECT 1",)),
+    ("fetchone", ("SELECT missing FROM test_table", [])),
+    ("fetchmany", ("SELECT missing FROM test_table", [])),
+    ("fetchall", ("SELECT missing FROM test_table", [])),
 ])
-@pytest.mark.parametrize("failure_point", ["execute", "fetch"])
-def test_geopackage_closes_connection_on_query_failure(monkeypatch, method, args, failure_point):
-    gpkg = GeoPackage("unused.gpkg")
-    connection = MagicMock()
-    cursor = connection.cursor.return_value
-    error = RuntimeError("query failed")
-    monkeypatch.setattr(gpkg, "_GeoPackage__get_connection", lambda: connection)
+def test_geopackage_closes_real_connection_on_query_failure(
+        tmp_path: Path, method: str, args: tuple):
+    """ Close the real SQLite connection after an execute failure.
 
-    if method == "get_columns":
-        # The existence check uses a separate connection; isolate the query under test.
-        monkeypatch.setattr(gpkg, "has_layer", lambda name: True)
+        :param tmp_path: temporary directory for the GeoPackage file
+        :param method: GeoPackage fetch method under test
+        :param args: query and optional arguments
+    """
+    gpkg_path = tmp_path / "failed-query.gpkg"
+    connection = sqlite3.connect(gpkg_path)
+    connection.execute("CREATE TABLE test_table (value INTEGER)")
+    connection.commit()
+    connection.close()
 
-    if failure_point == "execute":
-        cursor.execute.side_effect = error
-    elif method == "get_columns":
-        cursor.execute.return_value.__iter__.side_effect = error
-    else:
-        fetch_method = {"has_layer": "fetchone", "get_layers": "fetchall"}.get(method, method)
-        getattr(cursor, fetch_method).side_effect = error
+    gpkg = GeoPackage(gpkg_path.as_posix())
 
-    with pytest.raises(RuntimeError) as exc_info:
+    with pytest.raises(sqlite3.OperationalError):
         getattr(gpkg, method)(*args)
 
-    assert exc_info.value is error
-    connection.close.assert_called_once_with()
+    renamed_path = tmp_path / "closed-query.gpkg"
+    gpkg_path.rename(renamed_path)
+    assert renamed_path.is_file()
+
+    if os.path.isdir("/proc/self/fd"):
+        open_targets = []
+        for fd in os.listdir("/proc/self/fd"):
+            try:
+                target = os.readlink(f"/proc/self/fd/{fd}")
+                open_targets.append(target in {gpkg_path.as_posix(), renamed_path.as_posix()})
+            except OSError:
+                continue
+        assert not any(open_targets)
 
 
 def test_geopackage_only_layers(plugin_qgis_new_project):

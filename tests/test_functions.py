@@ -2,14 +2,17 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
+import os
 import pytest
 import re
+import sys
 import tempfile
 
 from pathlib import Path
 from re import compile
 
-from ..functions import file_matches_pattern, get_python_site_version_folder_name, get_uri_mode, get_test_folders
+from ..functions import (file_matches_pattern, get_python_site_version_folder_name, get_test_folders, get_uri_mode,
+                         remove_test_results)
 from ..constants import URI_OS, URI_WEB, URI_ERROR
 
 # use the root dir of the basics module
@@ -72,6 +75,69 @@ def test_get_test_folders_ignores_dot_directories():
         hidden_tests.mkdir(parents=True)
 
         assert get_test_folders(temp_dir, ends_with=["tests"]) == [normal_tests.as_posix()]
+
+
+def test_remove_test_results(tmp_path: Path):
+    """ Remove only test results and leave hidden tool folders untouched.
+
+        :param tmp_path: temporary root folder
+    """
+    removed = [tmp_path / ".test-results1" / "plot.pdf",
+               tmp_path / "sub" / "tests" / ".test-results2" / "nested" / "plot.gpkg",
+               tmp_path / "sub" / "temp-plugin-test-folder" / "result.txt",
+               tmp_path / "sub" / "temp-plugin-test-file.txt"]
+    kept = [tmp_path / "sub" / "tests" / "test_plot.py",
+            tmp_path / "sub" / "my-temp-plugin-test-notes.txt",
+            tmp_path / ".venv" / "temp-plugin-test-package" / "module.py"]
+    for file in removed + kept:
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.touch()
+
+    assert remove_test_results(tmp_path) == []
+
+    assert sorted(path for path in tmp_path.rglob("*") if path.is_file()) == sorted(kept)
+    assert not (tmp_path / ".test-results1").exists()
+    assert not (tmp_path / "sub" / "tests" / ".test-results2").exists()
+    assert not (tmp_path / "sub" / "temp-plugin-test-folder").exists()
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Creating symbolic links requires extra privileges on Windows")
+def test_remove_test_results_keeps_symlink_target(tmp_path: Path):
+    """ Remove a matching symbolic link without deleting its target.
+
+        :param tmp_path: temporary folder
+    """
+    target = tmp_path / "outside" / "data.txt"
+    target.parent.mkdir()
+    target.touch()
+    root = tmp_path / "root"
+    root.mkdir()
+    link = root / ".test-results-link"
+    link.symlink_to(target.parent, target_is_directory=True)
+
+    assert remove_test_results(root) == []
+
+    assert not link.is_symlink()
+    assert target.is_file()
+
+
+@pytest.mark.skipif(sys.platform == "win32" or (hasattr(os, "geteuid") and os.geteuid() == 0),
+                    reason="Requires POSIX folder permissions that apply to the current user")
+def test_remove_test_results_returns_failed_paths(tmp_path: Path):
+    """ Return paths that cannot be removed instead of raising an error.
+
+        :param tmp_path: temporary root folder
+    """
+    locked_folder = tmp_path / "locked"
+    result = locked_folder / "temp-plugin-test-file.txt"
+    locked_folder.mkdir()
+    result.touch()
+    locked_folder.chmod(0o500)
+
+    try:
+        assert remove_test_results(tmp_path) == [result]
+    finally:
+        locked_folder.chmod(0o700)
 
 
 @pytest.mark.parametrize("file,root_dir,input_list,expected_result",
