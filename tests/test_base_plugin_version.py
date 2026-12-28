@@ -304,7 +304,11 @@ def test_repository_version_passes_real_authcfg(plugin: Plugin, method: str, plu
         assert stored
         result = getattr(plugin, method)(url, plugin_ref, auth_cfg=config.id())
 
-        assert not isinstance(result, VersionError)
+        if method == "get_repository_version_name":
+            assert result == (Version("2.1.2"), "")
+        else:
+            assert isinstance(result, VersionInfo)
+            assert result.version == Version("2.1.2")
         plugin.log.assert_not_called()
     finally:
         auth_manager.removeAuthenticationConfig(config.id())
