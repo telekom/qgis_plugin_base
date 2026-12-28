@@ -115,8 +115,9 @@ def test_transform_roll_back_restores_changed_real_geometries(plugin_qgis_new_pr
         [QgsPointXY(0, 0), QgsPointXY(10, 5), QgsPointXY(20, 0)],
         main,
         other_layers=[],
+        commit=True,
     )
-
+    assert not main.isEditable()
     assert [feature.geometry().asWkt(2) for feature in main.getFeatures()] == [
         "LineString (0 0, 10 5)",
         "LineString (10 5, 20 0)",
