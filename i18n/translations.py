@@ -11,18 +11,24 @@ from pathlib import Path
 
 from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QColor, QIcon
-from qgis.PyQt.QtWidgets import (QMainWindow, QApplication, QFileDialog,
-                                 QMessageBox, QTreeWidgetItem, QInputDialog,
-                                 QTreeWidgetItemIterator)
+from qgis.PyQt.QtWidgets import (
+    QMainWindow,
+    QApplication,
+    QFileDialog,
+    QMessageBox,
+    QTreeWidgetItem,
+    QInputDialog,
+    QTreeWidgetItemIterator,
+)
 from qgis.PyQt.uic import loadUiType
 
 FormClass, _ = loadUiType(__file__.replace(".py", ".ui"))
 
-class TranslationHelper(QMainWindow, FormClass):
 
+class TranslationHelper(QMainWindow, FormClass):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        QMainWindow.__init__(self, kwargs.get('parent'))
+        QMainWindow.__init__(self, kwargs.get("parent"))
 
         self.setupUi(self)
 
@@ -63,12 +69,10 @@ class TranslationHelper(QMainWindow, FormClass):
         QMessageBox.warning(self, "Information/Warning", msg)
 
     def open_ts_file(self):
-        """ try to open and parse ts/xml file. """
+        """try to open and parse ts/xml file."""
         file, _ = QFileDialog.getOpenFileName(
-            self,
-            "Choose your file",
-            str(Path(__file__).parent),
-            "Translation (*.ts)")
+            self, "Choose your file", str(Path(__file__).parent), "Translation (*.ts)"
+        )
 
         self.disable()
 
@@ -130,20 +134,15 @@ class TranslationHelper(QMainWindow, FormClass):
         self.TreeWidget_Xml_View.invisibleRootItem().removeChild(item)
 
     def save_file(self):
-        reply = QMessageBox.question(
-            self,
-            "save ts file?",
-            "Do you want to overwrite existing ts file?"
-        )
+        reply = QMessageBox.question(self, "save ts file?", "Do you want to overwrite existing ts file?")
         if reply != QMessageBox.Yes:
             return
 
         iterator = QTreeWidgetItemIterator(self.TreeWidget_Xml_View)
         while iterator.value():
-
             item = iterator.value()
             data = item.data(0, Qt.UserRole)
-            text = item.text(0) #.replace("'", "&apos;")
+            text = item.text(0)  # .replace("'", "&apos;")
 
             # only save something, when it has no children (it is translation or source element)
             if len(data) == 0:
@@ -153,8 +152,7 @@ class TranslationHelper(QMainWindow, FormClass):
         Path(self.Label_File.text()).write_bytes(etree.tostring(self.tree, pretty_print=True))
 
     def load_etree_to_dropdown(self):
-        """ Loads ts/xml file to tree widget.
-        """
+        """Loads ts/xml file to tree widget."""
 
         contexts = self.tree.getroot().findall("./context")
 
@@ -163,9 +161,9 @@ class TranslationHelper(QMainWindow, FormClass):
 
         for context in contexts:
             # get name information
-            name = context.find('./name').text
-            source_language = self.tree.getroot().attrib['sourcelanguage']
-            dest_language = self.tree.getroot().attrib['language']
+            name = context.find("./name").text
+            source_language = self.tree.getroot().attrib["sourcelanguage"]
+            dest_language = self.tree.getroot().attrib["language"]
 
             # add the context to the dropdown
             self.DrD_Context.addItem(f"{name} ({source_language} -> {dest_language})", context)
@@ -208,13 +206,11 @@ class TranslationHelper(QMainWindow, FormClass):
             item_translation = QTreeWidgetItem([""])
             item.setForeground(0, QColor(0, 0, 0, 255))
 
-
         item_translation.setFlags(Qt.ItemIsEditable | Qt.ItemIsEnabled)
         item_source.setFlags(Qt.ItemIsEditable | Qt.ItemIsEnabled)
         item_source.setData(0, Qt.UserRole, source)
         item_translation.setData(0, Qt.UserRole, translation)
         item.addChild(item_translation)
-
 
         root.addChild(item)
 

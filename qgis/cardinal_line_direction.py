@@ -26,30 +26,31 @@ DIRECTION_NUMBER_MAPPING = {
 }
 
 
-def get_cardinal_direction(point_feature: QgsFeature, line_features: List[QgsFeature],
-                           point_layer: QgsVectorLayer) -> int:
-    r""" detect direction of line from given point
-                    N
-            +---------------+
-         NW |   \   0   /   | NE
-            | 7  \     /  1 |
-            |-    \   /    -|
-            |   -  \ /  -   |
-         W  | 6    - -    2 | E
-            |   -  / \  -   |
-            |-    /   \    -|
-            | 5  /     \  3 |
-         SW |   /   4   \   | SE
-            +---------------+
-                    S
+def get_cardinal_direction(
+    point_feature: QgsFeature, line_features: List[QgsFeature], point_layer: QgsVectorLayer
+) -> int:
+    r"""detect direction of line from given point
+               N
+       +---------------+
+    NW |   \   0   /   | NE
+       | 7  \     /  1 |
+       |-    \   /    -|
+       |   -  \ /  -   |
+    W  | 6    - -    2 | E
+       |   -  / \  -   |
+       |-    /   \    -|
+       | 5  /     \  3 |
+    SW |   /   4   \   | SE
+       +---------------+
+               S
     """
 
     # inner function
     def get_points_from_bounding_box(point) -> QgsFeatureIterator:
-        """ get all features from point layer which are intersecting with point
+        """get all features from point layer which are intersecting with point
 
-            :param point: QgsPointXY point to get intersecting features
-            :return: list of QgsFeature which are intersecting with point
+        :param point: QgsPointXY point to get intersecting features
+        :return: list of QgsFeature which are intersecting with point
         """
         geom: QgsGeometry = QgsGeometry.fromPointXY(point)
         bounding_box = geom.boundingBox()
@@ -60,6 +61,7 @@ def get_cardinal_direction(point_feature: QgsFeature, line_features: List[QgsFea
         filtered_features: QgsFeatureIterator = point_layer.getFeatures(filter_request)
 
         return filtered_features
+
     # end of inner function
 
     line_geos: list[list[QgsPointXY]] = [f.geometry().asPolyline() for f in line_features]
@@ -85,41 +87,41 @@ def get_cardinal_direction(point_feature: QgsFeature, line_features: List[QgsFea
 
 
 def get_direction_number_from_degree(degree: float) -> int:
-    r""" matches degrees to cardinal direction as numbers from 0 - 7
-                   N
-           +---------------+
-        NW |   \   0   /   | NE
-           | 7  \     /  1 |
-           |-    \   /    -|
-           |   -  \ /  -   |
-        W  | 6    - -    2 | E
-           |   -  / \  -   |
-           |-    /   \    -|
-           | 5  /     \  3 |
-        SW |   /   4   \   | SE
-           +---------------+
-                   S
+    r"""matches degrees to cardinal direction as numbers from 0 - 7
+               N
+       +---------------+
+    NW |   \   0   /   | NE
+       | 7  \     /  1 |
+       |-    \   /    -|
+       |   -  \ /  -   |
+    W  | 6    - -    2 | E
+       |   -  / \  -   |
+       |-    /   \    -|
+       | 5  /     \  3 |
+    SW |   /   4   \   | SE
+       +---------------+
+               S
 
-        :param degree: float degree -> 12 till 6 o'clock is 0 till 180 degree; 6 till 12 o'clock is -180 till 0 degree
-        :return: int converted direction number from degree (-1 if error)
+    :param degree: float degree -> 12 till 6 o'clock is 0 till 180 degree; 6 till 12 o'clock is -180 till 0 degree
+    :return: int converted direction number from degree (-1 if error)
     """
     degree = round((degree if degree > 0 else degree + 360), 2)
 
     if (0 <= degree < 22.6) or (337.5 <= degree <= 360):  # 0 North
         direction_nr = 0
-    elif (22.5 <= degree < 67.5):  # 1 North-East
+    elif 22.5 <= degree < 67.5:  # 1 North-East
         direction_nr = 1
-    elif (67.5 <= degree < 112.5):  # 2 East
+    elif 67.5 <= degree < 112.5:  # 2 East
         direction_nr = 2
-    elif (112.5 <= degree < 157.5):  # 3 South-East
+    elif 112.5 <= degree < 157.5:  # 3 South-East
         direction_nr = 3
-    elif (157.5 <= degree < 202.5):  # 4 South
+    elif 157.5 <= degree < 202.5:  # 4 South
         direction_nr = 4
-    elif (202.5 <= degree < 247.5):  # 5 South-West
+    elif 202.5 <= degree < 247.5:  # 5 South-West
         direction_nr = 5
-    elif (247.5 <= degree < 292.5):  # 6 West
+    elif 247.5 <= degree < 292.5:  # 6 West
         direction_nr = 6
-    elif (292.5 <= degree < 337.5):  # 7 North-West
+    elif 292.5 <= degree < 337.5:  # 7 North-West
         direction_nr = 7
     else:
         direction_nr = -1  # ERROR
@@ -128,32 +130,31 @@ def get_direction_number_from_degree(degree: float) -> int:
 
 
 def get_outgoing_cardinal_direction_for_point(point: QgsFeature, line_features: List[QgsFeature]) -> List[int]:
-    r""" get outgoing direction of every line for point, point has to be included in line_feature points
+    r"""get outgoing direction of every line for point, point has to be included in line_feature points
 
-                   N
-           +---------------+
-        NW |   \   0   /   | NE
-           | 7  \     /  1 |
-           |-    \   /    -|
-           |   -  \ /  -   |
-        W  | 6    - -    2 | E
-           |   -  / \  -   |
-           |-    /   \    -|
-           | 5  /     \  3 |
-        SW |   /   4   \   | SE
-           +---------------+
-                   S
+               N
+       +---------------+
+    NW |   \   0   /   | NE
+       | 7  \     /  1 |
+       |-    \   /    -|
+       |   -  \ /  -   |
+    W  | 6    - -    2 | E
+       |   -  / \  -   |
+       |-    /   \    -|
+       | 5  /     \  3 |
+    SW |   /   4   \   | SE
+       +---------------+
+               S
 
-        :param point: point QgsFeature as starting position for outgoing cardinal direction
-        :param line_features: list of line QgsFeatures for outgoing cardinal direction
-        :return: list of int as cardinal directions
+    :param point: point QgsFeature as starting position for outgoing cardinal direction
+    :param line_features: list of line QgsFeatures for outgoing cardinal direction
+    :return: list of int as cardinal directions
     """
     starting_point = point.geometry().asPoint()
 
     result_list = []
 
     for line_feature in line_features:
-
         line_feature_points = line_feature.geometry().asPolyline()
 
         # not a valid line
@@ -179,10 +180,10 @@ def get_outgoing_cardinal_direction_for_point(point: QgsFeature, line_features: 
 
 
 def circular_mean_cardinal_direction_numbers(numbers: List[int]) -> int:
-    """ Calculate the circular mean of a list of integers on a circular scale.
+    """Calculate the circular mean of a list of integers on a circular scale.
 
-        :param numbers: list of integers in the range 0 - 7 (cardinal direction numbers)
-        :return: circular mean of given list, -1 if no list found
+    :param numbers: list of integers in the range 0 - 7 (cardinal direction numbers)
+    :return: circular mean of given list, -1 if no list found
     """
 
     if not numbers:

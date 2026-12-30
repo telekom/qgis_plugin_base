@@ -4,17 +4,24 @@
 
 from typing import Optional, List, Union
 
-from qgis.core import (QgsVectorLayer, QgsFeatureRequest,
-                       QgsPointLocator, QgsPointXY, QgsSpatialIndex,
-                       QgsSpatialIndexKDBush, QgsWkbTypes,
-                       QgsProject, QgsCoordinateReferenceSystem,
-                       QgsRectangle)
+from qgis.core import (
+    QgsVectorLayer,
+    QgsFeatureRequest,
+    QgsPointLocator,
+    QgsPointXY,
+    QgsSpatialIndex,
+    QgsSpatialIndexKDBush,
+    QgsWkbTypes,
+    QgsProject,
+    QgsCoordinateReferenceSystem,
+    QgsRectangle,
+)
 
 from .geometry import get_polyline, is_point_on_line, transform_point
 
 
 class BaseMatchFilter(QgsPointLocator.MatchFilter):
-    """ Base class for match filters used in :ref:``"""
+    """Base class for match filters used in :ref:``"""
 
     def __init__(self):
 
@@ -32,11 +39,11 @@ class BaseMatchFilter(QgsPointLocator.MatchFilter):
 
 
 class LayerMatchFilter(BaseMatchFilter):
-    """ Match Filter class to match snapped points from given layer list.
-        Be careful, when using overlaying layers.
-        QGIS does not match a list of vector layers, QGIS matches the first found vector layer with topological points/vertices.
+    """Match Filter class to match snapped points from given layer list.
+    Be careful, when using overlaying layers.
+    QGIS does not match a list of vector layers, QGIS matches the first found vector layer with topological points/vertices.
 
-        :param layers: List of vector layers, where to match on
+    :param layers: List of vector layers, where to match on
     """
 
     def __init__(self, layers: List[QgsVectorLayer]):
@@ -45,8 +52,7 @@ class LayerMatchFilter(BaseMatchFilter):
             raise ValueError("list of vector layers should not be emoty/False")
 
         self.__layers = layers
-        self.__names = [l.name() for l in self.__layers
-                        if l.name()]
+        self.__names = [l.name() for l in self.__layers if l.name()]
         self.__names = list(sorted(set(self.__names)))
 
         super().__init__()
@@ -60,32 +66,37 @@ class LayerMatchFilter(BaseMatchFilter):
 
         if match.layer() not in self.__layers:
             names = ", ".join(self.__names)
-            self._errors.append(f"Gefangene Koordinate wurde auf unerwarteten Layer '{match.layer().name()}' "
-                                f"gefangen. Erwarte aber Layer: {names}")
+            self._errors.append(
+                f"Gefangene Koordinate wurde auf unerwarteten Layer '{match.layer().name()}' "
+                f"gefangen. Erwarte aber Layer: {names}"
+            )
             return False
 
         return True
 
 
 class SpatialMatchFilter(BaseMatchFilter):
-    """ Match filter to match if matched point is in a spatial index.
+    """Match filter to match if matched point is in a spatial index.
 
-        Compatible with spatial index types:
+    Compatible with spatial index types:
 
-            - QgsSpatialIndex (spatial index with boundingbox, full geometry or points)
-            - QgsSpatialIndexKDBush (only and optimized for points, single type)
+        - QgsSpatialIndex (spatial index with boundingbox, full geometry or points)
+        - QgsSpatialIndexKDBush (only and optimized for points, single type)
 
-        Expects a snapped match on the given spatial index.
+    Expects a snapped match on the given spatial index.
 
-        :param spatial: created spatial index
-        :param crs: coordinate reference system for coordinates for the spatial index
-        :param distance: radius/distance to identify a snapped point
+    :param spatial: created spatial index
+    :param crs: coordinate reference system for coordinates for the spatial index
+    :param distance: radius/distance to identify a snapped point
     """
 
-    def __init__(self, spatial: Union[QgsSpatialIndex, QgsSpatialIndexKDBush],
-                 crs: QgsCoordinateReferenceSystem,
-                 distance: float = 1e-6,
-                 name: Optional[str] = None):
+    def __init__(
+        self,
+        spatial: Union[QgsSpatialIndex, QgsSpatialIndexKDBush],
+        crs: QgsCoordinateReferenceSystem,
+        distance: float = 1e-6,
+        name: Optional[str] = None,
+    ):
 
         super().__init__()
         self.__crs = crs
@@ -97,8 +108,7 @@ class SpatialMatchFilter(BaseMatchFilter):
         # get (transformed) point
         point = self.__get_matched_point(match)
         # get nearest fid, list is empty, if nothing there
-        fids = self.__spatial.nearestNeighbor(
-            point, 1, self.__distance)
+        fids = self.__spatial.nearestNeighbor(point, 1, self.__distance)
         return bool(fids)
 
     def __accept_spatial_index_kd_bush(self, match: QgsPointLocator.Match):
@@ -113,8 +123,7 @@ class SpatialMatchFilter(BaseMatchFilter):
         if QgsProject.instance().crs() != self.__crs:
             # transform geometry from layer to spatial crs
             # if projection crs is different to spatial crs
-            point = transform_point(
-                point, QgsProject.instance().crs(), self.__crs)
+            point = transform_point(point, QgsProject.instance().crs(), self.__crs)
         return point
 
     def acceptMatch(self, match: QgsPointLocator.Match) -> bool:
@@ -137,24 +146,22 @@ class SpatialMatchFilter(BaseMatchFilter):
         if not ok:
             if self.__name:
                 self._errors.append(
-                    f"{self.__name}: Gewählte Koordinate nicht in zulässiger Punktliste zum Einrasten vorhanden")
+                    f"{self.__name}: Gewählte Koordinate nicht in zulässiger Punktliste zum Einrasten vorhanden"
+                )
             else:
-                self._errors.append(
-                    "Gewählte Koordinate nicht in zulässiger Punktliste zum Einrasten vorhanden")
+                self._errors.append("Gewählte Koordinate nicht in zulässiger Punktliste zum Einrasten vorhanden")
 
         return ok
 
 
 class GeometrySpatialMatchFilter(BaseMatchFilter):
-    """ Match filter based on spatial index with store-flag for geometries.
+    """Match filter based on spatial index with store-flag for geometries.
 
-        :param layer: vector layer
-        :param distance: radius/distance to identify a snapped point
+    :param layer: vector layer
+    :param distance: radius/distance to identify a snapped point
     """
 
-    def __init__(self, layer: QgsVectorLayer,
-                 distance: float = 1e-6,
-                 name: Optional[str] = None):
+    def __init__(self, layer: QgsVectorLayer, distance: float = 1e-6, name: Optional[str] = None):
 
         super().__init__()
         self.__layer = layer
@@ -195,8 +202,7 @@ class GeometrySpatialMatchFilter(BaseMatchFilter):
         if QgsProject.instance().crs() != self.__crs:
             # transform geometry from layer to spatial crs
             # if projection crs is different to spatial crs
-            point = transform_point(
-                point, QgsProject.instance().crs(), self.__crs)
+            point = transform_point(point, QgsProject.instance().crs(), self.__crs)
         return point
 
     def acceptMatch(self, match: QgsPointLocator.Match) -> bool:
@@ -214,9 +220,9 @@ class GeometrySpatialMatchFilter(BaseMatchFilter):
         if not ok:
             if self.__name:
                 self._errors.append(
-                    f"{self.__name}: Gewählte Koordinate nicht in zulässiger Punktliste zum Einrasten vorhanden")
+                    f"{self.__name}: Gewählte Koordinate nicht in zulässiger Punktliste zum Einrasten vorhanden"
+                )
             else:
-                self._errors.append(
-                    "Gewählte Koordinate nicht in zulässiger Punktliste zum Einrasten vorhanden")
+                self._errors.append("Gewählte Koordinate nicht in zulässiger Punktliste zum Einrasten vorhanden")
 
         return ok

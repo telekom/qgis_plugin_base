@@ -11,143 +11,77 @@ from typing import Dict, Union, Optional, List, Tuple
 
 # name suffixes may contain digits but must start with a letter (Btn_XY_3Z, not Btn_01); only Line may be numbered
 Rules: Dict[str, Dict[str, Pattern | None] | Dict[str, Pattern | Dict[str, Tuple[bool, Pattern]]]] = {
-    "QCalendarWidget": {
-        'names': compile(r"^Calendar$"),
-        'options': None
-    },
+    "QCalendarWidget": {"names": compile(r"^Calendar$"), "options": None},
     "QComboBox": {
-        'names': compile(r"^(DrD)(_[A-Za-z][A-Za-z0-9_]*)?$"),
-        'options': {
+        "names": compile(r"^(DrD)(_[A-Za-z][A-Za-z0-9_]*)?$"),
+        "options": {
             # key: xpath starting at combo box tree element
             # value: (necessary=True, pattern)
-            './property[@name="sizeAdjustPolicy"]/enum': (True, compile(r"QComboBox::"
-                                                                        r"(AdjustToMinimumContentsLengthWithIcon"
-                                                                        r"|AdjustToMinimumContentsLength)"))
-        }
+            './property[@name="sizeAdjustPolicy"]/enum': (
+                True,
+                compile(
+                    r"QComboBox::"
+                    r"(AdjustToMinimumContentsLengthWithIcon"
+                    r"|AdjustToMinimumContentsLength)"
+                ),
+            )
+        },
     },
-    "QCheckBox": {
-        'names': compile(r"^CheckBox(_[A-Za-z][A-Za-z0-9_]*)?$"),
-        'options': None
-    },
-    "QDateEdit": {
-        'names': compile(r"^(DateEdit)(_[A-Za-z][A-Za-z0-9_]*)?$"),
-        'options': None
-    },
+    "QCheckBox": {"names": compile(r"^CheckBox(_[A-Za-z][A-Za-z0-9_]*)?$"), "options": None},
+    "QDateEdit": {"names": compile(r"^(DateEdit)(_[A-Za-z][A-Za-z0-9_]*)?$"), "options": None},
     "QFrame": {
-        'names': compile(r"^(frame(_\d+)?|MainWidget|(Frame|Module)(_[A-Za-z][A-Za-z0-9_]*)?)$"),
-        'options': None
+        "names": compile(r"^(frame(_\d+)?|MainWidget|(Frame|Module)(_[A-Za-z][A-Za-z0-9_]*)?)$"),
+        "options": None,
     },
-    "QGroupBox": {
-        'names': compile(r"^(groupBox(_\d+)?|(Group|GroupBox)(_[A-Za-z][A-Za-z0-9_]*)?)$"),
-        'options': None
-    },
-    "QLabel": {
-        'names': compile(r"^(Label)(_[A-Za-z][A-Za-z0-9_]*)?$"),
-        'options': None
-    },
-    "QLineEdit": {
-        'names': compile(r"^(LineEdit)(_[A-Za-z][A-Za-z0-9_]*)?$"),
-        'options': None
-    },
-    "QListView": {
-        'names': compile(r"^(ListView)(_[A-Za-z][A-Za-z0-9_]*)?$"),
-        'options': None
-    },
-    "QListWidget": {
-        'names': compile(r"^(ListWidget)(_[A-Za-z][A-Za-z0-9_]*)?$"),
-        'options': None
-    },
-    "QProgressBar": {
-        'names': compile(r"^(Progress)(_[A-Za-z][A-Za-z0-9_]*)?$"),
-        'options': None
-    },
-    "QPushButton": {
-        'names': compile(r"^(Btn)(_[A-Za-z][A-Za-z0-9_]*)?$"),
-        'options': None
-    },
-    "QRadioButton": {
-        'names': compile(r"^(RadioBtn)(_[A-Za-z][A-Za-z0-9_]*)?$"),
-        'options': None
-    },
-    "QScrollArea": {
-        'names': compile(r"^(ScrollArea)(_[A-Za-z][A-Za-z0-9_]*)?$"),
-        'options': None
-    },
-    "QSpinBox": {
-        'names': compile(r"^(SpinBox)(_[A-Za-z][A-Za-z0-9_]*)?$"),
-        'options': None
-    },
-    "QTabWidget": {
-        'names': compile(r"^(tabWidget(_\d+)?|TabWidget)(_[A-Za-z][A-Za-z0-9_]*)?$"),
-        'options': None
-    },
-    "QTableView": {
-        'names': compile(r"^(TableView)(_[A-Za-z][A-Za-z0-9_]*)?$"),
-        'options': None
-    },
-    "QTableWidget": {
-        'names': compile(r"^(TableWidget)(_[A-Za-z][A-Za-z0-9_]*)?$"),
-        'options': None
-    },
-    "QTextEdit": {
-        'names': compile(r"^(TextEdit)(_[A-Za-z][A-Za-z0-9_]*)?$"),
-        'options': None
-    },
-    "QPlainTextEdit": {
-        'names': compile(r"^(PlainEdit)(_[A-Za-z][A-Za-z0-9_]*)?$"),
-        'options': None
-    },
-    "QTimeEdit": {
-        'names': compile(r"^(TimeEdit)(_[A-Za-z][A-Za-z0-9_]*)?$"),
-        'options': None
-    },
-    "QToolButton": {
-        'names': compile(r"^(Btn)(_[A-Za-z][A-Za-z0-9_]*)?$"),
-        'options': None
-    },
-    "QTreeView": {
-        'names': compile(r"^(TreeView)(_[A-Za-z][A-Za-z0-9_]*)?$"),
-        'options': None
-    },
-    "QTreeWidget": {
-        'names': compile(r"^(TreeWidget)(_[A-Za-z][A-Za-z0-9_]*)?$"),
-        'options': None
-    },
+    "QGroupBox": {"names": compile(r"^(groupBox(_\d+)?|(Group|GroupBox)(_[A-Za-z][A-Za-z0-9_]*)?)$"), "options": None},
+    "QLabel": {"names": compile(r"^(Label)(_[A-Za-z][A-Za-z0-9_]*)?$"), "options": None},
+    "QLineEdit": {"names": compile(r"^(LineEdit)(_[A-Za-z][A-Za-z0-9_]*)?$"), "options": None},
+    "QListView": {"names": compile(r"^(ListView)(_[A-Za-z][A-Za-z0-9_]*)?$"), "options": None},
+    "QListWidget": {"names": compile(r"^(ListWidget)(_[A-Za-z][A-Za-z0-9_]*)?$"), "options": None},
+    "QProgressBar": {"names": compile(r"^(Progress)(_[A-Za-z][A-Za-z0-9_]*)?$"), "options": None},
+    "QPushButton": {"names": compile(r"^(Btn)(_[A-Za-z][A-Za-z0-9_]*)?$"), "options": None},
+    "QRadioButton": {"names": compile(r"^(RadioBtn)(_[A-Za-z][A-Za-z0-9_]*)?$"), "options": None},
+    "QScrollArea": {"names": compile(r"^(ScrollArea)(_[A-Za-z][A-Za-z0-9_]*)?$"), "options": None},
+    "QSpinBox": {"names": compile(r"^(SpinBox)(_[A-Za-z][A-Za-z0-9_]*)?$"), "options": None},
+    "QTabWidget": {"names": compile(r"^(tabWidget(_\d+)?|TabWidget)(_[A-Za-z][A-Za-z0-9_]*)?$"), "options": None},
+    "QTableView": {"names": compile(r"^(TableView)(_[A-Za-z][A-Za-z0-9_]*)?$"), "options": None},
+    "QTableWidget": {"names": compile(r"^(TableWidget)(_[A-Za-z][A-Za-z0-9_]*)?$"), "options": None},
+    "QTextEdit": {"names": compile(r"^(TextEdit)(_[A-Za-z][A-Za-z0-9_]*)?$"), "options": None},
+    "QPlainTextEdit": {"names": compile(r"^(PlainEdit)(_[A-Za-z][A-Za-z0-9_]*)?$"), "options": None},
+    "QTimeEdit": {"names": compile(r"^(TimeEdit)(_[A-Za-z][A-Za-z0-9_]*)?$"), "options": None},
+    "QToolButton": {"names": compile(r"^(Btn)(_[A-Za-z][A-Za-z0-9_]*)?$"), "options": None},
+    "QTreeView": {"names": compile(r"^(TreeView)(_[A-Za-z][A-Za-z0-9_]*)?$"), "options": None},
+    "QTreeWidget": {"names": compile(r"^(TreeWidget)(_[A-Za-z][A-Za-z0-9_]*)?$"), "options": None},
     "QWidget": {
         # some of this object names are default values from Qt Designer
-        'names': compile(r"^(widget(_\d+)?|Form|dockWidgetContents|centralwidget|MainWidget"
-                         r"|Widget(_[A-Za-z][A-Za-z0-9_]*)?)$"),
-        'options': None
+        "names": compile(
+            r"^(widget(_\d+)?|Form|dockWidgetContents|centralwidget|MainWidget"
+            r"|Widget(_[A-Za-z][A-Za-z0-9_]*)?)$"
+        ),
+        "options": None,
     },
     "Line": {
         # simple line element
-        'names': compile(r"^(Line|LineSpacer)(_[A-Za-z0-9_]+)?$"),
-        'options': None
+        "names": compile(r"^(Line|LineSpacer)(_[A-Za-z0-9_]+)?$"),
+        "options": None,
     },
-    "QGraphicsView": {
-        'names': compile(r"^(GraphicsView)(_[A-Za-z][A-Za-z0-9_]*)?$"),
-        'options': None
-    },
-
+    "QGraphicsView": {"names": compile(r"^(GraphicsView)(_[A-Za-z][A-Za-z0-9_]*)?$"), "options": None},
     # qgis classes
     "QgsFileWidget": {
         # some of this object names are default values from Qt Designer
-        'names': compile(r"^(FileEdit)(_[A-Za-z][A-Za-z0-9_]*)?$"),
-        'options': None
+        "names": compile(r"^(FileEdit)(_[A-Za-z][A-Za-z0-9_]*)?$"),
+        "options": None,
     },
-    "QgsMapLayerComboBox": {
-        'names': compile(r"^(LayerDrD)(_[A-Za-z][A-Za-z0-9_]*)?$"),
-        'options': None
-    },
+    "QgsMapLayerComboBox": {"names": compile(r"^(LayerDrD)(_[A-Za-z][A-Za-z0-9_]*)?$"), "options": None},
     "QgsCollapsibleGroupBox": {
-        'names': compile(r"^(groupBox(_\d+)?|(Group|GroupBox|CollapsibleGroupBox)(_[A-Za-z][A-Za-z0-9_]*)?)$"),
-        'options': None
+        "names": compile(r"^(groupBox(_\d+)?|(Group|GroupBox|CollapsibleGroupBox)(_[A-Za-z][A-Za-z0-9_]*)?)$"),
+        "options": None,
     },
 }
 
 
 def validate_file(input_file: Union[Path, str], output_file: Optional[Union[Path, str]] = None) -> Optional[Path]:
-    """ Tests ui file with defined QWidgets via Qt Designer.
+    """Tests ui file with defined QWidgets via Qt Designer.
         Overwrites existing files.
 
         Tests:
@@ -185,12 +119,11 @@ def validate_file(input_file: Union[Path, str], output_file: Optional[Union[Path
     # read ui/xml
     tree = etree.parse(str(path))
     for widget in tree.findall(".//widget"):
-
         result = []
 
         # read xml values from element
-        class_ = widget.attrib['class']
-        name = widget.attrib['name']
+        class_ = widget.attrib["class"]
+        name = widget.attrib["name"]
 
         rule = Rules.get(class_)
         if rule is None:
@@ -202,15 +135,14 @@ def validate_file(input_file: Union[Path, str], output_file: Optional[Union[Path
         parent = widget.getparent()
         is_scroll_area_child = False
         if parent.tag == "widget":
-            is_scroll_area_child = parent.attrib['class'] in parents
+            is_scroll_area_child = parent.attrib["class"] in parents
             is_scroll_area_child = is_scroll_area_child and class_ == "QWidget"
 
         if is_scroll_area_child:
             continue
 
-        names = rule.get('names')
+        names = rule.get("names")
         if names is not None and names:
-
             # ignore the name check?
             node_ignore_name_check = widget.find(".//property[@name='ignore_ui_file_validation_object_name']")
             ignore_name_check = False
@@ -222,7 +154,7 @@ def validate_file(input_file: Union[Path, str], output_file: Optional[Union[Path
             elif ignore_name_check:
                 ...
 
-        options = rule.get('options')
+        options = rule.get("options")
         if options is not None and options:
             # test xpath option inside this element and test "element.text" with regex pattern
             for option_path, option_value in options.items():
@@ -256,15 +188,14 @@ def validate_file(input_file: Union[Path, str], output_file: Optional[Union[Path
         with output_file.open("a+", encoding="utf-8") as file:
             file.write(f"# {input_file}\n\n")
             for result in final_result:
-                file.write('\n\n'.join(result))
+                file.write("\n\n".join(result))
         return output_file
 
     return None
 
 
-def validate_folder(folder_input: Union[Path, str],
-                            folder_output: Union[Path, str]) -> List[Path]:
-    """ Tests all .ui-files (recursive search) in given directory.
+def validate_folder(folder_input: Union[Path, str], folder_output: Union[Path, str]) -> List[Path]:
+    """Tests all .ui-files (recursive search) in given directory.
         File test is done with `validate_file`.
 
     :param folder_input: input ui file
@@ -273,7 +204,7 @@ def validate_folder(folder_input: Union[Path, str],
     """
     files = []
     path = Path(folder_input)
-    for x in sorted(path.glob('**/*.ui')):
+    for x in sorted(path.glob("**/*.ui")):
         result = validate_file(x, folder_output)
         if result:
             files.append(result)
@@ -282,17 +213,17 @@ def validate_folder(folder_input: Union[Path, str],
 
 
 def run_from_terminal():
-    """ Entry point for running the UI file validator from the command line.
+    """Entry point for running the UI file validator from the command line.
 
-        Parses command-line arguments for input and output paths.
-        If not provided as arguments, prompts the user interactively.
+    Parses command-line arguments for input and output paths.
+    If not provided as arguments, prompts the user interactively.
 
-        - If the input path is a file, validates that single UI file.
-        - If the input path is a directory, recursively validates all UI files found within it.
+    - If the input path is a file, validates that single UI file.
+    - If the input path is a directory, recursively validates all UI files found within it.
 
-        Arguments:
-            -input: Path to a .ui file or a directory containing .ui files (required).
-            -output: Path to the output result file or directory (optional).
+    Arguments:
+        -input: Path to a .ui file or a directory containing .ui files (required).
+        -output: Path to the output result file or directory (optional).
     """
     parser = argparse.ArgumentParser()
     parser.add_argument("-input", dest="input", type=str, required=False, default=None)

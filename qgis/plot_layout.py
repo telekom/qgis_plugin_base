@@ -4,50 +4,65 @@
 
 from pathlib import Path
 from qgis.PyQt.QtXml import QDomElement
-from qgis.core import (QgsPrintLayout, QgsLayoutItem, QgsLayoutItemMap,
-                       QgsLayoutItemPicture, QgsLayoutItemLegend,
-                       QgsLayoutItemLabel, QgsLayoutItemScaleBar,
-                       QgsLayoutItemPage, QgsLayoutSize,
-                       QgsApplication, QgsPageSize)
+from qgis.core import (
+    QgsPrintLayout,
+    QgsLayoutItem,
+    QgsLayoutItemMap,
+    QgsLayoutItemPicture,
+    QgsLayoutItemLegend,
+    QgsLayoutItemLabel,
+    QgsLayoutItemScaleBar,
+    QgsLayoutItemPage,
+    QgsLayoutSize,
+    QgsApplication,
+    QgsPageSize,
+)
 from typing import Dict, List, Optional, Tuple
 
 
 class PlotLayout:
-    """ PlotLayout for plot menu.
+    """PlotLayout for plot menu.
 
-        Syntax for grouped elements with static label and label text per page (changeable by user):
-            item_static_text_xx (if set, look for item_page_text) /QgsLayoutItemLabel
-            item_page_text_xx (only visible, if item_static_text is set) /QgsLayoutItemLabel
-                                on user/page text item you can setup a regex string starting with * in label.
-                                Entered text will we used
-            When you want to use different templates with name collisions,
-            be sure to use in your own templates other element ids, e.g. with an extra suffix for your team/company.
+    Syntax for grouped elements with static label and label text per page (changeable by user):
+        item_static_text_xx (if set, look for item_page_text) /QgsLayoutItemLabel
+        item_page_text_xx (only visible, if item_static_text is set) /QgsLayoutItemLabel
+                            on user/page text item you can setup a regex string starting with * in label.
+                            Entered text will we used
+        When you want to use different templates with name collisions,
+        be sure to use in your own templates other element ids, e.g. with an extra suffix for your team/company.
 
-        Syntax for unique elements:
-            [necessary]
-            item_map /QgsLayoutItemMap
-            item_company_icon /QgsLayoutItemPicture
+    Syntax for unique elements:
+        [necessary]
+        item_map /QgsLayoutItemMap
+        item_company_icon /QgsLayoutItemPicture
 
-            [optional]
-            item_page_current /QgsLayoutItemPicture
-            item_page_max /QgsLayoutItemPicture
-            item_legend /QgsLayoutItemLegend
-            item_title /QgsLayoutItemLabel
-            item_minimap /QgsLayoutItemPicture
-            item_map_scale_text /QgsLayoutItemLabel
-            item_map_scale_bar /QgsLayoutItemScaleBar
+        [optional]
+        item_page_current /QgsLayoutItemPicture
+        item_page_max /QgsLayoutItemPicture
+        item_legend /QgsLayoutItemLegend
+        item_title /QgsLayoutItemLabel
+        item_minimap /QgsLayoutItemPicture
+        item_map_scale_text /QgsLayoutItemLabel
+        item_map_scale_bar /QgsLayoutItemScaleBar
 
-        :param name: layout name
-        :param path: path in template folder, starting from plots.xml
-        :param group: internal group name, can be empty string
-        :param layout: print layout with items
-        :param item_list: all items in print layout
-        :param dom_element: Element from the XML file (plots.xml)
+    :param name: layout name
+    :param path: path in template folder, starting from plots.xml
+    :param group: internal group name, can be empty string
+    :param layout: print layout with items
+    :param item_list: all items in print layout
+    :param dom_element: Element from the XML file (plots.xml)
     """
-    def __init__(self, name: str, path: str, group: str,
-                 layout: QgsPrintLayout, item_list: List[QgsLayoutItem],
-                 dom_element: QDomElement,
-                 filepath: Optional[str] = None):
+
+    def __init__(
+        self,
+        name: str,
+        path: str,
+        group: str,
+        layout: QgsPrintLayout,
+        item_list: List[QgsLayoutItem],
+        dom_element: QDomElement,
+        filepath: Optional[str] = None,
+    ):
 
         self.__name = name
         self.__path = path
@@ -91,11 +106,18 @@ class PlotLayout:
         self.size: Optional[QgsLayoutSize] = None
 
         self.necessary = [self.id_item_map, self.id_item_crs]
-        self.known_names = self.necessary + [self.id_item_page_current, self.id_item_date,
-                                             self.id_item_legend, self.id_item_title,
-                                             self.id_item_minimap, self.id_item_map_scale_text,
-                                             self.id_item_page_max, self.id_item_map_scale_bar,
-                                             self.id_item_company_icon, self.id_item_map_rotation_icon]
+        self.known_names = self.necessary + [
+            self.id_item_page_current,
+            self.id_item_date,
+            self.id_item_legend,
+            self.id_item_title,
+            self.id_item_minimap,
+            self.id_item_map_scale_text,
+            self.id_item_page_max,
+            self.id_item_map_scale_bar,
+            self.id_item_company_icon,
+            self.id_item_map_rotation_icon,
+        ]
 
         # mappings between static text and user editable boxes
         # key: (static text, user text, {'key': 'str value'})
@@ -107,11 +129,8 @@ class PlotLayout:
     def get_page_size(self) -> Optional[QgsPageSize]:
         size = self.page.pageSize()
         for entry in QgsApplication.pageSizeRegistry().entries():
-
             # orientation x
-            swapped = QgsLayoutSize(entry.size.height(),
-                                    entry.size.width(),
-                                    entry.size.units())
+            swapped = QgsLayoutSize(entry.size.height(), entry.size.width(), entry.size.units())
             if entry.size == size:
                 return entry
 
@@ -121,15 +140,15 @@ class PlotLayout:
 
         return None
 
-    def set_parent(self, parent: 'PlotLayer'):
+    def set_parent(self, parent: "PlotLayer"):
         self.__parent = parent
 
-    def get_parent(self) -> 'PlotLayer':
+    def get_parent(self) -> "PlotLayer":
         return self.__parent
 
     def setup(self):
-        """ loads all items and make them accessible.
-            Do some checks to keep layout compatibility
+        """loads all items and make them accessible.
+        Do some checks to keep layout compatibility
         """
         for item in self.item_list:
             id_ = item.id()
@@ -157,7 +176,7 @@ class PlotLayout:
 
             # is this a static text? try to find page text label
             if id_.startswith("item_static_text_") and isinstance(item, QgsLayoutItemLabel):
-                id_int = id_[len("item_static_text_"):]
+                id_int = id_[len("item_static_text_") :]
                 reference_item: QgsLayoutItemLabel = self.layout.itemById(f"item_page_text_{id_int}")
                 if reference_item is not None:
                     # delimiter |
@@ -171,14 +190,16 @@ class PlotLayout:
             if getattr(self, name, None) is None:
                 raise AttributeError(f"template '{self.path}' has no '{name}' item")
 
-        self.grouped_items = {k: v for k, v in sorted(self.grouped_items.items(),
-                                                      key=lambda x: self.get_sort_index(x[1][0]))}
+        self.grouped_items = {
+            k: v for k, v in sorted(self.grouped_items.items(), key=lambda x: self.get_sort_index(x[1][0]))
+        }
 
         # check page count and collection
         collection = self.layout.pageCollection()
         if collection.pageCount() != 1:
-            raise ValueError(f"template '{self.path}' has an incompatible pageCount "
-                             f"of {collection.pageCount()}, expecting 1")
+            raise ValueError(
+                f"template '{self.path}' has an incompatible pageCount of {collection.pageCount()}, expecting 1"
+            )
         self.orientation: QgsLayoutItemPage.Orientation = self.page.orientation()
         self.size: QgsLayoutSize = self.page.pageSize()
 
@@ -206,17 +227,17 @@ class PlotLayout:
 
             if not label:
                 raise ValueError(f"missing default.label for element index {i}")
-            if type_ not in ('function', 'value'):
+            if type_ not in ("function", "value"):
                 raise ValueError(f"invalid default.type for element index {i}")
 
             self.__defaults[label] = (type_, value)
 
     @staticmethod
     def get_sort_index(item: QgsLayoutItemLabel) -> float:
-        """ Splits label item text into prefix number for sorting and tail.
-            If sorting index is not given, then the text is returned, else index.
+        """Splits label item text into prefix number for sorting and tail.
+        If sorting index is not given, then the text is returned, else index.
 
-            Splitting char: #
+        Splitting char: #
         """
         text = item.text()
         prefix, *tail = text.split("#")
@@ -229,9 +250,9 @@ class PlotLayout:
 
         return float("inf")
 
-    def clone(self) -> 'PlotLayout':
-        """ Return a cloned object with no information about options and layer visibility.
-            LayoutItems are not cloned, only referenced to original.
+    def clone(self) -> "PlotLayout":
+        """Return a cloned object with no information about options and layer visibility.
+        LayoutItems are not cloned, only referenced to original.
         """
         obj = self.__class__(self.name, self.path, self.group, self.layout, self.item_list)
 

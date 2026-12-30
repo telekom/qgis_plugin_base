@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-""" Find gaps and overlapping parts in line features. """
+"""Find gaps and overlapping parts in line features."""
 
 from enum import Enum, auto
 from math import isfinite
@@ -30,7 +30,7 @@ from ..constants import EPSILON
 
 
 class CheckTypes(Enum):
-    """ Types of checks that can be performed by GapFinder. """
+    """Types of checks that can be performed by GapFinder."""
 
     LineEnds = auto()
     """ Check only line ends, if they are snapped within the given distance and constants.EPSILON """
@@ -60,7 +60,7 @@ class CheckTypes(Enum):
 
 
 class GapFinder(QObject):
-    """ Class to find gaps in given features/layer and create a point layer
+    """Class to find gaps in given features/layer and create a point layer
 
     Example from Python Console:
 
@@ -119,16 +119,16 @@ class GapFinder(QObject):
         minimum_distance: float = 0.0,
         ignore_connected_pairs: bool = False,
     ):
-        """ Initialize gap checks for a vector layer.
+        """Initialize gap checks for a vector layer.
 
-            :param layer: line layer to check
-            :param modes: checks to run
-            :param distance: maximum search distance
-            :param parent: optional QObject parent
-            :param minimum_distance: minimum gap distance to report
-            :param ignore_connected_pairs: whether to ignore endpoints already connected to another feature
+        :param layer: line layer to check
+        :param modes: checks to run
+        :param distance: maximum search distance
+        :param parent: optional QObject parent
+        :param minimum_distance: minimum gap distance to report
+        :param ignore_connected_pairs: whether to ignore endpoints already connected to another feature
 
-            :raises ValueError: if minimum_distance is negative or not finite
+        :raises ValueError: if minimum_distance is negative or not finite
         """
         super().__init__(parent)
 
@@ -180,7 +180,7 @@ class GapFinder(QObject):
         self.overlapping_points = []
 
     def run(self):
-        """ Run the selected checks and create a result layer when findings exist. """
+        """Run the selected checks and create a result layer when findings exist."""
 
         self.__current_main_step += 1
         self.progressChanged.emit(self.__current_main_step, len(self.modes) - 1, "Prüfe auf Linienenden/Segmente")
@@ -208,7 +208,7 @@ class GapFinder(QObject):
             self.setup_layer()
 
     def setup_layer(self):
-        """ Create a memory point layer containing the findings. """
+        """Create a memory point layer containing the findings."""
         self.debug_layer = QgsVectorLayer(
             f"Point?crs={self.layer.dataProvider().crs().authid()}",
             "vertices",
@@ -245,10 +245,10 @@ class GapFinder(QObject):
         _ok, _ = self.debug_layer.dataProvider().addFeatures(features)
 
     def __check_spatial_index_segment(self, point: QgsPointXY, source_fid: int):
-        """ Check whether a point is snapped to another segment or vertex.
+        """Check whether a point is snapped to another segment or vertex.
 
-            :param point: point to test
-            :param source_fid: source feature ID whose endpoint is being validated
+        :param point: point to test
+        :param source_fid: source feature ID whose endpoint is being validated
         """
 
         # get the neighbor fids from the spatial index
@@ -300,10 +300,10 @@ class GapFinder(QObject):
         self.points |= errors
 
     def __check_segment(self, point: QgsPointXY, point_fid: int):
-        """ Find endpoints that lie on another feature's segment.
+        """Find endpoints that lie on another feature's segment.
 
-            :param point: point to test
-            :param point_fid: point feature ID from the endpoint index
+        :param point: point to test
+        :param point_fid: point feature ID from the endpoint index
         """
         # This check detects points on segments but does not confirm whether the segment should be split.
         neighbor = self.__spatial_index_snapped_segment.intersects(
@@ -346,9 +346,9 @@ class GapFinder(QObject):
             self.points |= {(point, CheckTypes.RequiresSegmentSplit, None)}
 
     def __endpoint_connected(self, point_fid: int) -> bool:
-        """ Return whether an endpoint is connected to another feature within minimum_distance.
+        """Return whether an endpoint is connected to another feature within minimum_distance.
 
-            :param point_fid: endpoint feature ID to check
+        :param point_fid: endpoint feature ID to check
         """
         if point_fid in self._connected_endpoints:
             return self._connected_endpoints[point_fid]
@@ -382,13 +382,13 @@ class GapFinder(QObject):
         return False
 
     def __check_line_ends(self, point: QgsPointXY, current_point_fid: int):
-        """ Find line endpoints that are not snapped to another endpoint.
+        """Find line endpoints that are not snapped to another endpoint.
 
-            When connected-pair suppression is enabled, each endpoint can still be the nearest
-            match for multiple other endpoints; each reported pair is emitted once.
+        When connected-pair suppression is enabled, each endpoint can still be the nearest
+        match for multiple other endpoints; each reported pair is emitted once.
 
-            :param point: point to test
-            :param current_point_fid: endpoint feature ID being checked
+        :param point: point to test
+        :param current_point_fid: endpoint feature ID being checked
         """
 
         # test for start/end point
@@ -467,10 +467,10 @@ class GapFinder(QObject):
         self.points |= errors
 
     def __check_overlapping_parts(self):
-        """ Find vertices that overlap another feature's segment. """
+        """Find vertices that overlap another feature's segment."""
 
         def _get_id(feature: QgsFeature) -> int:
-            """ Return the feature's fid attribute, falling back to its QGIS feature ID. """
+            """Return the feature's fid attribute, falling back to its QGIS feature ID."""
             if feature.fields().indexFromName("fid") != -1:
                 return feature["fid"]
 

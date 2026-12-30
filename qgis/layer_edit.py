@@ -11,9 +11,9 @@ from .poly_line_wrapper import PolylineWrapper
 
 
 class EditLayerCache:
-    """ Based on QGIS example `from qgis.core.additions.edit import edit` class.
+    """Based on QGIS example `from qgis.core.additions.edit import edit` class.
 
-        :param commit_on_success: True to auto commit on exit-method, False to keep layer modified
+    :param commit_on_success: True to auto commit on exit-method, False to keep layer modified
     """
 
     def __init__(self, layer: QgsVectorLayer, commit_on_success: bool = True) -> None:
@@ -43,14 +43,13 @@ class EditLayerCache:
             return False
 
 
-def add_vertices(vertices: List[Tuple[int, QgsPointXY]], layer: QgsVectorLayer,
-                 commit: bool = False):
-    """ Updates features geometry and add vertex to poly line.
-        Changes will be done in vector layers edit buffer, not on the provider!
+def add_vertices(vertices: List[Tuple[int, QgsPointXY]], layer: QgsVectorLayer, commit: bool = False):
+    """Updates features geometry and add vertex to poly line.
+    Changes will be done in vector layers edit buffer, not on the provider!
 
-        :param vertices: List of tuples with fid and point
-        :param layer: Line layer where to add point in given fid
-        :param commit: commit changes
+    :param vertices: List of tuples with fid and point
+    :param layer: Line layer where to add point in given fid
+    :param commit: commit changes
     """
 
     stop_editing = not layer.isEditable()

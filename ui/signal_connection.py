@@ -10,31 +10,35 @@ from functools import partial
 
 
 class Connection:
-    """ Internal use only in ModuleBase in connect method.
+    """Internal use only in ModuleBase in connect method.
 
-        Read priority for name-attribute (set in __init__-method):
+    Read priority for name-attribute (set in __init__-method):
 
-            1. try to get `name` attribute (if value is str type)
-            2. try to get `__qualname__` attribute
-            3. try to get `__name__` attribute
-            4. str wrapped callable object
+        1. try to get `name` attribute (if value is str type)
+        2. try to get `__qualname__` attribute
+        3. try to get `__name__` attribute
+        4. str wrapped callable object
 
-        :param callable_: Callable function/object, simple call with `callable(*args, **kwargs)` will be made.
-        :param logger: Logger to log to
-        :param log_hint: Small hint, what this connection call seems to be
-        :param log_recursing_active: Set to True, to activate recursion and small run time logging in ns
-        :param log_recursion_counter: Current recursion counter.
-                                      If the current call reached is greater than `current + 1 > maximum`,
-                                      then some details will be logged.
-        :param log_recursion_time: Time in nanoseconds between calls, before increase current counter
+    :param callable_: Callable function/object, simple call with `callable(*args, **kwargs)` will be made.
+    :param logger: Logger to log to
+    :param log_hint: Small hint, what this connection call seems to be
+    :param log_recursing_active: Set to True, to activate recursion and small run time logging in ns
+    :param log_recursion_counter: Current recursion counter.
+                                  If the current call reached is greater than `current + 1 > maximum`,
+                                  then some details will be logged.
+    :param log_recursion_time: Time in nanoseconds between calls, before increase current counter
 
     """
 
-    def __init__(self, callable_: Callable, logger: Optional[logging.Logger] = None,
-                 log_hint: Optional[str] = None,
-                 log_recursing_active: bool = True,
-                 log_recursion_counter: int = 5,
-                 log_recursion_time: float = 15_000_000):
+    def __init__(
+        self,
+        callable_: Callable,
+        logger: Optional[logging.Logger] = None,
+        log_hint: Optional[str] = None,
+        log_recursing_active: bool = True,
+        log_recursion_counter: int = 5,
+        log_recursion_time: float = 15_000_000,
+    ):
 
         self.callable = callable_
         if (name := getattr(self.callable, "name", None)) and isinstance(name, str):
@@ -42,9 +46,11 @@ class Connection:
             self.__name = name
         elif isinstance(self.callable, partial):
             # get name from the callable behind the partial
-            self.__name = (getattr(self.callable.func, "__qualname__", None)
-                           or getattr(self.callable.func, "__name__", None)
-                           or f"functools.partial({self.callable.func})")
+            self.__name = (
+                getattr(self.callable.func, "__qualname__", None)
+                or getattr(self.callable.func, "__name__", None)
+                or f"functools.partial({self.callable.func})"
+            )
         else:
             # get default stuff
             self.__name = self.callable.__qualname__ or self.callable.__name__ or str(self.callable)
@@ -62,8 +68,7 @@ class Connection:
 
     @property
     def name(self):
-        """ Returns assigned callable's name.
-        """
+        """Returns assigned callable's name."""
         return self.__name
 
     def call(self, *args, **kwargs):
@@ -86,15 +91,18 @@ class Connection:
                     if self.logger:
                         self.logger.debug(
                             msg,
-                            extra={'signal_name': self.name,
-                                   "signal_args": args,
-                                   'signal_kwargs': kwargs,
-                                   'signal_hint': self.__log_hint,
-                                   'signal_callable': self.callable,
-                                   'signal_parent_name': parent_name,
-                                   'diff_time_nanoseconds': diff_time,
-                                   'current_nanoseconds': current_nanoseconds,
-                                   'last_call_nanoseconds': self.__last_call})
+                            extra={
+                                "signal_name": self.name,
+                                "signal_args": args,
+                                "signal_kwargs": kwargs,
+                                "signal_hint": self.__log_hint,
+                                "signal_callable": self.callable,
+                                "signal_parent_name": parent_name,
+                                "diff_time_nanoseconds": diff_time,
+                                "current_nanoseconds": current_nanoseconds,
+                                "last_call_nanoseconds": self.__last_call,
+                            },
+                        )
                     self.__current_counter = 0
 
                 else:

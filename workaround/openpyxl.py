@@ -5,23 +5,23 @@
 from pathlib import Path
 
 
-def get_empty_workbook(keep_default_sheet: bool = True) -> 'openpyxl.workbook.Workbook':
-    """ Workaround QGIS 3.34
-        openpyxl: 3.1.2
+def get_empty_workbook(keep_default_sheet: bool = True) -> "openpyxl.workbook.Workbook":
+    """Workaround QGIS 3.34
+    openpyxl: 3.1.2
 
-        Workbook Erzeuging mit `openpyxl.Workbook()` bzw. `openpyxl.workbook.Workbook()`
-        lässt QGIS abstürzen mit `Windows fatal exception: access violation`.
-        In der Pythonkonsole kann normal ein leeres Workbook instanziert werden,
-        jedoch teilweise nicht von der GUI aus.
+    Workbook Erzeuging mit `openpyxl.Workbook()` bzw. `openpyxl.workbook.Workbook()`
+    lässt QGIS abstürzen mit `Windows fatal exception: access violation`.
+    In der Pythonkonsole kann normal ein leeres Workbook instanziert werden,
+    jedoch teilweise nicht von der GUI aus.
 
-        Workaround:
-            - Leere vorher Excel-Datei abgespeichert
-            - Excel-Datei wird mit `load_workbook` eingelesen
-            - Vorhandene Sheets/Tabellenblätter werden gelöscht
-            - Neues Tabellenblatt "Sheet" wird angelegt und als aktiv hinterlegt
-            - Vom Dateisystem geladenes und überarbeitetes Workbook kann weiterverwendet werden
+    Workaround:
+        - Leere vorher Excel-Datei abgespeichert
+        - Excel-Datei wird mit `load_workbook` eingelesen
+        - Vorhandene Sheets/Tabellenblätter werden gelöscht
+        - Neues Tabellenblatt "Sheet" wird angelegt und als aktiv hinterlegt
+        - Vom Dateisystem geladenes und überarbeitetes Workbook kann weiterverwendet werden
 
-        :param keep_default_sheet: Keep a default and empty `Sheet` sheet. Defaults to True.
+    :param keep_default_sheet: Keep a default and empty `Sheet` sheet. Defaults to True.
 
     """
 
@@ -48,18 +48,18 @@ def get_empty_workbook(keep_default_sheet: bool = True) -> 'openpyxl.workbook.Wo
 
 
 def df_to_rows(data_frame, index=True, header=True, skip_none_rows: bool = False):
-    """ Workaround QGIS 3.34
-        openpyxl: 3.1.2
-        pandas: 2.2.2
+    """Workaround QGIS 3.34
+    openpyxl: 3.1.2
+    pandas: 2.2.2
 
-        Pandas Dataframe kann mit "df.to_excel" nicht geschrieben werden.
-        QGIS Crash `Windows fatal exception: access violation`.
-        Workaround ist den Dataframe in openpyxl-Zeilen umzuwandenln.
+    Pandas Dataframe kann mit "df.to_excel" nicht geschrieben werden.
+    QGIS Crash `Windows fatal exception: access violation`.
+    Workaround ist den Dataframe in openpyxl-Zeilen umzuwandenln.
 
-        :param data_frame: Default argument for `openpyxl.utils.dataframe.dataframe_to_rows`
-        :param index: Default argument for `openpyxl.utils.dataframe.dataframe_to_rows`
-        :param header: Default argument for `openpyxl.utils.dataframe.dataframe_to_rows`
-        :param skip_none_rows: Set to True to skip empty rows with only one value and the value is None
+    :param data_frame: Default argument for `openpyxl.utils.dataframe.dataframe_to_rows`
+    :param index: Default argument for `openpyxl.utils.dataframe.dataframe_to_rows`
+    :param header: Default argument for `openpyxl.utils.dataframe.dataframe_to_rows`
+    :param skip_none_rows: Set to True to skip empty rows with only one value and the value is None
     """
 
     from openpyxl.utils.dataframe import dataframe_to_rows

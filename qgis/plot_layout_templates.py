@@ -6,8 +6,7 @@ from pathlib import Path
 
 from qgis.PyQt.QtXml import QDomDocument
 from qgis.PyQt.QtCore import QObject, pyqtSignal
-from qgis.core import (QgsPrintLayout, QgsProject, QgsReadWriteContext,
-                       QgsApplication, QgsPointXY, QgsRectangle)
+from qgis.core import QgsPrintLayout, QgsProject, QgsReadWriteContext, QgsApplication, QgsPointXY, QgsRectangle
 from typing import Dict
 
 
@@ -16,32 +15,33 @@ from ..functions import get_files
 
 
 class PlotLayoutTemplates(QObject):
-    """ Containing all configured layout files from QGIS.
-        Must be defined in templates/plots/xx/plots.xml.
+    """Containing all configured layout files from QGIS.
+    Must be defined in templates/plots/xx/plots.xml.
 
-        get layout from file: PlotLayoutTemplates["plots/xasd.qpt"]
+    get layout from file: PlotLayoutTemplates["plots/xasd.qpt"]
 
-        .. code-block:: python
+    .. code-block:: python
 
-            # example for loading in plot plugin
-            self.layouts: PlotLayoutTemplates = self.add_module(
-                "PlotLayoutTemplates", PlotLayoutTemplates,
-                plot_plugin_plots_dir=[self.get_plugin().plots_dir])
-            self.layouts.load_default_paths()  # initialize default paths (QGIS layout paths)
-            self.layouts.load_plots()  # load plots to template
+        # example for loading in plot plugin
+        self.layouts: PlotLayoutTemplates = self.add_module(
+            "PlotLayoutTemplates", PlotLayoutTemplates, plot_plugin_plots_dir=[self.get_plugin().plots_dir]
+        )
+        self.layouts.load_default_paths()  # initialize default paths (QGIS layout paths)
+        self.layouts.load_plots()  # load plots to template
 
-        .. code-block:: python
+    .. code-block:: python
 
-            # example for loading from another plugin
-            my_own_plot_directory = [...]
-            layouts: PlotLayoutTemplates = self.add_module(
-                "PlotLayoutTemplates", PlotLayoutTemplates,
-                plot_plugin_plots_dir=[my_own_plot_directory])
-            self.layouts.load_plots()  # load plots to template from my_own_plot_directory
+        # example for loading from another plugin
+        my_own_plot_directory = [...]
+        layouts: PlotLayoutTemplates = self.add_module(
+            "PlotLayoutTemplates", PlotLayoutTemplates, plot_plugin_plots_dir=[my_own_plot_directory]
+        )
+        self.layouts.load_plots()  # load plots to template from my_own_plot_directory
 
 
-        :param plot_plugin_plots_dir: Predefined list where to find some layouts
+    :param plot_plugin_plots_dir: Predefined list where to find some layouts
     """
+
     # pyqtSignal(current step, max steps, text)
     progressChanged = pyqtSignal(int, int, str, name="progressChanged")
 
@@ -59,12 +59,12 @@ class PlotLayoutTemplates(QObject):
         self.document.setContent("<plots/>", False)
 
     def load_default_paths(self):
-        """ Load default paths for XML/Template loading.
-            In these paths we expect the XML template files.
+        """Load default paths for XML/Template loading.
+        In these paths we expect the XML template files.
 
-            Added paths:
-                - QGIS layoutTemplatePaths
-                - qgisSettingsDirPath() + "/composer_templates"
+        Added paths:
+            - QGIS layoutTemplatePaths
+            - qgisSettingsDirPath() + "/composer_templates"
         """
 
         # default own plugin layouts
@@ -74,13 +74,12 @@ class PlotLayoutTemplates(QObject):
         self.plots.extend(QgsApplication.instance().layoutTemplatePaths())
 
     def load_plots(self):
-        """ Loads plots from given plots-list (paths with XML templates) """
+        """Loads plots from given plots-list (paths with XML templates)"""
 
         plot_files = []
         loaded_plot_file_names = []
         for path in self.plots:
-            plot_files.extend(f for f in get_files(path)
-                              if f.lower().endswith("plots.xml"))
+            plot_files.extend(f for f in get_files(path) if f.lower().endswith("plots.xml"))
 
         if not plot_files:
             raise ValueError(f"no xml files found in {self.plots}")
@@ -109,9 +108,7 @@ class PlotLayoutTemplates(QObject):
 
                 element.setAttribute("filename", element.attribute("file"))
                 element.setAttribute("plots_xml_folder", icon_root_path)
-                element.setAttribute(
-                    "file",
-                    file_path + "/" + element.attribute("file").replace("\\", "/"))
+                element.setAttribute("file", file_path + "/" + element.attribute("file").replace("\\", "/"))
 
                 file_name = element.attribute("filename")
                 if file_name in loaded_plot_file_names:
@@ -121,20 +118,20 @@ class PlotLayoutTemplates(QObject):
                 first_plots_element.appendChild(element)
 
     def get_orientation(self, file: str):
-        """ returns Qgis page orientation
+        """returns Qgis page orientation
 
-            :param file: file
+        :param file: file
         """
         layout = self.__layouts[file]
         page = layout.page
         return page.orientation()
 
     def get_layout_extent(self, file: str, center: QgsPointXY, scale: int) -> QgsRectangle:
-        """ Returns extent with given center and scale from layout
+        """Returns extent with given center and scale from layout
 
-            :param file: file
-            :param center: center of rectangle/extent (e.g. mouse position on plot layer
-            :param scale: map scale
+        :param file: file
+        :param center: center of rectangle/extent (e.g. mouse position on plot layer
+        :param scale: map scale
         """
         item_map = self.__layouts[file].item_map
 
@@ -161,8 +158,8 @@ class PlotLayoutTemplates(QObject):
         return result
 
     def load_layouts(self):
-        """ Loads templates into local dictionary.
-            Emits the progressChanged signal.
+        """Loads templates into local dictionary.
+        Emits the progressChanged signal.
         """
 
         plot_elements = self.document.elementsByTagName("plot")
@@ -172,16 +169,16 @@ class PlotLayoutTemplates(QObject):
             # xml child from plots.xml
             element = plot_elements.item(i).toElement()
             name = element.attribute("name")
-            filename = element.attribute('filename')
-            path = element.attribute('file')
-            group = element.attribute('group')
+            filename = element.attribute("filename")
+            path = element.attribute("file")
+            group = element.attribute("group")
 
             project = QgsProject.instance()
             layout = QgsPrintLayout(project)
             document = QDomDocument()
 
             # progress
-            msg = self.tr_('Loading') + " " + self.tr_('Template') + f" '{filename}'"
+            msg = self.tr_("Loading") + " " + self.tr_("Template") + f" '{filename}'"
             self.progressChanged.emit(i, count, msg)
             document.setContent(Path(path).read_bytes(), False)
 
@@ -198,6 +195,6 @@ class PlotLayoutTemplates(QObject):
         return self.__layouts[item]
 
     def __iter__(self):
-        """ you can iterate over this object """
+        """you can iterate over this object"""
         for layout in self.__layouts.values():
             yield layout

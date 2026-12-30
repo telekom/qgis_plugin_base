@@ -18,7 +18,7 @@ from .markers import skipif_no_win32
 
 @skipif_no_win32
 def test_sys_path():
-    """ Prefer user packages over base Python packages when both are available. """
+    """Prefer user packages over base Python packages when both are available."""
     if not site.ENABLE_USER_SITE:
         pytest.skip("User site-packages are disabled")
 
@@ -40,9 +40,7 @@ def test_sys_path():
     paths = [Path(path).resolve() for path in sys.path]
     assert user_site in paths, f"User site-packages missing from sys.path: {user_site}"
     assert base_site in paths, f"Base Python site-packages missing from sys.path: {base_site}"
-    assert paths.index(user_site) < paths.index(base_site), (
-        "User site-packages must precede base Python site-packages"
-    )
+    assert paths.index(user_site) < paths.index(base_site), "User site-packages must precede base Python site-packages"
 
 
 @pytest.mark.parametrize(
@@ -59,7 +57,7 @@ def test_sys_path():
     ],
 )
 def test_sys_path_configurations(monkeypatch, tmp_path, user_enabled, user_exists, base_enabled, path_order, expected):
-    """ Check ordering and missing paths in representative Python environments. """
+    """Check ordering and missing paths in representative Python environments."""
     user_site = tmp_path / "user" / "site-packages"
     base_site = tmp_path / "base" / "site-packages"
     venv_site = tmp_path / "venv" / "site-packages"
@@ -73,8 +71,7 @@ def test_sys_path_configurations(monkeypatch, tmp_path, user_enabled, user_exist
         site,
         "getsitepackages",
         lambda prefixes=None: (
-            [str(base_site)] if prefixes is not None
-            else [str(venv_site), *([str(base_site)] if base_enabled else [])]
+            [str(base_site)] if prefixes is not None else [str(venv_site), *([str(base_site)] if base_enabled else [])]
         ),
     )
     monkeypatch.setattr(sys, "path", [*(str(sites[name]) for name in path_order), *sys.path])

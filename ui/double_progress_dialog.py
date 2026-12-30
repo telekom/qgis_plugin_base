@@ -10,14 +10,14 @@ from qgis.PyQt.QtCore import Qt
 
 
 class DoubleProgressDialog(QDialog):
-    """ Basic dialog with 2 progressbars to show a progress with a main and a sub progressbar.
-        Does not require a (Ui)ModuleBase.
+    """Basic dialog with 2 progressbars to show a progress with a main and a sub progressbar.
+    Does not require a (Ui)ModuleBase.
 
-        .. code-block:: python
+    .. code-block:: python
 
-            dialog = DoubleProgressDialog(title="Nice title")
-            dialog.main_bar.setValue(2)
-            ...
+        dialog = DoubleProgressDialog(title="Nice title")
+        dialog.main_bar.setValue(2)
+        ...
     """
 
     def __init__(self, parent: Optional[QWidget] = None, title: str = ""):

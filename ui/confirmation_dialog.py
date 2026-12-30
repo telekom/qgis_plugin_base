@@ -14,30 +14,32 @@ FORM_CLASS, _ = UiModuleBase.get_uic_classes(__file__)
 
 
 class ConfirmationDialog(QDialog, FORM_CLASS):
-    """ dialog to display message to user and let him confirm before he can click confirm button
-    """
+    """dialog to display message to user and let him confirm before he can click confirm button"""
+
     aborted = pyqtSignal(name="aborted")
     confirmed = pyqtSignal(name="confirmed")
 
-    def __init__(self,
-                 window_title: str = "Confirmation Dialog",
-                 message: str = "Ich bin ein Platzhaltertext und habe keinerlei Funktion",
-                 confirmation_text: str = "Ich habe die Nachricht gelesen und verstanden",
-                 abort_but_visible: bool = False,
-                 captcha_hint: Optional[str] = None,
-                 captcha_solution: Optional[str] = None,
-                 parent=None):
-        """ Dialog with checkbox clicked to confirm user read message
+    def __init__(
+        self,
+        window_title: str = "Confirmation Dialog",
+        message: str = "Ich bin ein Platzhaltertext und habe keinerlei Funktion",
+        confirmation_text: str = "Ich habe die Nachricht gelesen und verstanden",
+        abort_but_visible: bool = False,
+        captcha_hint: Optional[str] = None,
+        captcha_solution: Optional[str] = None,
+        parent=None,
+    ):
+        """Dialog with checkbox clicked to confirm user read message
 
-            :param window_title: Title of dialog window
-            :param message: Message displayed where confirmation is needed
-            :param confirmation_text: text for checkBox
-            :param abort_but_visible: bool if second button (abort) should be visible
-            :param captcha_hint: Hint to solve the captcha.
-                                 Only valid with provided string value in `captcha_solution`.
-            :param captcha_solution: The secret captcha solution (case-sensitive).
-                                     Only valid with provided string value in `captcha_hint`.
-            :param parent: parent widget for dialog
+        :param window_title: Title of dialog window
+        :param message: Message displayed where confirmation is needed
+        :param confirmation_text: text for checkBox
+        :param abort_but_visible: bool if second button (abort) should be visible
+        :param captcha_hint: Hint to solve the captcha.
+                             Only valid with provided string value in `captcha_solution`.
+        :param captcha_solution: The secret captcha solution (case-sensitive).
+                                 Only valid with provided string value in `captcha_hint`.
+        :param parent: parent widget for dialog
         """
         QDialog.__init__(self, parent)
         self.setupUi(self)
@@ -78,8 +80,7 @@ class ConfirmationDialog(QDialog, FORM_CLASS):
 
     # region additional init methods
     def __load_connections(self):
-        """ load all initial connections needed for dialog
-        """
+        """load all initial connections needed for dialog"""
         # button connections
         self.Btn_Abort.clicked.connect(lambda *_: self.__abort_method())
         self.Btn_Confirmation.clicked.connect(lambda *_: self.__confirmation_method())
@@ -89,8 +90,7 @@ class ConfirmationDialog(QDialog, FORM_CLASS):
         self.LineEdit_Captcha.textChanged.connect(lambda *_: self.__set_confirmable())
 
     def __confirmation_given(self):
-        """ initial confirmation method for button, can be exchanged
-        """
+        """initial confirmation method for button, can be exchanged"""
         self.__confirmed = True
         self.confirmed.emit()
         self.close()
@@ -99,8 +99,7 @@ class ConfirmationDialog(QDialog, FORM_CLASS):
 
     # region methods
     def __set_confirmable(self):
-        """ methods to enable / disable confirming button
-        """
+        """methods to enable / disable confirming button"""
         # resets style sheet form captcha edit
         self.LineEdit_Captcha.setStyleSheet("")
 
@@ -119,115 +118,117 @@ class ConfirmationDialog(QDialog, FORM_CLASS):
         self.Btn_Confirmation.setDisabled(checked or not captcha_ok)
 
     def set_confirmation_method(self, confirmation_method: Callable):
-        """ sets method called when confirmation button is clicked, if exchange is needed
+        """sets method called when confirmation button is clicked, if exchange is needed
 
-            :param confirmation_method: Callable to set new method to confirmation button clicked
+        :param confirmation_method: Callable to set new method to confirmation button clicked
         """
         self.__confirmation_method = confirmation_method
 
     def set_abort_method(self, abort_method: Callable):
-        """ sets method called when abort button is clicked, if exchange is needed
+        """sets method called when abort button is clicked, if exchange is needed
 
-            :param abort_method: Callable to set new method to abort button clicked
+        :param abort_method: Callable to set new method to abort button clicked
         """
         self.__abort_method = abort_method
 
     def set_confirmation_but_text(self, text: str = "Ok"):
-        """ sets button text for confirmation button
+        """sets button text for confirmation button
 
-            :param text: str button text
+        :param text: str button text
         """
         self.Btn_Confirmation.setText(text)
         self.adjustSize()
 
     def set_abort_but_text(self, text: str = "Abbrechen"):
-        """ sets button text for aborting button
+        """sets button text for aborting button
 
-            :param text: str button text
+        :param text: str button text
         """
         self.Btn_Abort.setText(text)
         self.adjustSize()
 
     def set_message_text(self, message: str = ""):
-        """ sets message text for dialog
+        """sets message text for dialog
 
-            :param message: str message displayed in dialog
+        :param message: str message displayed in dialog
         """
         self.Label_Message.setText(message)
         self.adjustSize()
 
     def set_window_title(self, new_title: str):
-        """ method to change window title
+        """method to change window title
 
-            :param new_title: str displayed as window title
+        :param new_title: str displayed as window title
         """
         self.setWindowTitle(new_title)
 
     def set_abort_but_visible(self, visible: bool = True):
-        """ sets visibility of button for aborting
+        """sets visibility of button for aborting
 
-            :param visible: bool if abort button should be visible
+        :param visible: bool if abort button should be visible
         """
         self.Btn_Abort.setVisible(visible)
 
     def is_confirmed(self) -> bool:
-        """ returns bool if corfimation button was clicked at least once
+        """returns bool if corfimation button was clicked at least once
 
-            :returns: bool if confirmation button was clicked at least once
+        :returns: bool if confirmation button was clicked at least once
         """
         return self.__confirmed
 
     def reset_confirmation(self):
-        """ resets bool if confirmation button was clicked at least once
-        """
+        """resets bool if confirmation button was clicked at least once"""
         self.__confirmed = False
 
     # endregion methods
 
     # region class method
     @classmethod
-    def confirm_message(cls,
-                        window_title: str = "Confirmation Dialog",
-                        message: str = "Ich bin ein Platzhaltertext und habe keinerlei Funktion",
-                        confirmation_text: str = "Ich habe die Nachricht gelesen und verstanden",
-                        confirmation_but_text: str = "Ok",
-                        abort_but_text: str = "Abbrechen",
-                        abort_but_visible: bool = False,
-                        captcha_hint: Optional[str] = None,
-                        captcha_solution: Optional[str] = None,
-                        parent=None) -> bool:
-        """ runs dialog and returns bool True if confirmation button was clicked or False if aborted
+    def confirm_message(
+        cls,
+        window_title: str = "Confirmation Dialog",
+        message: str = "Ich bin ein Platzhaltertext und habe keinerlei Funktion",
+        confirmation_text: str = "Ich habe die Nachricht gelesen und verstanden",
+        confirmation_but_text: str = "Ok",
+        abort_but_text: str = "Abbrechen",
+        abort_but_visible: bool = False,
+        captcha_hint: Optional[str] = None,
+        captcha_solution: Optional[str] = None,
+        parent=None,
+    ) -> bool:
+        """runs dialog and returns bool True if confirmation button was clicked or False if aborted
 
-            :param window_title: Title of dialog window
-            :param message: Message displayed where confirmation is needed
-            :param confirmation_text: text for checkBox
-            :param confirmation_but_text: text on confirmation button
-            :param abort_but_text: text on abort button
-            :param abort_but_visible: bool if second button (abort) should be visible
-            :param captcha_hint: Hint to solve the captcha.
-                                 Only valid with provided string value in `captcha_solution`.
-            :param captcha_solution: The secret captcha solution (case-sensitive).
-                                     Only valid with provided string value in `captcha_hint`.
-            :param parent: parent widget for dialog
-            :returns: bool if confirmation button was clicked (True) or aborted (False)
+        :param window_title: Title of dialog window
+        :param message: Message displayed where confirmation is needed
+        :param confirmation_text: text for checkBox
+        :param confirmation_but_text: text on confirmation button
+        :param abort_but_text: text on abort button
+        :param abort_but_visible: bool if second button (abort) should be visible
+        :param captcha_hint: Hint to solve the captcha.
+                             Only valid with provided string value in `captcha_solution`.
+        :param captcha_solution: The secret captcha solution (case-sensitive).
+                                 Only valid with provided string value in `captcha_hint`.
+        :param parent: parent widget for dialog
+        :returns: bool if confirmation button was clicked (True) or aborted (False)
         """
         # variable to store confirmation
         confirmation = False
 
         def set_confirmation():
-            """ changes variable of outer function, connected to signal of confirmation button
-            """
+            """changes variable of outer function, connected to signal of confirmation button"""
             nonlocal confirmation
             confirmation = True
 
         # instantiate class with given parameters to run dialog
-        dialog_window = cls(window_title=window_title,
-                            message=message,
-                            confirmation_text=confirmation_text,
-                            abort_but_visible=abort_but_visible,
-                            captcha_hint=captcha_hint,
-                            captcha_solution=captcha_solution,
-                            parent=parent)
+        dialog_window = cls(
+            window_title=window_title,
+            message=message,
+            confirmation_text=confirmation_text,
+            abort_but_visible=abort_but_visible,
+            captcha_hint=captcha_hint,
+            captcha_solution=captcha_solution,
+            parent=parent,
+        )
 
         dialog_window.set_confirmation_but_text(confirmation_but_text)
         dialog_window.set_abort_but_text(abort_but_text)
@@ -241,13 +242,11 @@ class ConfirmationDialog(QDialog, FORM_CLASS):
 
     # region closing methods
     def reject(self):
-        """ prevent ESC key of user closing window
-        """
+        """prevent ESC key of user closing window"""
         return
 
     def closeEvent(self, event):
-        """ cleanup before closing
-        """
+        """cleanup before closing"""
         self.aborted.emit()
         event.accept()
 

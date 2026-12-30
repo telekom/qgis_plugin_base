@@ -7,8 +7,7 @@ import tempfile
 
 from pathlib import Path
 
-from qgis.core import (QgsProject, QgsLayoutExporter,
-                       QgsLayoutRenderContext, QgsLayoutUtils, Qgis)
+from qgis.core import QgsProject, QgsLayoutExporter, QgsLayoutRenderContext, QgsLayoutUtils, Qgis
 
 
 project = QgsProject.instance()
@@ -20,7 +19,6 @@ manager = project.layoutManager()
 for l in manager.printLayouts():
     if l.name() == layout_to_export:
         layout = l
-
 
 
 exporter = QgsLayoutExporter(layout)

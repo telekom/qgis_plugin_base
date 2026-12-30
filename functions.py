@@ -22,9 +22,9 @@ from . import constants
 
 
 def qgis_unload_keyerror(plugin_dir: str) -> None:
-    """ A special KeyError workaround in QGIS unloading mechanism of plugins.
+    """A special KeyError workaround in QGIS unloading mechanism of plugins.
 
-        :param plugin_dir: plugin path
+    :param plugin_dir: plugin path
     """
     import qgis.utils
 
@@ -54,35 +54,35 @@ def qgis_unload_keyerror(plugin_dir: str) -> None:
         elif path_len == 1:
             key = path[0]
         else:
-            key = 'ERROR'
+            key = "ERROR"
         key = str(path_len) + "/" + key + "/" + str(count)
         count += 1
         _loaded_qgs_mod.setdefault(key, mod)
 
-    _loaded_qgs_mod = OrderedDict(sorted(_loaded_qgs_mod.copy().items(),
-                                         reverse=True))
+    _loaded_qgs_mod = OrderedDict(sorted(_loaded_qgs_mod.copy().items(), reverse=True))
     sorted_list = [value for key, value in _loaded_qgs_mod.items()]
     qgis.utils._plugin_modules[plugin_dir] = sorted_list
 
 
 def is_qgis_ltr() -> bool:
-    """ is current qgis version a LTR? """
+    """is current qgis version a LTR?"""
     exec_path = sys.executable
     value = "qgis-ltr-bin" in exec_path
 
     return value
 
 
-def check_qgis_algorithm(iface: Optional[QgisInterface] = None, inform: bool = False,
-                         algorithms: Optional[list] = None) -> List[str]:
-    """ Checks if all important/given processing algorithms are available.
-        If missing algorithms found, they can be directly shown to the use.
+def check_qgis_algorithm(
+    iface: Optional[QgisInterface] = None, inform: bool = False, algorithms: Optional[list] = None
+) -> List[str]:
+    """Checks if all important/given processing algorithms are available.
+    If missing algorithms found, they can be directly shown to the use.
 
-        :param iface:
-        :param inform: directly popup?
-        :param algorithms: list of algorithm names
+    :param iface:
+    :param inform: directly popup?
+    :param algorithms: list of algorithm names
 
-        :return: list of not found algorithms
+    :return: list of not found algorithms
     """
     if algorithms is None:
         algorithms = constants.DEFAULT_ALGORITHM_NAMES
@@ -103,30 +103,30 @@ def check_qgis_algorithm(iface: Optional[QgisInterface] = None, inform: bool = F
         if inform:
             QMessageBox.warning(
                 parent,
-                'QGIS-/Plugin-Fehler',
-                'Es wurde mindestens ein Verarbeitungsmodul (von QGIS) nicht gefunden.\n\n'
-                'Eine vollständige Nutzung des Plugins ist gegebenenfalls nicht möglich.\n'
-                'Nicht gefunden: %s\n\n'
-                'Bitte folgendes prüfen:\n'
-                '    1. QGIS-Erweiterung (Plugin) `Processing` ist aktiviert\n'
-                '    2. Nach Update des gestarteten Plugins suchen\n'
-                '    3. kompatible QGIS-Version in Verwendung\n' % ", ".join(not_found),
+                "QGIS-/Plugin-Fehler",
+                "Es wurde mindestens ein Verarbeitungsmodul (von QGIS) nicht gefunden.\n\n"
+                "Eine vollständige Nutzung des Plugins ist gegebenenfalls nicht möglich.\n"
+                "Nicht gefunden: %s\n\n"
+                "Bitte folgendes prüfen:\n"
+                "    1. QGIS-Erweiterung (Plugin) `Processing` ist aktiviert\n"
+                "    2. Nach Update des gestarteten Plugins suchen\n"
+                "    3. kompatible QGIS-Version in Verwendung\n" % ", ".join(not_found),
                 QMessageBox.Ok,
-                QMessageBox.NoButton
+                QMessageBox.NoButton,
             )
         return not_found
     return []
 
 
 def remove_timestamps(path_with_stamp: str, set_new_timestamp: bool = False) -> str:
-    """ removes possible timestamps from given string and returns cleaned string
+    """removes possible timestamps from given string and returns cleaned string
 
-        :param path_with_stamp: str with possible timestamps
-        :type: str
-        :param set_new_timestamp: generate new timestamp
-        :type: Optional[str]
-        :return: cleaned string without timestamps
-        :rtype: str
+    :param path_with_stamp: str with possible timestamps
+    :type: str
+    :param set_new_timestamp: generate new timestamp
+    :type: Optional[str]
+    :return: cleaned string without timestamps
+    :rtype: str
     """
     # regex pattern to remove date timestamps
     clean_date_pattern = r"_\d{1,4}-\d{1,2}-\d{1,4}"
@@ -145,24 +145,26 @@ def remove_timestamps(path_with_stamp: str, set_new_timestamp: bool = False) -> 
 
 
 def get_new_timestamp(path_with_stamp: str) -> str:
-    """ removes possible timestamps from given string and returns cleaned string
+    """removes possible timestamps from given string and returns cleaned string
 
-        :param path_with_stamp: str with possible timestamps
-        :type: str
-        :return: cleaned string without timestamps
-        :rtype: str
+    :param path_with_stamp: str with possible timestamps
+    :type: str
+    :return: cleaned string without timestamps
+    :rtype: str
     """
     return remove_timestamps(path_with_stamp=path_with_stamp, set_new_timestamp=True)
 
 
+def get_test_folders(
+    root_folder: Union[str, Path],
+    ends_with: Optional[List[str]] = None,
+    ignore_paths: Optional[List[Union[str, re.Pattern]]] = None,
+) -> List[str]:
+    """Get all "tests"-folder within the given root- und subfolders.
 
-def get_test_folders(root_folder: Union[str, Path], ends_with: Optional[List[str]] = None,
-                     ignore_paths: Optional[List[Union[str, re.Pattern]]] = None) -> List[str]:
-    """ Get all "tests"-folder within the given root- und subfolders.
-
-        :param root_folder:
-        :param ends_with: Found tests folder must ends with one of the given names. If None, defaults to `("tests", )`
-        :param ignore_paths: Optional paths to ignore, defaults to None to ignore no paths
+    :param root_folder:
+    :param ends_with: Found tests folder must ends with one of the given names. If None, defaults to `("tests", )`
+    :param ignore_paths: Optional paths to ignore, defaults to None to ignore no paths
     """
 
     if not ignore_paths:
@@ -188,14 +190,14 @@ def get_test_folders(root_folder: Union[str, Path], ends_with: Optional[List[str
 
 
 def remove_test_results(root_folder: Union[str, Path]) -> List[Path]:
-    """ Remove files and folders created by tests below the given folder.
+    """Remove files and folders created by tests below the given folder.
 
-        Names must start with one of `constants.TEST_RESULT_PREFIXES`.
-        Other hidden folders are not searched and symbolic links are not followed.
+    Names must start with one of `constants.TEST_RESULT_PREFIXES`.
+    Other hidden folders are not searched and symbolic links are not followed.
 
-        :param root_folder: folder to search recursively
+    :param root_folder: folder to search recursively
 
-        :return: paths that could not be removed
+    :return: paths that could not be removed
     """
     failed_paths = []
     for current_folder, folders, files in os.walk(root_folder):
@@ -213,14 +215,13 @@ def remove_test_results(root_folder: Union[str, Path]) -> List[Path]:
                 failed_paths.append(path)
 
         # os.walk only descends into the folders that remain in this list
-        folders[:] = [name for name in folders
-                      if not name.startswith((".", *constants.TEST_RESULT_PREFIXES))]
+        folders[:] = [name for name in folders if not name.startswith((".", *constants.TEST_RESULT_PREFIXES))]
 
     return failed_paths
 
 
 def get_uri_mode(uri: str):
-    """ Checks if given uri string is a web address or local file """
+    """Checks if given uri string is a web address or local file"""
     if uri.casefold().startswith(("http://", "https://", "www.")):
         return constants.URI_WEB
 
@@ -231,7 +232,7 @@ def get_uri_mode(uri: str):
 
 
 def get_python_site_version_folder_name() -> str:
-    """ Returns the PythonXXX folder name e.g., Python312.
+    """Returns the PythonXXX folder name e.g., Python312.
     Normalize the site-package path/folder name the Windows style.
         - Windows: Python312
         - Unix: python3.12 -> Python312
@@ -253,27 +254,30 @@ def get_python_site_version_folder_name() -> str:
 
 
 def get_pyd_file_name_suffix() -> str:
-    """ Returns the file name suffix for compiled PYD files.
+    """Returns the file name suffix for compiled PYD files.
 
-        Python 3.12: ".cp312-win_amd64.pyd"
+    Python 3.12: ".cp312-win_amd64.pyd"
     """
 
     # get expected new file names
     python_version = get_python_site_version_folder_name()
     if python_version == "Python312":
-        return '.cp312-win_amd64.pyd'
+        return ".cp312-win_amd64.pyd"
     else:
         raise SystemError(f"{python_version=} is not supported")
 
 
-def file_matches_pattern(file_path_or_dir: Path, root_dir: Optional[Path] = None,
-                         names_and_patterns: Optional[List[Union[str, Pattern]]] = None) -> bool:
-    """ Returns True, if one of the given name or pattern matches the file_path_or_dir
-        If not found in the list, it returns False.
+def file_matches_pattern(
+    file_path_or_dir: Path,
+    root_dir: Optional[Path] = None,
+    names_and_patterns: Optional[List[Union[str, Pattern]]] = None,
+) -> bool:
+    """Returns True, if one of the given name or pattern matches the file_path_or_dir
+    If not found in the list, it returns False.
 
-        :param file_path_or_dir: file path or path to directory
-        :param root_dir: Optional root directory to simplify the path check. If not set the given file_path will not be splitted.
-        :param names_and_patterns: Optional list of absolute path names or regex patterns.
+    :param file_path_or_dir: file path or path to directory
+    :param root_dir: Optional root directory to simplify the path check. If not set the given file_path will not be splitted.
+    :param names_and_patterns: Optional list of absolute path names or regex patterns.
     """
 
     if not names_and_patterns:
@@ -284,7 +288,7 @@ def file_matches_pattern(file_path_or_dir: Path, root_dir: Optional[Path] = None
     if root_dir:
         plugin_dir_str = root_dir.as_posix()
         # remove the leading root_dir from the file_path_or_dir
-        to_validate_file = file_or_path_str.replace(plugin_dir_str, '')
+        to_validate_file = file_or_path_str.replace(plugin_dir_str, "")
     else:
         to_validate_file = file_or_path_str
 
@@ -295,8 +299,7 @@ def file_matches_pattern(file_path_or_dir: Path, root_dir: Optional[Path] = None
 
     for value in names_and_patterns:
         if isinstance(value, str):
-            if (Path(value) == Path(origin_to_validate_file)
-                    or Path(value) == Path(to_validate_file)):
+            if Path(value) == Path(origin_to_validate_file) or Path(value) == Path(to_validate_file):
                 return True
 
             if value == to_validate_file:
@@ -314,19 +317,19 @@ def file_matches_pattern(file_path_or_dir: Path, root_dir: Optional[Path] = None
 
 
 def get_files(path, recursive: bool = True, ignore_paths: Optional[List[str]] = None):
-    """ Get all files from folder.
+    """Get all files from folder.
 
-        .. code-block:: python
+    .. code-block:: python
 
-            # walk through each folder and prints file and folder
-            for file in get_files("C:/"):
-                print("file", file")
+        # walk through each folder and prints file and folder
+        for file in get_files("C:/"):
+            print("file", file")
 
 
-        :param path: start path
-        :param recursive: Can go in sub folders?
-        :param ignore_paths: List of paths to ignore.
-                             Current path in iteration is checked with "startswith" in `ignore_paths`.
+    :param path: start path
+    :param recursive: Can go in sub folders?
+    :param ignore_paths: List of paths to ignore.
+                         Current path in iteration is checked with "startswith" in `ignore_paths`.
     """
     if ignore_paths is None:
         ignore_paths = []
@@ -341,7 +344,6 @@ def get_files(path, recursive: bool = True, ignore_paths: Optional[List[str]] = 
         return False
 
     for root, _, files in os.walk(path):
-
         # current iter path should be ignored
         root = os.path.normpath(root)
         if root in ignore_paths:
@@ -352,7 +354,6 @@ def get_files(path, recursive: bool = True, ignore_paths: Optional[List[str]] = 
             continue
 
         for file in files:
-
             if skip_root(file):
                 continue
 
@@ -370,11 +371,11 @@ def get_files(path, recursive: bool = True, ignore_paths: Optional[List[str]] = 
 
 
 def check_storage_capacity(path: Union[str, Path], min_storage: float) -> Tuple[bool, float]:
-    """ Checks if the needed space is free
+    """Checks if the needed space is free
 
-        :param path: path
-        :param min_storage: minimum free storage on drive
-        :return: bool (0, True =  enough there), free space in megabytes (1)
+    :param path: path
+    :param min_storage: minimum free storage on drive
+    :return: bool (0, True =  enough there), free space in megabytes (1)
     """
     try:
         directory = path if isinstance(path, str) else str(path.parent)
@@ -391,9 +392,9 @@ def check_storage_capacity(path: Union[str, Path], min_storage: float) -> Tuple[
 
 
 def get_additional_sys_path_folders() -> List[Path]:
-    """ Returns additional paths to add to sys.path.
-        Keep the path-order to prioritize the imports!
-        First comes, first serves.
+    """Returns additional paths to add to sys.path.
+    Keep the path-order to prioritize the imports!
+    First comes, first serves.
     """
     paths = []
 
@@ -403,10 +404,11 @@ def get_additional_sys_path_folders() -> List[Path]:
     if sys.platform == "linux":
         # for the docker image (debian)
         # inspired by:https://github.com/qgis/QGIS/blob/master/.docker/qgis.dockerfile#L74
-        paths = [Path("/usr/share/qgis/python/"),
-                 Path("/usr/share/qgis/python/plugins"),  # processing plugins and other plugins from QGIS itself
-                 Path("/usr/lib/python3/dist-packages/qgis"),
-                 Path("/usr/share/qgis/python/qgis")]
-
+        paths = [
+            Path("/usr/share/qgis/python/"),
+            Path("/usr/share/qgis/python/plugins"),  # processing plugins and other plugins from QGIS itself
+            Path("/usr/lib/python3/dist-packages/qgis"),
+            Path("/usr/share/qgis/python/qgis"),
+        ]
 
     return paths

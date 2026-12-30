@@ -4,9 +4,19 @@
 
 import inspect
 
-from qgis.PyQt.QtWidgets import (QComboBox, QWidget, QSpinBox, QTabBar,
-                                 QLineEdit, QLabel, QMessageBox,
-                                 QGridLayout, QTextEdit, QDoubleSpinBox, QAbstractSpinBox)
+from qgis.PyQt.QtWidgets import (
+    QComboBox,
+    QWidget,
+    QSpinBox,
+    QTabBar,
+    QLineEdit,
+    QLabel,
+    QMessageBox,
+    QGridLayout,
+    QTextEdit,
+    QDoubleSpinBox,
+    QAbstractSpinBox,
+)
 from qgis.PyQt.QtGui import QWheelEvent, QHideEvent, QShowEvent
 from qgis.PyQt.QtCore import Qt, pyqtSignal
 
@@ -27,58 +37,51 @@ class Widget(QWidget):
 
 
 class NoWheelComboBox(QComboBox):
-
     def __init__(self, parent: QWidget = None):
         super(NoWheelComboBox, self).__init__(parent)
         self.setSizeAdjustPolicy(self.AdjustToMinimumContentsLengthWithIcon)
 
     def wheelEvent(self, event: QWheelEvent):
-        """ reimplemented PyQt function to ignore this event """
+        """reimplemented PyQt function to ignore this event"""
         event.ignore()
 
 
 class NoWheelTabBar(QTabBar):
-
     def __init__(self, parent: QWidget = None):
         super(NoWheelTabBar, self).__init__(parent)
 
     def wheelEvent(self, event: QWheelEvent):
-        """ reimplemented PyQt function to ignore this event """
+        """reimplemented PyQt function to ignore this event"""
         event.ignore()
 
 
 class NoWheelSpinBox(QSpinBox):
-
     def __init__(self, parent: QWidget = None):
         super(NoWheelSpinBox, self).__init__(parent)
 
     def wheelEvent(self, event: QWheelEvent):
-        """ reimplemented PyQt function to ignore this event """
+        """reimplemented PyQt function to ignore this event"""
         event.ignore()
 
 
 class NoWheelDoubleSpinBox(QDoubleSpinBox):
-
     def __init__(self, parent: QWidget = None):
         super(NoWheelDoubleSpinBox, self).__init__(parent)
 
     def wheelEvent(self, event: QWheelEvent):
-        """ reimplemented PyQt function to ignore this event """
+        """reimplemented PyQt function to ignore this event"""
         event.ignore()
 
 
 class MultiLineEditBox(QMessageBox):
-    """ creates a message with line edits
+    """creates a message with line edits
 
-        .. code-block:: python
+    .. code-block:: python
 
-            result = MultiLineEditBox.enter(
-                iface.mainWindow(),
-                "This is a test",
-                "Please enter your value:",
-                ["First", "Second", "Third"]
-            )
-            print(result)
+        result = MultiLineEditBox.enter(
+            iface.mainWindow(), "This is a test", "Please enter your value:", ["First", "Second", "Third"]
+        )
+        print(result)
     """
 
     def __init__(self, parent: QWidget = None):
@@ -92,14 +95,14 @@ class MultiLineEditBox(QMessageBox):
 
     @classmethod
     def enter(cls, parent: QWidget, title: str, text: str, lines: List[str]) -> List[str]:
-        """ Create a Message Box window with QLineEdits.
-            Returns the entered text in same order how it was given.
-            Returns empty list, if action canceled.
+        """Create a Message Box window with QLineEdits.
+        Returns the entered text in same order how it was given.
+        Returns empty list, if action canceled.
 
-            :param parent: parents QWidget
-            :param title: window title
-            :param text: message text
-            :param lines: line edits, display names for labels
+        :param parent: parents QWidget
+        :param title: window title
+        :param text: message text
+        :param lines: line edits, display names for labels
 
         """
         if not lines:
@@ -136,7 +139,6 @@ class MultiLineEditBox(QMessageBox):
     def _add_line_edits(self, lines: List[str]):
 
         for row, edit in enumerate(lines):
-
             # create new widget and save new line edit to list to keep provided order
             label = QLabel()
             label.setText(edit)
@@ -148,7 +150,7 @@ class MultiLineEditBox(QMessageBox):
             self.rows += 1
 
     def event(self, e):
-        """ make the window resizable (overload) """
+        """make the window resizable (overload)"""
         result = QMessageBox.event(self, e)
         self.setMinimumWidth(0)
         self.setMaximumWidth(16777215)
@@ -157,7 +159,7 @@ class MultiLineEditBox(QMessageBox):
 
 
 class TextInfoBox(QMessageBox):
-    """ Creates a message box with a scrollable text widget. """
+    """Creates a message box with a scrollable text widget."""
 
     def __init__(self, parent: QWidget = None):
         super().__init__(parent)
@@ -168,28 +170,34 @@ class TextInfoBox(QMessageBox):
         self.setWindowModality(Qt.NonModal)
 
     @classmethod
-    def show_content(cls, parent: Optional[QWidget], title: str, text: str, content: str,
-                     buttons: QMessageBox.StandardButtons = None,
-                     icon: QMessageBox.Icon = None) -> QMessageBox.StandardButtons:
-        """ Show your info text.
+    def show_content(
+        cls,
+        parent: Optional[QWidget],
+        title: str,
+        text: str,
+        content: str,
+        buttons: QMessageBox.StandardButtons = None,
+        icon: QMessageBox.Icon = None,
+    ) -> QMessageBox.StandardButtons:
+        """Show your info text.
 
-            .. code-block:: python
+        .. code-block:: python
 
-                TextInfoBox.show_content(
-                    iface.mainWindow(),
-                    "I am a window title",
-                    "I am a short description",
-                    "<html><h1>Header</h1></html>",
-                    buttons=TextInfoBox.Yes | TextInfoBox.No,
-                    icon=QMessageBox.Information
-                )
+            TextInfoBox.show_content(
+                iface.mainWindow(),
+                "I am a window title",
+                "I am a short description",
+                "<html><h1>Header</h1></html>",
+                buttons=TextInfoBox.Yes | TextInfoBox.No,
+                icon=QMessageBox.Information,
+            )
 
-            :param parent: parents widget
-            :param title: window title
-            :param text: Short description text above the content
-            :param content: Content to set in QTextEdit. HTML allowed.
-            :param buttons: standard buttons. defaults to Ok and Cancel
-            :param icon: Icon for the message box. defaults to no icon
+        :param parent: parents widget
+        :param title: window title
+        :param text: Short description text above the content
+        :param content: Content to set in QTextEdit. HTML allowed.
+        :param buttons: standard buttons. defaults to Ok and Cancel
+        :param icon: Icon for the message box. defaults to no icon
 
         """
 
@@ -245,7 +253,7 @@ class TextInfoBox(QMessageBox):
         return label, edit
 
     def event(self, e):
-        """ make the window resizable (overload) """
+        """make the window resizable (overload)"""
         result = super().event(e)
         self.setMinimumWidth(400)
         self.setMaximumWidth(16777215)
@@ -256,24 +264,25 @@ class TextInfoBox(QMessageBox):
 
 
 def is_widget_compatible(source_widget: QWidget, target_type: Type[QWidget]) -> bool:
-    """ Returns True, if the type of source_widget is part of the type inheritance in the target_type """
+    """Returns True, if the type of source_widget is part of the type inheritance in the target_type"""
     return type(source_widget) in inspect.getmro(target_type)
 
 
 def apply_widget_options(source_widget: QWidget, target_widget: QWidget) -> bool:
-    """ Applies the source_widget options to the target_widget, e.g. Tooltip, text etc.
+    """Applies the source_widget options to the target_widget, e.g. Tooltip, text etc.
 
-        Common values used from the Qt Designer.
+    Common values used from the Qt Designer.
 
-        Returns True, if options has been applied.
+    Returns True, if options has been applied.
     """
 
     if not is_widget_compatible(source_widget, type(target_widget)):
-        raise TypeError(f"The source_widget type is not compatible with the target_widget type. "
-                        f"Missing inheritance/equal type.\n"
-                        f"source_widget: {type(source_widget).__name__}\n"
-                        f"mro: {[cls.__name__ for cls in inspect.getmro((type(target_widget)))]}"
-                        )
+        raise TypeError(
+            f"The source_widget type is not compatible with the target_widget type. "
+            f"Missing inheritance/equal type.\n"
+            f"source_widget: {type(source_widget).__name__}\n"
+            f"mro: {[cls.__name__ for cls in inspect.getmro((type(target_widget)))]}"
+        )
 
     # transfer default settings
     target_widget.setEnabled(source_widget.isEnabled())
@@ -298,8 +307,7 @@ def apply_widget_options(source_widget: QWidget, target_widget: QWidget) -> bool
     target_widget.setLocale(source_widget.locale())
     target_widget.setInputMethodHints(source_widget.inputMethodHints())
 
-    if (isinstance(source_widget, QAbstractSpinBox)
-            and isinstance(target_widget, QAbstractSpinBox)):
+    if isinstance(source_widget, QAbstractSpinBox) and isinstance(target_widget, QAbstractSpinBox):
         target_widget.setWrapping(source_widget.wrapping())
         target_widget.setFrame(source_widget.hasFrame())
         target_widget.setAlignment(source_widget.alignment())
@@ -311,8 +319,7 @@ def apply_widget_options(source_widget: QWidget, target_widget: QWidget) -> bool
         target_widget.setKeyboardTracking(source_widget.keyboardTracking())
         target_widget.setGroupSeparatorShown(source_widget.isGroupSeparatorShown())
 
-    if (isinstance(source_widget, QDoubleSpinBox)
-            and isinstance(target_widget, QDoubleSpinBox)):
+    if isinstance(source_widget, QDoubleSpinBox) and isinstance(target_widget, QDoubleSpinBox):
         target_widget.setDecimals(source_widget.decimals())
         target_widget.setMinimum(source_widget.minimum())
         target_widget.setMaximum(source_widget.maximum())

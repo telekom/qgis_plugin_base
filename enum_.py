@@ -7,38 +7,40 @@ from typing import Annotated, Any, Dict, List, Optional, get_origin, get_type_hi
 
 
 class Enum(Enum_):
-    """ Reimplementation of default Enum class with extra methods.
-        No relevant changes in default functionality.
-        On equality check the raw values are compared.
+    """Reimplementation of default Enum class with extra methods.
+    No relevant changes in default functionality.
+    On equality check the raw values are compared.
 
-        Examples:
+    Examples:
 
-            .. code-block:: python
+        .. code-block:: python
 
-                class MyEnums(Enum):
-                    Red = 'red'
+            class MyEnums(Enum):
+                Red = "red"
 
-                MyEnums.contains("Herbert")
 
-            .. code-block:: python
+            MyEnums.contains("Herbert")
 
-                class MyEnums(Enum):
-                    Red: Annotated[str, "Ich bin eine rote Farbe"] = 'red'
+        .. code-block:: python
 
-                print(MyEnums.get_doct(MyEnums.Red))
+            class MyEnums(Enum):
+                Red: Annotated[str, "Ich bin eine rote Farbe"] = "red"
 
-            True: MyEnums.Red == MyEnums.Red
-            True: MyEnums.Red == "red"
-            True: MyEnums.Red.value == "red" ("red" == "red")
+
+            print(MyEnums.get_doct(MyEnums.Red))
+
+        True: MyEnums.Red == MyEnums.Red
+        True: MyEnums.Red == "red"
+        True: MyEnums.Red.value == "red" ("red" == "red")
 
     """
 
     @classmethod
     def contains(cls, member: object) -> bool:
-        """ Does Enum contains given member/value?
+        """Does Enum contains given member/value?
 
-            :param member: `member`s value, member -> Enum.member
-            :return: True when `member` is a member of this Enum-class
+        :param member: `member`s value, member -> Enum.member
+        :return: True when `member` is a member of this Enum-class
         """
         if isinstance(member, cls):
             return member in cls.members().values()
@@ -46,32 +48,30 @@ class Enum(Enum_):
             return member in cls.keys()
 
     @classmethod
-    def members(cls) -> Dict[Any, 'Enum']:
-        """ returns all members as dict.
-            Keys are the raw values and referenced values are the enum values.
+    def members(cls) -> Dict[Any, "Enum"]:
+        """returns all members as dict.
+        Keys are the raw values and referenced values are the enum values.
         """
         return cls.__members__
 
     @classmethod
     def keys(cls) -> List[Any]:
-        """ returns all member values in a list """
+        """returns all member values in a list"""
         return [_.value for _ in cls.members().values()]
 
     @classmethod
-    def get_enum(cls, value) -> 'Enum':
-        """ Returns the enum value for the given raw value, value or value name.
+    def get_enum(cls, value) -> "Enum":
+        """Returns the enum value for the given raw value, value or value name.
 
-            :param value: enum value key, enum value name or enum value itself to look for
+        :param value: enum value key, enum value name or enum value itself to look for
 
-            :raises ValueError: No enum value found for given value
+        :raises ValueError: No enum value found for given value
         """
         for key_str, enum_value in cls.members().items():
-
             if enum_value == value:
                 return enum_value
 
         for key_str, enum_value in cls.members().items():
-
             if key_str == value:
                 return enum_value
 
@@ -79,7 +79,7 @@ class Enum(Enum_):
 
     @classmethod
     def get_doc(cls, value: Enum_) -> Optional[str]:
-        """ Returns a doc string for the given enum value, defaults to None if not set. """
+        """Returns a doc string for the given enum value, defaults to None if not set."""
         try:
             hints = get_type_hints(type(value), include_extras=True)
 

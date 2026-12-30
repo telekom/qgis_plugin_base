@@ -5,22 +5,22 @@
 import os
 import sip
 
-from qgis.core import (QgsMapLayerType, QgsMapLayer, QgsWkbTypes, QgsProject,
-                       QgsVectorLayer)
+from qgis.core import QgsMapLayerType, QgsMapLayer, QgsWkbTypes, QgsProject, QgsVectorLayer
 from qgis.PyQt.QtWidgets import QMessageBox
 
 from typing import Optional, List, Tuple, Union
 from pathlib import Path
 
 
-def get_project_layers(layer_type: QgsMapLayerType = QgsMapLayer.VectorLayer,
-                       geometry_type: Optional[QgsWkbTypes.GeometryType] = None) -> List[QgsMapLayer]:
-    """ Returns all layers from qgis instance by layer type.
+def get_project_layers(
+    layer_type: QgsMapLayerType = QgsMapLayer.VectorLayer, geometry_type: Optional[QgsWkbTypes.GeometryType] = None
+) -> List[QgsMapLayer]:
+    """Returns all layers from qgis instance by layer type.
 
-        :param layer_type: Layer type (defaults to only vector layers)
-        :param geometry_type: Optional filter argument to get vector layers with a specific geometry type.
+    :param layer_type: Layer type (defaults to only vector layers)
+    :param geometry_type: Optional filter argument to get vector layers with a specific geometry type.
 
-        :return: layers
+    :return: layers
     """
     to_return: List[QgsMapLayer] = []
     layers = QgsProject.instance().mapLayers().values()
@@ -29,8 +29,11 @@ def get_project_layers(layer_type: QgsMapLayerType = QgsMapLayer.VectorLayer,
         if layer.type() != layer_type:
             continue
 
-        if (layer_type == QgsMapLayer.VectorLayer and geometry_type is not None
-                and layer.geometryType() != geometry_type):
+        if (
+            layer_type == QgsMapLayer.VectorLayer
+            and geometry_type is not None
+            and layer.geometryType() != geometry_type
+        ):
             continue
 
         to_return.append(layer)
@@ -39,37 +42,37 @@ def get_project_layers(layer_type: QgsMapLayerType = QgsMapLayer.VectorLayer,
 
 
 def get_line_layer() -> List[Tuple[str, QgsVectorLayer]]:
-    """ gets all qgis instance line layers
+    """gets all qgis instance line layers
 
-        :return: list of tuples with name (0) and layer (1)
+    :return: list of tuples with name (0) and layer (1)
     """
 
     return get_project_layers(QgsMapLayer.VectorLayer, geometry_type=QgsWkbTypes.LineGeometry)
 
 
 def get_point_layer() -> List[Tuple[str, QgsVectorLayer]]:
-    """ gets all qgis instance point layers
+    """gets all qgis instance point layers
 
-        :return: list of tuples with name (0) and layer (1)
+    :return: list of tuples with name (0) and layer (1)
     """
 
     return get_project_layers(QgsMapLayer.VectorLayer, geometry_type=QgsWkbTypes.PointGeometry)
 
 
 def get_polygon_layer() -> List[Tuple[str, QgsVectorLayer]]:
-    """ gets all qgis instance polygon layers
+    """gets all qgis instance polygon layers
 
-        :return: list of tuples with name (0) and layer (1)
+    :return: list of tuples with name (0) and layer (1)
     """
 
     return get_project_layers(QgsMapLayer.VectorLayer, geometry_type=QgsWkbTypes.PolygonGeometry)
 
 
 def is_layer_source_loaded(source: Union[str, QgsMapLayer]) -> bool:
-    """ Is source already loaded into running QgsProject?
+    """Is source already loaded into running QgsProject?
 
-        :param source: layer source path or layer
-        :return: returns True, if layer is already loaded with given source
+    :param source: layer source path or layer
+    :return: returns True, if layer is already loaded with given source
     """
     if isinstance(source, QgsMapLayer):
         source = source.source()
@@ -84,10 +87,10 @@ def is_layer_source_loaded(source: Union[str, QgsMapLayer]) -> bool:
 
 
 def get_layer_from_source(source: str) -> Optional[QgsMapLayer]:
-    """ Try to find layer from source (e.g. os path) from current `QgsProject.instance()`.
+    """Try to find layer from source (e.g. os path) from current `QgsProject.instance()`.
 
-        :param source: layer source path (includung layername for e.g. GeoPackage
-        :return: Layer with same source path or None, when not found
+    :param source: layer source path (includung layername for e.g. GeoPackage
+    :return: Layer with same source path or None, when not found
     """
 
     source = os.path.normpath(source)
@@ -97,11 +100,12 @@ def get_layer_from_source(source: str) -> Optional[QgsMapLayer]:
 
     return sources.get(source, None)
 
-def get_layers_from_source_path(source: str) -> List[QgsMapLayer]:
-    """ Returns a list of all loaded map layers from the given file path
 
-        :param source: layer source path
-        :return: Layer with same source path or None, when not found
+def get_layers_from_source_path(source: str) -> List[QgsMapLayer]:
+    """Returns a list of all loaded map layers from the given file path
+
+    :param source: layer source path
+    :return: Layer with same source path or None, when not found
     """
     from .layer import get_layer_source
 
@@ -117,10 +121,10 @@ def get_layers_from_source_path(source: str) -> List[QgsMapLayer]:
 
 
 def get_layers_from_source(source: str) -> List[QgsMapLayer]:
-    """ Try to find layers from source (e.g. os path) from current `QgsProject.instance()`.
+    """Try to find layers from source (e.g. os path) from current `QgsProject.instance()`.
 
-        :param source: layer source path
-        :return: List of layers with same source path or empty list, when not found
+    :param source: layer source path
+    :return: List of layers with same source path or empty list, when not found
     """
     to_return = []
     source = os.path.normpath(source)
@@ -134,7 +138,7 @@ def get_layers_from_source(source: str) -> List[QgsMapLayer]:
 
 
 def ensure_measurement_ellipsoid(ellipsoid: str = "EPSG:7030"):
-    """ Sets the project measurement ellipsoid (default WGS 84), if it differs. """
+    """Sets the project measurement ellipsoid (default WGS 84), if it differs."""
     project = QgsProject.instance()
     if project.ellipsoid() == ellipsoid:
         return
@@ -144,10 +148,11 @@ def ensure_measurement_ellipsoid(ellipsoid: str = "EPSG:7030"):
 
 
 def warn_inactive_snapping_tool() -> bool:
-    """ Shows a popup if the snapping tools/options are disabled or with invalid typeFlag.
-        Returns True in case of shown messagebox.
+    """Shows a popup if the snapping tools/options are disabled or with invalid typeFlag.
+    Returns True in case of shown messagebox.
     """
     from qgis.utils import iface
+
     canvas = iface.mapCanvas()
 
     # test snapping config from canvas
@@ -156,22 +161,24 @@ def warn_inactive_snapping_tool() -> bool:
         # no snapping type (vertex, segment, controid etc.) set
         reply = QMessageBox.warning(
             iface.mainWindow(),
-            'Kartenwerkzeug / Einrastoptionen',
-            'Das Einrastwerkzeug ist nicht korrekt eingestellt. Einrasten nicht möglich.')
+            "Kartenwerkzeug / Einrastoptionen",
+            "Das Einrastwerkzeug ist nicht korrekt eingestellt. Einrasten nicht möglich.",
+        )
 
     if not config.enabled():
         reply = QMessageBox.warning(
             iface.mainWindow(),
-            'Kartenwerkzeug / Einrastoptionen',
-            "Das Einrastwerkzeug ist nicht aktiviert. Einrasten nicht möglich.")
+            "Kartenwerkzeug / Einrastoptionen",
+            "Das Einrastwerkzeug ist nicht aktiviert. Einrasten nicht möglich.",
+        )
 
     return False
 
 
 def remove_layers_from_qgs_instance(layers: List[QgsVectorLayer]):
-    """ save delete layers from QgsProject.instance
+    """save delete layers from QgsProject.instance
 
-        :param layers: list of given QgsVectorLayer's
+    :param layers: list of given QgsVectorLayer's
     """
     if not isinstance(layers, list):
         raise TypeError("layers is not a list")

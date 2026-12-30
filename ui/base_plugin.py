@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
-""" Base class of the main plugin object. """
+"""Base class of the main plugin object."""
 
 import configparser
 import os
@@ -40,19 +40,19 @@ from ..version import Version
 
 
 class Plugin(ModuleBase, QObject):
-    """ Use this class in plugin.py to identify it as a plugin class.
-        This is necessary to find correct module to use plugin path attributes, e.g. "plugin_dir"
+    """Use this class in plugin.py to identify it as a plugin class.
+    This is necessary to find correct module to use plugin path attributes, e.g. "plugin_dir"
 
-        .. Mark the plugin via Python console in QGIS as dev:
+    .. Mark the plugin via Python console in QGIS as dev:
 
-            .. code-block:: python
+        .. code-block:: python
 
-                # you need the plugins folder name
-                plugin = qgis.utils.plugins['plugin_folder_name']
-                plugin.set_dev_mode(True)
+            # you need the plugins folder name
+            plugin = qgis.utils.plugins["plugin_folder_name"]
+            plugin.set_dev_mode(True)
 
-                # deactivate
-                plugin.set_dev_mode(False)
+            # deactivate
+            plugin.set_dev_mode(False)
     """
 
     # signals to catch added/unloaded submodules somewhere in this plugin
@@ -74,10 +74,10 @@ class Plugin(ModuleBase, QObject):
     pythonErrorLogged = pyqtSignal(name="pythonErrorLogged")
 
     def __init__(self, *args: object, **kwargs: object) -> None:
-        """ Initialize the plugin as root module of the module hierarchy.
+        """Initialize the plugin as root module of the module hierarchy.
 
-            :param args: positional arguments, not used
-            :param kwargs: keyword arguments for ModuleBase
+        :param args: positional arguments, not used
+        :param kwargs: keyword arguments for ModuleBase
         """
         # default values
         kwargs.setdefault("parent", None)
@@ -100,8 +100,9 @@ class Plugin(ModuleBase, QObject):
         # list of drawings to auto remove vertex markers on canvas
         self.drawings: List[Union[QgsVertexMarker, QgsRubberBand]] = []
 
-        self.grass_icons = str(Path(sys.executable).parent.parent / "apps"
-                               / "grass" / "grass78" / "gui" / "icons" / "grass")
+        self.grass_icons = str(
+            Path(sys.executable).parent.parent / "apps" / "grass" / "grass78" / "gui" / "icons" / "grass"
+        )
 
         # setup QTimer
         self.__timer = QTimer(None)
@@ -109,20 +110,19 @@ class Plugin(ModuleBase, QObject):
         self.__compiled_files = []
 
     def clear_options(self):
-        """ Clears/Removes all settings for this plugin from QGIS """
+        """Clears/Removes all settings for this plugin from QGIS"""
         plugin_dir = Path(self.get_plugin().plugin_dir).name
         path = f"plugins/{plugin_dir}"
         QgsSettings().remove(path)
         QgsSettings().sync()
 
     def initGui(self) -> None:
-        """ Connect the QGIS GUI signals of the plugin. """
-        self.connect(QGuiApplication.instance().focusObjectChanged,
-                     self.__remove_basic_authentication)
+        """Connect the QGIS GUI signals of the plugin."""
+        self.connect(QGuiApplication.instance().focusObjectChanged, self.__remove_basic_authentication)
 
     def __remove_basic_authentication(self, object_):
-        """ Removes Tab for Basic Authentication.
-            Prevent User from typing credentials in plaintext into project files.
+        """Removes Tab for Basic Authentication.
+        Prevent User from typing credentials in plaintext into project files.
         """
 
         if object_ is None:
@@ -145,8 +145,10 @@ class Plugin(ModuleBase, QObject):
                     for i in range(tab.count()):
                         # remember all indices with object name
                         if tab.widget(i).objectName() == "tabBasic":
-                            self.log("QGIS's Basic Authentication Tab removed from authentication settings",
-                                     level=self.WARNING)
+                            self.log(
+                                "QGIS's Basic Authentication Tab removed from authentication settings",
+                                level=self.WARNING,
+                            )
                             indices.append(i)
 
                     indices.sort(reverse=True)
@@ -156,22 +158,22 @@ class Plugin(ModuleBase, QObject):
 
     @property
     def dev_secret(self) -> str:
-        """ Return the profile option key that marks the developer mode. """
+        """Return the profile option key that marks the developer mode."""
         return "Developer-Modus"
 
     def timer(self) -> QTimer:
-        """ Return the timer of the plugin. """
+        """Return the timer of the plugin."""
         return self.__timer
 
     def is_dev_mode(self):
-        """ Returns `True` if in development mode.
-            Checks `force_dev_mode` state too and prefer this, if True.
+        """Returns `True` if in development mode.
+        Checks `force_dev_mode` state too and prefer this, if True.
         """
         return self.force_dev_mode or self.get_option(self.dev_secret) is not None
 
     def set_dev_mode(self, mode):
-        """ Sets the current mode, if this plugin is in dev mode or not.
-            Does not deactivate the forced dev mode in metadata.txt from plugin root folder.
+        """Sets the current mode, if this plugin is in dev mode or not.
+        Does not deactivate the forced dev mode in metadata.txt from plugin root folder.
         """
 
         if mode:
@@ -180,15 +182,15 @@ class Plugin(ModuleBase, QObject):
             self.set_option(self.dev_secret, None)
 
     def unload(self, self_unload: bool = False) -> None:
-        """ Sync the QGIS settings and unload the plugin.
+        """Sync the QGIS settings and unload the plugin.
 
-            :param self_unload: only self unload, defaults to False
+        :param self_unload: only self unload, defaults to False
         """
         QgsSettings().sync()
         return super().unload(self_unload)
 
     def enable_update_action(self) -> None:
-        """ Add the action to install a new plugin version and emit `updateAvailable`. """
+        """Add the action to install a new plugin version and emit `updateAvailable`."""
         if self.update_action is not None:
             return
 
@@ -196,12 +198,13 @@ class Plugin(ModuleBase, QObject):
             "Neue Version installieren",
             self.getThemeIcon("propertyicons/plugin-upgrade.svg"),
             lambda: self.ask_for_new_installation(),
-            tool_tip="Plugin aktualisieren")
+            tool_tip="Plugin aktualisieren",
+        )
 
         self.updateAvailable.emit()
 
     def get_menu(self) -> Optional[QMenu]:
-        """ Returns the plugin QMenu within the QGIS plugin menu bar (if exists) """
+        """Returns the plugin QMenu within the QGIS plugin menu bar (if exists)"""
         menu = self.iface.pluginMenu()
         if not menu:
             return None
@@ -211,10 +214,9 @@ class Plugin(ModuleBase, QObject):
                 return action.menu()
 
     def ask_for_new_installation(self) -> None:
-        """ Ask the user to install the new plugin version or show the manual update steps. """
+        """Ask the user to install the new plugin version or show the manual update steps."""
 
         if self.is_compiled():
-
             box = QMessageBox()
             box.setIconPixmap(self.getThemePixmap("propertyicons/plugin-upgrade.svg", size=256).scaled(96, 96))
             box.setStandardButtons(box.Ok)
@@ -232,9 +234,11 @@ class Plugin(ModuleBase, QObject):
         box = QMessageBox()
         box.setIconPixmap(self.getThemePixmap("propertyicons/plugin-upgrade.svg", size=256).scaled(96, 96))
         box.setStandardButtons(box.Yes | box.No)
-        box.setText(f"Aktuell installiert: {self.plugin_version}\n"
-                    f"Version verfügbar: {self.repo_version}\n\n"
-                    f"Neue Version für {self.plugin_name} installieren?")
+        box.setText(
+            f"Aktuell installiert: {self.plugin_version}\n"
+            f"Version verfügbar: {self.repo_version}\n\n"
+            f"Neue Version für {self.plugin_name} installieren?"
+        )
         box.setWindowTitle(f"{self.plugin_name} - Neue Version installieren")
         reply = box.exec()
 
@@ -244,9 +248,9 @@ class Plugin(ModuleBase, QObject):
         self.install_new_version()
 
     def get_release_info(self) -> str:
-        """ Returns a release info text for the current plugin.
+        """Returns a release info text for the current plugin.
 
-            Can return "Hauptversion", "Entwicklerversion", "Testversion" or "ubk. Version".
+        Can return "Hauptversion", "Entwicklerversion", "Testversion" or "ubk. Version".
         """
         root = get_expected_plugin_path()
 
@@ -267,12 +271,12 @@ class Plugin(ModuleBase, QObject):
         return release_info
 
     def install_new_version(self):
-        """ Install a new version based on the current available plugin.
+        """Install a new version based on the current available plugin.
 
         .. code-block:: python
 
             # manual check for new version
-            plugin = qgis.utils.plugins['plugin_folder']
+            plugin = qgis.utils.plugins["plugin_folder"]
             print("commit", plugin.commit)
             print("plugin_version", plugin.plugin_version)
             print("repo_version", plugin.repo_version)
@@ -293,11 +297,11 @@ class Plugin(ModuleBase, QObject):
         self.updateInstalled.emit(name)
 
     def is_compiled(self) -> bool:
-        """ Returns True, if plugin has compiled files, e.g. DLL or PYD.
-            Call this method only via the main plugin object.
-            It should inherit this class and will have the "plugin_dir" attribute.
+        """Returns True, if plugin has compiled files, e.g. DLL or PYD.
+        Call this method only via the main plugin object.
+        It should inherit this class and will have the "plugin_dir" attribute.
 
-            If available, loaded Assemblies from the .NET environment will be checked as well.
+        If available, loaded Assemblies from the .NET environment will be checked as well.
         """
         root = get_expected_plugin_path()
         plugin_path = os.path.normcase(os.path.normpath(str(root)))
@@ -308,6 +312,7 @@ class Plugin(ModuleBase, QObject):
                 import clr  # noqa: F401
                 import System
                 import System.Reflection
+
                 check_pythonnet = True
             except ModuleNotFoundError:
                 check_pythonnet = False
@@ -349,8 +354,8 @@ class Plugin(ModuleBase, QObject):
 
     @staticmethod
     def get_plugin_from_qgis_utils():
-        """ Returns Plugin object from default path, starting form current dir.
-            Optional None, if not found.
+        """Returns Plugin object from default path, starting form current dir.
+        Optional None, if not found.
 
         """
         # up to root directory
@@ -366,14 +371,14 @@ class Plugin(ModuleBase, QObject):
         return None
 
     def qgis_message_received_python_error(self, msg_text: str, tag: str, level: int = Qgis.MessageLevel):
-        """ Per default attached with QgsMessageBar to track new messages, e.g. python errors
+        """Per default attached with QgsMessageBar to track new messages, e.g. python errors
 
-            :param msg_text: message bar text
-            :param tag: message tab(tag) in Qgis
-            :param level: priority level
+        :param msg_text: message bar text
+        :param tag: message tab(tag) in Qgis
+        :param level: priority level
         """
         try:
-            msg_text = msg_text.encode('utf-8').decode('utf-8')
+            msg_text = msg_text.encode("utf-8").decode("utf-8")
         except UnicodeEncodeError:
             # if the message text cannot be encoded/decoded, it is not processable, just skip it
             return False
@@ -410,18 +415,19 @@ class Plugin(ModuleBase, QObject):
 
     @staticmethod
     def is_qgis_plugin() -> bool:
-        """ Return True, if the plugin is installed in the QGIS plugin folder. """
+        """Return True, if the plugin is installed in the QGIS plugin folder."""
         return is_installed_in_qgis_plugin_folder()
 
-    def get_repository_version_name(self, xml_url: str, plugin_name: str,
-                                    auth_cfg: str = "") -> Tuple[Optional[Version], str]:
-        """ Read plugins.xml and return the version and an error text for the given plugin name.
+    def get_repository_version_name(
+        self, xml_url: str, plugin_name: str, auth_cfg: str = ""
+    ) -> Tuple[Optional[Version], str]:
+        """Read plugins.xml and return the version and an error text for the given plugin name.
 
-            :param xml_url: web url of plugins.xml
-            :param plugin_name: name of the plugin
-            :param auth_cfg: optional QGIS authentication configuration ID
+        :param xml_url: web url of plugins.xml
+        :param plugin_name: name of the plugin
+        :param auth_cfg: optional QGIS authentication configuration ID
 
-            :return: version or None and an error text; raises VersionError if `auth_cfg` is unknown to QGIS
+        :return: version or None and an error text; raises VersionError if `auth_cfg` is unknown to QGIS
         """
         self._validate_auth_cfg(auth_cfg)
 
@@ -431,16 +437,17 @@ class Plugin(ModuleBase, QObject):
 
         return self.get_version_from_xml(response.content, plugin_name)
 
-    def get_repository_version_zipname(self, xml_url: str, zip_file: str,
-                                       auth_cfg: str = "") -> Union[VersionInfo, VersionError]:
-        """ Read plugins.xml and return the version info for the given zip file name.
+    def get_repository_version_zipname(
+        self, xml_url: str, zip_file: str, auth_cfg: str = ""
+    ) -> Union[VersionInfo, VersionError]:
+        """Read plugins.xml and return the version info for the given zip file name.
 
-            :param xml_url: web url of plugins.xml
-            :param zip_file: zip file name (e.g. "plugin.zip")
-            :param auth_cfg: optional QGIS authentication configuration ID
+        :param xml_url: web url of plugins.xml
+        :param zip_file: zip file name (e.g. "plugin.zip")
+        :param auth_cfg: optional QGIS authentication configuration ID
 
-            :return: VersionInfo, or a returned (not raised) VersionError for network errors and unknown plugins;
-                raises VersionError if `auth_cfg` is unknown to QGIS
+        :return: VersionInfo, or a returned (not raised) VersionError for network errors and unknown plugins;
+            raises VersionError if `auth_cfg` is unknown to QGIS
         """
         self._validate_auth_cfg(auth_cfg)
 
@@ -451,33 +458,36 @@ class Plugin(ModuleBase, QObject):
         return self.get_version_info_from_xml(response.content, zip_file)
 
     def _validate_auth_cfg(self, auth_cfg: str) -> None:
-        """ Log a warning and raise VersionError if a set authcfg ID is unknown to QGIS.
+        """Log a warning and raise VersionError if a set authcfg ID is unknown to QGIS.
 
-            :param auth_cfg: optional QGIS authentication configuration ID
+        :param auth_cfg: optional QGIS authentication configuration ID
         """
         if auth_cfg and auth_cfg not in QgsApplication.authManager().configIds():
-            error = (f"Die QGIS-Authentifizierungskonfiguration '{auth_cfg}' ist nicht vorhanden. "
-                     "Bitte importiere oder erstelle die Authentifizierungskonfiguration in QGIS.")
+            error = (
+                f"Die QGIS-Authentifizierungskonfiguration '{auth_cfg}' ist nicht vorhanden. "
+                "Bitte importiere oder erstelle die Authentifizierungskonfiguration in QGIS."
+            )
             self.log(error, level=self.WARNING)
             raise VersionError(error)
 
     @staticmethod
     def _network_error(response: QgisResponse) -> str:
-        """ Return an error text with HTTP status and network error text.
+        """Return an error text with HTTP status and network error text.
 
-            :param response: response of the failed request
+        :param response: response of the failed request
         """
-        return ("Bei der Abfrage ist ein Fehler aufgetreten.\n"
-                f"HTTP-Status: {response.status_code}\n"
-                f"Fehler: {response.errorString()}")
+        return (
+            "Bei der Abfrage ist ein Fehler aufgetreten.\n"
+            f"HTTP-Status: {response.status_code}\n"
+            f"Fehler: {response.errorString()}"
+        )
 
     @staticmethod
-    def get_version_from_xml(xml_content: bytes,
-                             plugin_name: str) -> Tuple[Optional[Version], str]:
-        """ Return the version of the given plugin name from the plugins.xml content and an error text.
+    def get_version_from_xml(xml_content: bytes, plugin_name: str) -> Tuple[Optional[Version], str]:
+        """Return the version of the given plugin name from the plugins.xml content and an error text.
 
-            :param xml_content: content of plugins.xml
-            :param plugin_name: name of the plugin
+        :param xml_content: content of plugins.xml
+        :param plugin_name: name of the plugin
         """
         document = QDomDocument()
         document.setContent(xml_content, False)
@@ -492,10 +502,10 @@ class Plugin(ModuleBase, QObject):
 
     @staticmethod
     def get_version_info_from_xml(xml_content: bytes, zip_file_name: str) -> Union[VersionInfo, VersionError]:
-        """ Return the VersionInfo of the given zip file name from the plugins.xml content or a VersionError.
+        """Return the VersionInfo of the given zip file name from the plugins.xml content or a VersionError.
 
-            :param xml_content: content of plugins.xml
-            :param zip_file_name: zip file name (e.g. "plugin.zip")
+        :param xml_content: content of plugins.xml
+        :param zip_file_name: zip file name (e.g. "plugin.zip")
         """
         document = QDomDocument()
         document.setContent(xml_content, False)
@@ -521,44 +531,44 @@ class Plugin(ModuleBase, QObject):
 
     @staticmethod
     def get_meta_value(metadata_path: str, key: str) -> str:
-        """ Return a value from the 'general' section of metadata.txt; raises KeyError if missing.
+        """Return a value from the 'general' section of metadata.txt; raises KeyError if missing.
 
-            :param metadata_path: path to metadata.txt
-            :param key: key in the 'general' section
+        :param metadata_path: path to metadata.txt
+        :param key: key in the 'general' section
         """
         config = configparser.ConfigParser()
-        config.read(metadata_path, encoding='utf-8')
-        return config['general'][key]
+        config.read(metadata_path, encoding="utf-8")
+        return config["general"][key]
 
     @staticmethod
     def get_local_version(metadata_path: str) -> Version:
-        """ Return the local plugin version from metadata.txt.
+        """Return the local plugin version from metadata.txt.
 
-            :param metadata_path: path to metadata.txt
+        :param metadata_path: path to metadata.txt
         """
-        return Version(Plugin.get_meta_value(metadata_path, 'version'))
+        return Version(Plugin.get_meta_value(metadata_path, "version"))
 
     @staticmethod
     def get_local_zipname(metadata_path: str) -> str:
-        """ Return the zip file name from metadata.txt.
+        """Return the zip file name from metadata.txt.
 
-            :param metadata_path: path to metadata.txt
+        :param metadata_path: path to metadata.txt
         """
-        return Plugin.get_meta_value(metadata_path, 'zipFilename')
+        return Plugin.get_meta_value(metadata_path, "zipFilename")
 
     @staticmethod
     def get_local_xml_url(metadata_path: str) -> str:
-        """ Return the url of the plugins.xml repository from metadata.txt.
+        """Return the url of the plugins.xml repository from metadata.txt.
 
-            :param metadata_path: path to metadata.txt
+        :param metadata_path: path to metadata.txt
         """
-        return Plugin.get_meta_value(metadata_path, 'pluginXmlUrl')
+        return Plugin.get_meta_value(metadata_path, "pluginXmlUrl")
 
     @staticmethod
     def get_local_repository_authcfg(metadata_path: str) -> str:
-        """ Return the optional repository authcfg ID from metadata.txt (empty if missing).
+        """Return the optional repository authcfg ID from metadata.txt (empty if missing).
 
-            :param metadata_path: path to metadata.txt
+        :param metadata_path: path to metadata.txt
         """
         try:
             return Plugin.get_meta_value(metadata_path, "pluginRepositoryAuthcfg").strip()

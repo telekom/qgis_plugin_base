@@ -9,22 +9,24 @@ from qgis.PyQt.QtCore import Qt, pyqtSignal
 
 
 class MapClickTool(QgsMapTool):
-    """ Create basic MapTool to catch Events.
+    """Create basic MapTool to catch Events.
 
-        :param canvas:
-        :type canvas: QgsMapCanvas
+    :param canvas:
+    :type canvas: QgsMapCanvas
 
-        :param reference_layer: Layer anhand dessen EPSG die Eventposition berechnet werden soll
-                                -> `None`: Position anhand des EPSG des Projektes
+    :param reference_layer: Layer anhand dessen EPSG die Eventposition berechnet werden soll
+                            -> `None`: Position anhand des EPSG des Projektes
 
-        :param current_map_tool: previous/current map tool to restore later
+    :param current_map_tool: previous/current map tool to restore later
     """
+
     aborted = pyqtSignal(name="aborted")
     finished = pyqtSignal(QgsPointXY, name="finished")
     canvasMoved = pyqtSignal(QgsMapMouseEvent, QgsPointXY, name="canvasMoved")
 
-    def __init__(self, canvas: QgsMapCanvas = None, reference_layer: QgsMapLayer = None,
-                 current_map_tool: QgsMapTool = None):
+    def __init__(
+        self, canvas: QgsMapCanvas = None, reference_layer: QgsMapLayer = None, current_map_tool: QgsMapTool = None
+    ):
         self.canvas = canvas
         QgsMapTool.__init__(self, self.canvas)
         self._disabled = False
@@ -34,7 +36,7 @@ class MapClickTool(QgsMapTool):
         self.current_map_tool = current_map_tool
 
     def canvasReleaseEvent(self, event: QgsMapMouseEvent):
-        """ wird getriggert beim Loslassen der Maus """
+        """wird getriggert beim Loslassen der Maus"""
 
         if self._disabled:
             self.unload_tool()
@@ -56,7 +58,7 @@ class MapClickTool(QgsMapTool):
             self.unload_tool()
 
     def canvasMoveEvent(self, event: QgsMapMouseEvent):
-        """ wird getriggert beim Bewegen der Maus """
+        """wird getriggert beim Bewegen der Maus"""
 
         if self._disabled:
             self.unload_tool()
@@ -70,25 +72,23 @@ class MapClickTool(QgsMapTool):
         self.canvasMoved.emit(event, point)
 
     @classmethod
-    def start_map_tool(cls, canvas: QgsMapCanvas,
-                       reference_layer: QgsMapLayer = None) -> 'MapClickTool':
-        """ Starts and sets new map tool
+    def start_map_tool(cls, canvas: QgsMapCanvas, reference_layer: QgsMapLayer = None) -> "MapClickTool":
+        """Starts and sets new map tool
 
-            :param canvas:
-            :type canvas: QgsMapCanvas
+        :param canvas:
+        :type canvas: QgsMapCanvas
 
-            :param reference_layer: reference layer for clicked coordinates, defaults to None to use projects crs
-            :type reference_layer: QgsMapLayer
+        :param reference_layer: reference layer for clicked coordinates, defaults to None to use projects crs
+        :type reference_layer: QgsMapLayer
 
-            :return: created and set MapTool
-            :rtype: MapTool
+        :return: created and set MapTool
+        :rtype: MapTool
         """
         map_tool = cls(canvas, reference_layer, canvas.mapTool())
         canvas.setMapTool(map_tool)
         return map_tool
 
-    def remove_all_drawings(self):
-        ...
+    def remove_all_drawings(self): ...
 
     @property
     def disabled(self):

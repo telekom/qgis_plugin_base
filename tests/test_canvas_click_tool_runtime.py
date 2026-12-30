@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # SPDX-FileCopyrightText: 2026 felixvons
 # SPDX-License-Identifier: GPL-3.0-only
-""" Behavioral tests for canvas click-tool completion and cancellation. """
+"""Behavioral tests for canvas click-tool completion and cancellation."""
 
 from qgis.core import QgsCoordinateReferenceSystem, QgsProject, QgsRectangle
 from qgis.gui import QgsMapCanvas, QgsMapTool
@@ -13,9 +13,9 @@ from ..qgis.canvas_click_tool import MapClickTool
 
 
 def test_left_click_emits_map_coordinate_and_restores_previous_tool(plugin_qgis_new_project: None):
-    """ Complete a click interaction and restore the active map tool.
+    """Complete a click interaction and restore the active map tool.
 
-        :param plugin_qgis_new_project: initialized QGIS project fixture
+    :param plugin_qgis_new_project: initialized QGIS project fixture
     """
     project = QgsProject.instance()
     project.setCrs(QgsCoordinateReferenceSystem("EPSG:3857"))
@@ -46,9 +46,9 @@ def test_left_click_emits_map_coordinate_and_restores_previous_tool(plugin_qgis_
 
 
 def test_right_click_aborts_and_restores_previous_tool(plugin_qgis_new_project: None):
-    """ Cancel a click interaction and restore the active map tool.
+    """Cancel a click interaction and restore the active map tool.
 
-        :param plugin_qgis_new_project: initialized QGIS project fixture
+    :param plugin_qgis_new_project: initialized QGIS project fixture
     """
     canvas = QgsMapCanvas()
     canvas.resize(240, 160)

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # SPDX-FileCopyrightText: 2026 Deutsche Telekom Technik GmbH
 # SPDX-License-Identifier: GPL-3.0-only
-""" Tests for the spatial index's generated fields. """
+"""Tests for the spatial index's generated fields."""
 
 from qgis.core import QgsFeature, QgsGeometry, QgsPointXY, QgsVectorLayer
 from qgis.PyQt.QtCore import QVariant
@@ -11,9 +11,9 @@ from ..qgis.spatial_line_ends_to_point_v2 import LineEndsToPointSpatialIndexV2
 
 
 def test_debug_layer_preserves_integer_fields(plugin_qgis_new_project: None):
-    """ Verify the debug layer contains an integer source ID and vertex index.
+    """Verify the debug layer contains an integer source ID and vertex index.
 
-        :param plugin_qgis_new_project: initialized QGIS project fixture
+    :param plugin_qgis_new_project: initialized QGIS project fixture
     """
     source_layer = QgsVectorLayer("LineString?crs=EPSG:25832", "source", "memory")
     feature = QgsFeature()
@@ -29,17 +29,14 @@ def test_debug_layer_preserves_integer_fields(plugin_qgis_new_project: None):
     assert debug_layer is not None
     assert [field.type() for field in debug_layer.fields()] == [QVariant.Int, QVariant.Int]
     assert debug_layer.featureCount() == 2
-    source_and_vertex_values = [
-        (feature["fid"], feature["vertex"])
-        for feature in debug_layer.getFeatures()
-    ]
+    source_and_vertex_values = [(feature["fid"], feature["vertex"]) for feature in debug_layer.getFeatures()]
     assert source_and_vertex_values == [(1, 0), (1, 1)]
 
 
 def test_nearest_neighbor_returns_the_correct_source_feature(plugin_qgis_new_project: None):
-    """ Resolve the source feature from each real spatial-index point.
+    """Resolve the source feature from each real spatial-index point.
 
-        :param plugin_qgis_new_project: initialized QGIS project fixture
+    :param plugin_qgis_new_project: initialized QGIS project fixture
     """
     source_layer = QgsVectorLayer("LineString?crs=EPSG:25832", "source", "memory")
     features = []

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # SPDX-FileCopyrightText: 2026 felixvons
 # SPDX-License-Identifier: GPL-3.0-only
-""" Behavioral tests for vector-layer geometry editing workflows. """
+"""Behavioral tests for vector-layer geometry editing workflows."""
 
 import pytest
 from typing import Tuple
@@ -14,9 +14,9 @@ from ..qgis.layer_edit import EditLayerCache, add_vertices
 
 
 def _line_layer() -> Tuple[QgsVectorLayer, int]:
-    """ Create a memory line layer containing one editable feature.
+    """Create a memory line layer containing one editable feature.
 
-        :return: layer and stored feature ID
+    :return: layer and stored feature ID
     """
     layer = QgsVectorLayer("LineString?crs=EPSG:25832", "editable", "memory")
     feature = QgsFeature()
@@ -26,9 +26,9 @@ def _line_layer() -> Tuple[QgsVectorLayer, int]:
 
 
 def test_add_vertices_commits_the_geometry_edit(plugin_qgis_new_project: None):
-    """ Insert a route point and commit the edit through the layer context.
+    """Insert a route point and commit the edit through the layer context.
 
-        :param plugin_qgis_new_project: initialized QGIS project fixture
+    :param plugin_qgis_new_project: initialized QGIS project fixture
     """
     layer, feature_id = _line_layer()
 
@@ -49,9 +49,9 @@ def test_add_vertices_commits_the_geometry_edit(plugin_qgis_new_project: None):
 
 
 def test_layer_context_rolls_back_edits_when_workflow_fails(plugin_qgis_new_project: None):
-    """ Roll back buffered geometry changes after an exception.
+    """Roll back buffered geometry changes after an exception.
 
-        :param plugin_qgis_new_project: initialized QGIS project fixture
+    :param plugin_qgis_new_project: initialized QGIS project fixture
     """
     layer, feature_id = _line_layer()
     original_geometry = layer.getFeature(feature_id).geometry().asWkt()

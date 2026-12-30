@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # SPDX-FileCopyrightText: 2026 felixvons
 # SPDX-License-Identifier: GPL-3.0-only
-""" Behavioral tests for QGIS distance, filter, and feature-query utilities. """
+"""Behavioral tests for QGIS distance, filter, and feature-query utilities."""
 
 import pytest
 from typing import Tuple
@@ -36,9 +36,9 @@ from ..qgis.layer_features import (
 
 
 def _line_layer_with_segments() -> Tuple[QgsVectorLayer, Tuple[int, int]]:
-    """ Create a memory layer with two connected and one unrelated segment.
+    """Create a memory layer with two connected and one unrelated segment.
 
-        :return: line layer and feature IDs in route order
+    :return: line layer and feature IDs in route order
     """
     layer = QgsVectorLayer("LineString?crs=EPSG:25832", "segments", "memory")
     ids = []
@@ -51,9 +51,9 @@ def _line_layer_with_segments() -> Tuple[QgsVectorLayer, Tuple[int, int]]:
 
 
 def test_distance_and_route_step_outputs(plugin_qgis_new_project: None):
-    """ Convert distances and return intermediate points at metric steps.
+    """Convert distances and return intermediate points at metric steps.
 
-        :param plugin_qgis_new_project: initialized QGIS project fixture
+    :param plugin_qgis_new_project: initialized QGIS project fixture
     """
     assert convert_meter_to_units(QgsUnitTypes.DistanceMeters, QgsUnitTypes.DistanceKilometers, 1500) == 1.5
 
@@ -71,11 +71,10 @@ def test_distance_and_route_step_outputs(plugin_qgis_new_project: None):
     assert all(point.y() == pytest.approx(5750000, abs=0.01) for point in points)
 
 
-def test_query_condition_escapes_strings_skips_missing_keys_and_handles_nulls(
-        plugin_qgis_new_project: None):
-    """ Build a feature condition from available attributes and allowed operands.
+def test_query_condition_escapes_strings_skips_missing_keys_and_handles_nulls(plugin_qgis_new_project: None):
+    """Build a feature condition from available attributes and allowed operands.
 
-        :param plugin_qgis_new_project: initialized QGIS project fixture
+    :param plugin_qgis_new_project: initialized QGIS project fixture
     """
     condition = get_query_condition(
         {"name": "O'Brien", "optional": NULL},
@@ -86,11 +85,10 @@ def test_query_condition_escapes_strings_skips_missing_keys_and_handles_nulls(
     assert get_query_condition({"name": "route"}, ["name"], operand=" OR ") == "name = 'route'"
 
 
-def test_feature_request_expression_and_id_filters_become_a_combined_filter(
-        plugin_qgis_new_project: None):
-    """ Convert a QGIS feature request into its expression and feature-ID filter.
+def test_feature_request_expression_and_id_filters_become_a_combined_filter(plugin_qgis_new_project: None):
+    """Convert a QGIS feature request into its expression and feature-ID filter.
 
-        :param plugin_qgis_new_project: initialized QGIS project fixture
+    :param plugin_qgis_new_project: initialized QGIS project fixture
     """
     request = QgsFeatureRequest().setFilterFid(7).setFilterExpression('"active" = 1')
 
@@ -99,9 +97,9 @@ def test_feature_request_expression_and_id_filters_become_a_combined_filter(
 
 
 def test_route_queries_return_feature_ids_in_route_order(plugin_qgis_new_project: None):
-    """ Match a route polyline to its actual connected layer features.
+    """Match a route polyline to its actual connected layer features.
 
-        :param plugin_qgis_new_project: initialized QGIS project fixture
+    :param plugin_qgis_new_project: initialized QGIS project fixture
     """
     layer, expected_ids = _line_layer_with_segments()
     route = [QgsPointXY(0, 0), QgsPointXY(5, 0), QgsPointXY(10, 0)]
@@ -113,9 +111,9 @@ def test_route_queries_return_feature_ids_in_route_order(plugin_qgis_new_project
 
 
 def test_intersection_query_returns_only_crossed_features(plugin_qgis_new_project: None):
-    """ Return only features intersecting the supplied geometry.
+    """Return only features intersecting the supplied geometry.
 
-        :param plugin_qgis_new_project: initialized QGIS project fixture
+    :param plugin_qgis_new_project: initialized QGIS project fixture
     """
     layer, expected_ids = _line_layer_with_segments()
     crossing = QgsGeometry.fromWkt("LINESTRING(2 -1, 2 1)")
@@ -124,9 +122,9 @@ def test_intersection_query_returns_only_crossed_features(plugin_qgis_new_projec
 
 
 def test_nearest_neighbor_returns_point_feature_and_layer(plugin_qgis_new_project: None):
-    """ Find the closest actual point feature in the selected layer.
+    """Find the closest actual point feature in the selected layer.
 
-        :param plugin_qgis_new_project: initialized QGIS project fixture
+    :param plugin_qgis_new_project: initialized QGIS project fixture
     """
     layer = QgsVectorLayer("Point?crs=EPSG:25832", "points", "memory")
     points = [QgsPointXY(0, 0), QgsPointXY(10, 0)]

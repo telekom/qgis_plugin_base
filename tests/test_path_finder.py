@@ -41,8 +41,9 @@ def test_path_finder_error(plugin_qgis_new_project):
     from ..qgis.path_finder import PathFinder, PathFinderMethods
 
     geometry_processing_1 = QgsGeometry.fromWkt(BROKEN_WKT_FOR_QGIS_PROCESSING)
-    geometry_processing_2 = QgsGeometry.fromPolyline([geometry_processing_1.vertexAt(0),
-                                                      geometry_processing_1.vertexAt(2)])
+    geometry_processing_2 = QgsGeometry.fromPolyline(
+        [geometry_processing_1.vertexAt(0), geometry_processing_1.vertexAt(2)]
+    )
 
     # 1331231.41291520278900862 6712613.90733114071190357
     start_point = QgsPointXY(1331231.412915, 6712613.907331)
@@ -67,5 +68,3 @@ def test_path_finder_error(plugin_qgis_new_project):
 
     # a path should be found know with less vertices (unknown why)
     assert PathFinder.get_polyline(layer_processing_2, start_point, end_point, method=PathFinderMethods.PROCESSING)
-
-

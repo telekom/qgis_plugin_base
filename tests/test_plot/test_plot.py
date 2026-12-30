@@ -6,9 +6,19 @@ import tempfile
 import pytest
 from pathlib import Path
 
-from qgis.core import (QgsApplication, QgsCoordinateReferenceSystem, QgsCoordinateTransform,
-                       QgsFeature, QgsGeometry, QgsLegendStyle, QgsProject, QgsRasterLayer,
-                       QgsRectangle, QgsVectorFileWriter, QgsVectorLayer)
+from qgis.core import (
+    QgsApplication,
+    QgsCoordinateReferenceSystem,
+    QgsCoordinateTransform,
+    QgsFeature,
+    QgsGeometry,
+    QgsLegendStyle,
+    QgsProject,
+    QgsRasterLayer,
+    QgsRectangle,
+    QgsVectorFileWriter,
+    QgsVectorLayer,
+)
 from qgis.PyQt.QtGui import QFont
 
 from ..fixtures import qgis_activate_internet_proxy, plugin_qgis_new_project
@@ -19,15 +29,15 @@ from ...qgis.plot import PrintLayout
 from ...qgis.plot_rectangles_from_geometries import PlotRectanglesFromGeometries
 
 # Münster, Schlosspark, EPSG:3857
-WKT_STAR = 'Polygon ((846688.23712304513901472 6793603.60052668862044811, 846953.10358861752320081 6793768.75255816336721182, 847024.77333812532015145 6793980.64573062118142843, 847236.66651058325078338 6793806.14547094982117414, 847498.41690009005833417 6793787.44901455659419298, 847445.44360697560478002 6793282.64469193667173386, 847208.621825993177481 6793320.03760472312569618, 846999.84472960082348436 6793186.04633390437811613, 846912.59459976525977254 6793419.75203882064670324, 846688.23712304513901472 6793603.60052668862044811))'
+WKT_STAR = "Polygon ((846688.23712304513901472 6793603.60052668862044811, 846953.10358861752320081 6793768.75255816336721182, 847024.77333812532015145 6793980.64573062118142843, 847236.66651058325078338 6793806.14547094982117414, 847498.41690009005833417 6793787.44901455659419298, 847445.44360697560478002 6793282.64469193667173386, 847208.621825993177481 6793320.03760472312569618, 846999.84472960082348436 6793186.04633390437811613, 846912.59459976525977254 6793419.75203882064670324, 846688.23712304513901472 6793603.60052668862044811))"
 
 # Münster, EPSG:25832
 WKT_PLOT_RECTANGLES_GEOMETRIES = [
-    'Point (405300 5757300)',
-    'Point (406900 5756200)',
-    'LineString (404800 5757800, 405600 5757500, 406400 5757900, 407200 5757400)',
-    'LineString (405000 5756000, 405400 5756600)',
-    'Polygon ((405800 5756300, 406300 5756300, 406300 5756700, 405800 5756700, 405800 5756300))',
+    "Point (405300 5757300)",
+    "Point (406900 5756200)",
+    "LineString (404800 5757800, 405600 5757500, 406400 5757900, 407200 5757400)",
+    "LineString (405000 5756000, 405400 5756600)",
+    "Polygon ((405800 5756300, 406300 5756300, 406300 5756700, 405800 5756700, 405800 5756300))",
 ]
 
 
@@ -152,24 +162,18 @@ def test_plot_pdf(plugin_qgis_new_project, qgis_activate_internet_proxy):
                 options.actionOnExistingFile = QgsVectorFileWriter.CreateOrOverwriteLayer
 
             # transform
-            transform_params = QgsCoordinateTransform(
-                layer.crs(),
-                layer.crs(),
-                QgsProject.instance())
+            transform_params = QgsCoordinateTransform(layer.crs(), layer.crs(), QgsProject.instance())
             options.ct = transform_params
 
             QgsVectorFileWriter.writeAsVectorFormatV3(
-                layer,
-                gpkg_file,
-                QgsProject.instance().transformContext(),
-                options
+                layer, gpkg_file, QgsProject.instance().transformContext(), options
             )
 
 
 def test_create_page_copies_legend_fonts_and_line_spacing(plugin_qgis_new_project: None):
-    """ Verify legend formatting survives copying a real layout page.
+    """Verify legend formatting survives copying a real layout page.
 
-        :param plugin_qgis_new_project: initialized QGIS project fixture
+    :param plugin_qgis_new_project: initialized QGIS project fixture
     """
     templates = PlotLayoutTemplates()
     templates.plots.append(Path(__file__).parent / "public1")
@@ -234,12 +238,11 @@ def test_create_page_copies_legend_fonts_and_line_spacing(plugin_qgis_new_projec
         )
 
 
-def test_plot_page_visibility_round_trips_through_geopackage(
-        plugin_qgis_new_project: None, tmp_path: Path):
-    """ Persist page-specific layer visibility in a GeoPackage and reload it.
+def test_plot_page_visibility_round_trips_through_geopackage(plugin_qgis_new_project: None, tmp_path: Path):
+    """Persist page-specific layer visibility in a GeoPackage and reload it.
 
-        :param plugin_qgis_new_project: initialized QGIS project fixture
-        :param tmp_path: temporary directory for the plot GeoPackage
+    :param plugin_qgis_new_project: initialized QGIS project fixture
+    :param tmp_path: temporary directory for the plot GeoPackage
     """
     crs = QgsCoordinateReferenceSystem("EPSG:25832")
     plot_path = tmp_path / "visibility.gpkg"

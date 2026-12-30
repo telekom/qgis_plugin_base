@@ -11,15 +11,37 @@ from datetime import datetime
 from qgis.PyQt.QtGui import QColor, QFont
 from qgis.PyQt.QtCore import QObject, pyqtSignal, QTranslator, QCoreApplication
 
-from qgis.core import (QgsProject, QgsPrintLayout, QgsUnitTypes,
-                       QgsLayoutItemPage, QgsLayoutItem, QgsLayoutItemScaleBar,
-                       QgsLayoutItemMap, QgsLayoutItemPicture, QgsLayoutItemLabel,
-                       QgsLayoutItemLegend, QgsLayoutUtils, QgsLayerTree,
-                       QgsLegendModel, QgsLegendStyle, QgsMapLayer,
-                       QgsLayoutPoint, QgsFeature, QgsRectangle, QgsGeometry,
-                       QgsLayoutItemPolyline, QgsLayoutItemShape,
-                       QgsLayoutSize, QgsFillSymbol, QgsLayoutExporter, QgsLayoutFrame,
-                       QgsLayoutRenderContext, QgsApplication, QgsTextFormat, Qgis)
+from qgis.core import (
+    QgsProject,
+    QgsPrintLayout,
+    QgsUnitTypes,
+    QgsLayoutItemPage,
+    QgsLayoutItem,
+    QgsLayoutItemScaleBar,
+    QgsLayoutItemMap,
+    QgsLayoutItemPicture,
+    QgsLayoutItemLabel,
+    QgsLayoutItemLegend,
+    QgsLayoutUtils,
+    QgsLayerTree,
+    QgsLegendModel,
+    QgsLegendStyle,
+    QgsMapLayer,
+    QgsLayoutPoint,
+    QgsFeature,
+    QgsRectangle,
+    QgsGeometry,
+    QgsLayoutItemPolyline,
+    QgsLayoutItemShape,
+    QgsLayoutSize,
+    QgsFillSymbol,
+    QgsLayoutExporter,
+    QgsLayoutFrame,
+    QgsLayoutRenderContext,
+    QgsApplication,
+    QgsTextFormat,
+    Qgis,
+)
 
 from typing import Dict, Tuple, Union, List
 
@@ -31,19 +53,20 @@ from .plot_layout_templates import PlotLayoutTemplates
 
 class PrintLayout(QObject):
     """
-        Class holds QGIS PrintLayout to print it later to pdf or add it to QGIS Project instance.
-        Per default live rendering is disabled and must be called separately.
+    Class holds QGIS PrintLayout to print it later to pdf or add it to QGIS Project instance.
+    Per default live rendering is disabled and must be called separately.
 
-        .. code-block:: python
+    .. code-block:: python
 
-            layout = PrintLayout(plot_layer, layouts)
-            layout.progressChanged.connect(print)
-            layout.init()
-            layout.create_pdf(r"path/to/file.pdf")
+        layout = PrintLayout(plot_layer, layouts)
+        layout.progressChanged.connect(print)
+        layout.init()
+        layout.create_pdf(r"path/to/file.pdf")
 
-        :param plot_layer: plot layer object (combination of meta and polygon layer)
-        :param layouts: layout templates
+    :param plot_layer: plot layer object (combination of meta and polygon layer)
+    :param layouts: layout templates
     """
+
     # pyqtSignal(current step, max steps, text)
     progressChanged = pyqtSignal(int, int, str, name="progressChanged")
 
@@ -90,14 +113,14 @@ class PrintLayout(QObject):
         # set QTranslator to self to keep it available (garbage)
         self._translator = QTranslator()
         instance = QgsApplication.instance()
-        language = instance.locale() if instance else ''
+        language = instance.locale() if instance else ""
         file = Path(__file__).parent.parent / "i18n" / f"plot_{language}.qm"
         if language and self._translator.load(file.as_posix()):
             # add the translator to the current Qt application
             QCoreApplication.instance().installTranslator(self._translator)
 
     def init(self):
-        """ Initializes the plot layout and emits the progessChanged signal. """
+        """Initializes the plot layout and emits the progessChanged signal."""
         if self.__init_called:
             raise RuntimeError("init already called")
         self.__init_called = True
@@ -107,11 +130,9 @@ class PrintLayout(QObject):
 
         # 1. overview page
         if self.plot_layer.create_overview_page:
-
             # progress
             self.__main_current += 1
-            self.progressChanged.emit(self.__main_current, self.__main_count,
-                                      self.tr_("Creating the overview page"))
+            self.progressChanged.emit(self.__main_current, self.__main_count, self.tr_("Creating the overview page"))
 
             # create the new page with the copied items from the layout template
             index, page, page_items = self.create_page(self.plot_layer.file)
@@ -146,19 +167,23 @@ class PrintLayout(QObject):
             rectangle = geometry.boundingBox().scaled(1.1)
             geometry = QgsGeometry.fromRect(rectangle)
             if not is_geometry_valid(geometry):
-                raise TypeError(f"Ausmaße für Startseite konnten nicht bestimmt werden.\n{rectangle=}\n{geometry.asWkt()=}")
+                raise TypeError(
+                    f"Ausmaße für Startseite konnten nicht bestimmt werden.\n{rectangle=}\n{geometry.asWkt()=}"
+                )
             feature.setGeometry(geometry)
-            self.setup_page(self.tr_("Overview"),
-                            page_items,
-                            self.plot_layer.file,
-                            0,
-                            feature,
-                            self.plot_layer.visibility,
-                            self.plot_layer.show_map_tips,
-                            False,
-                            None,
-                            1)
-            pages['overview'] = (index, None, page_items)
+            self.setup_page(
+                self.tr_("Overview"),
+                page_items,
+                self.plot_layer.file,
+                0,
+                feature,
+                self.plot_layer.visibility,
+                self.plot_layer.show_map_tips,
+                False,
+                None,
+                1,
+            )
+            pages["overview"] = (index, None, page_items)
 
             # append overview map item to the extra map legend list
             id_item_map = self.layouts[self.plot_layer.file].id_item_map
@@ -168,13 +193,14 @@ class PrintLayout(QObject):
         if self.plot_layer.legend_on_extra_page:
             # progress
             self.__main_current += 1
-            self.progressChanged.emit(self.__main_current, self.__main_count,
-                                      self.tr_("Creating extra legend page"))
+            self.progressChanged.emit(self.__main_current, self.__main_count, self.tr_("Creating extra legend page"))
 
             # create the new page with only the legend
             item_extra_legend_page = QgsLayoutItemPage(self.layout)
-            item_extra_legend_page.setPageSize(self.layouts[self.plot_layer.file].get_page_size().name,
-                                  QgsLayoutItemPage.Orientation(QgsLayoutItemPage.Landscape))
+            item_extra_legend_page.setPageSize(
+                self.layouts[self.plot_layer.file].get_page_size().name,
+                QgsLayoutItemPage.Orientation(QgsLayoutItemPage.Landscape),
+            )
             self.layout.pageCollection().addPage(item_extra_legend_page)
             index = self.layout.pageCollection().pageCount() - 1
 
@@ -182,16 +208,16 @@ class PrintLayout(QObject):
 
             item_extra_legend = QgsLayoutItemLegend(self.layout)
             self.layout.addLayoutItem(item_extra_legend)
-            item_extra_legend.setStyleFont(QgsLegendStyle.Title, QFont('Arial', 12))
-            item_extra_legend.setStyleFont(QgsLegendStyle.Subgroup, QFont('Arial', 8))
-            item_extra_legend.setStyleFont(QgsLegendStyle.SymbolLabel, QFont('Arial', 8))
+            item_extra_legend.setStyleFont(QgsLegendStyle.Title, QFont("Arial", 12))
+            item_extra_legend.setStyleFont(QgsLegendStyle.Subgroup, QFont("Arial", 8))
+            item_extra_legend.setStyleFont(QgsLegendStyle.SymbolLabel, QFont("Arial", 8))
             item_extra_legend.setBackgroundColor(QColor(255, 255, 255, 30))
 
             item_extra_legend.setColumnCount(columns)
 
             position = QgsLayoutPoint(10, 10, QgsUnitTypes.LayoutMillimeters)  # top left corner
             item_extra_legend.attemptMove(position, page=index)
-            pages['extra_legend'] = (index, None, {})
+            pages["extra_legend"] = (index, None, {})
         else:
             item_extra_legend = None
             item_extra_legend_page = None
@@ -199,12 +225,13 @@ class PrintLayout(QObject):
         # 3. pages
         max_normal_page_count = self.plot_layer.get_next_page_number() - 1
         for plot_page in self.plot_layer:
-
             # progress
             self.__main_current += 1
-            self.progressChanged.emit(self.__main_current, self.__main_count,
-                                      f"{self.tr_('Creating')} {self.tr_('page')} "
-                                      f"{plot_page.page} / {max_normal_page_count}")
+            self.progressChanged.emit(
+                self.__main_current,
+                self.__main_count,
+                f"{self.tr_('Creating')} {self.tr_('page')} {plot_page.page} / {max_normal_page_count}",
+            )
 
             # create the new page with the copied items from the layout template
             index, page, page_items = self.create_page(plot_page.file)
@@ -217,15 +244,17 @@ class PrintLayout(QObject):
                     self.layout.removeLayoutItem(page_items[item_id])
                     del page_items[item_id]
 
-            self.setup_page(str(plot_page.page),
-                            page_items,
-                            plot_page.file,
-                            plot_page.scale,
-                            self.plot_layer.layer_pages.getFeature(plot_page.feature_id),
-                            plot_page.visibility,
-                            plot_page.show_map_tips,
-                            plot_page.show_legend_on_page,
-                            plot_page=plot_page)
+            self.setup_page(
+                str(plot_page.page),
+                page_items,
+                plot_page.file,
+                plot_page.scale,
+                self.plot_layer.layer_pages.getFeature(plot_page.feature_id),
+                plot_page.visibility,
+                plot_page.show_map_tips,
+                plot_page.show_legend_on_page,
+                plot_page=plot_page,
+            )
 
             # collect main map item per page
             id_item_map = self.layouts[plot_page.file].id_item_map
@@ -238,7 +267,7 @@ class PrintLayout(QObject):
         # extra legend page item is present
         if item_extra_legend is not None:
             # get the visible legend layers
-            layers = self.plot_layer.visibility.get_layer_visibilities('legend')
+            layers = self.plot_layer.visibility.get_layer_visibilities("legend")
 
             # apply default legend settings
             self.__configure_item_legend(item_extra_legend)
@@ -282,7 +311,7 @@ class PrintLayout(QObject):
 
     @staticmethod
     def __configure_item_legend(item_legend: QgsLayoutItemLegend):
-        """ Configures the given item_legend with default settings. """
+        """Configures the given item_legend with default settings."""
 
         item_legend.setTitle("Legende")
         item_legend.setAutoUpdateModel(False)  # Auf False gesetzt
@@ -290,12 +319,12 @@ class PrintLayout(QObject):
         item_legend.setLegendFilterByMapEnabled(True)  # buggy in QGIS 3.34
 
     def create_page(self, file: str) -> Tuple[int, QgsLayoutItemPage, Dict[str, QgsLayoutItem]]:
-        """ Creates a page.
-            Most individual options per layout item will be copied to new layout item.
+        """Creates a page.
+        Most individual options per layout item will be copied to new layout item.
 
-            :returns 0: page index
-            :returns 1: page
-            :returns 2: item dictionary of items with element id
+        :returns 0: page index
+        :returns 1: page
+        :returns 2: item dictionary of items with element id
         """
         layout = self.layouts[file]  # layout to use as new page
         item_page = QgsLayoutItemPage(self.layout)
@@ -310,7 +339,6 @@ class PrintLayout(QObject):
         linked_maps = {}  # new item, old map
 
         for item in layout.item_list:
-
             if isinstance(item, QgsLayoutItemPage):
                 continue
 
@@ -356,16 +384,16 @@ class PrintLayout(QObject):
         layout.addLayoutItem(new_item)
 
         # copy default options to new item
-        if hasattr(item, 'textFormat'):
+        if hasattr(item, "textFormat"):
             # textFormat (old font) copy to new item
             new_item.setTextFormat(QgsTextFormat(item.textFormat()))
-        elif hasattr(item, 'font'):
+        elif hasattr(item, "font"):
             # DEPRECATED IN QGIS 3.34
             # Font aufs neue Item übertragen
             new_item.setFont(item.font())
 
         # copy default options to new item
-        if hasattr(item, 'linkedMap'):
+        if hasattr(item, "linkedMap"):
             link = item.linkedMap()
             if link is not None:
                 linked_maps[new_item] = link
@@ -462,9 +490,13 @@ class PrintLayout(QObject):
                 new_item.setRasterStrokeWidth(item.rasterStrokeWidth())
 
             # styles
-            styles = [QgsLegendStyle.Title, QgsLegendStyle.Subgroup,
-                      QgsLegendStyle.SymbolLabel, QgsLegendStyle.Symbol,
-                      QgsLegendStyle.Group]
+            styles = [
+                QgsLegendStyle.Title,
+                QgsLegendStyle.Subgroup,
+                QgsLegendStyle.SymbolLabel,
+                QgsLegendStyle.Symbol,
+                QgsLegendStyle.Group,
+            ]
             for style in styles:
                 new_item.setStyleFont(style, item.styleFont(style))
                 new_item.setStyle(style, item.style(style))
@@ -523,20 +555,24 @@ class PrintLayout(QObject):
 
         return new_item, linked_maps
 
-    def setup_page(self, page_str: str,
-                   page_items: Dict[str, Union[QgsLayoutItem, QgsLayoutItemMap, QgsLayoutItemPicture,
-                   QgsLayoutItemLegend, QgsLayoutItemLabel]],
-                   file: str,
-                   scale: int,
-                   feature: QgsFeature,
-                   visibility,
-                   show_map_tips,
-                   show_legend_on_page,
-                   plot_page: PlotPage = None,
-                   page_type: int = 0):
-        """ Setups the page with defined options in page (visibility etc.)
+    def setup_page(
+        self,
+        page_str: str,
+        page_items: Dict[
+            str, Union[QgsLayoutItem, QgsLayoutItemMap, QgsLayoutItemPicture, QgsLayoutItemLegend, QgsLayoutItemLabel]
+        ],
+        file: str,
+        scale: int,
+        feature: QgsFeature,
+        visibility,
+        show_map_tips,
+        show_legend_on_page,
+        plot_page: PlotPage = None,
+        page_type: int = 0,
+    ):
+        """Setups the page with defined options in page (visibility etc.)
 
-            page_type: 0=normal page, 1=overview, 2=legend page
+        page_type: 0=normal page, 1=overview, 2=legend page
         """
         layout = self.layouts[file]
 
@@ -589,10 +625,10 @@ class PrintLayout(QObject):
             layers_to_use = []
             if page_type == 0:
                 # single page
-                layers = visibility.get_layer_visibilities('page')
+                layers = visibility.get_layer_visibilities("page")
             elif page_type == 1:
                 # overview page
-                layers = [layer_pages] + visibility.get_layer_visibilities('overview')
+                layers = [layer_pages] + visibility.get_layer_visibilities("overview")
             else:
                 raise AssertionError(f"page_type {page_type} unknown")
 
@@ -600,11 +636,7 @@ class PrintLayout(QObject):
                 if layer in layers:
                     layers_to_use.append(layer)
 
-            self.configure_map(item_map,
-                               polygon_to_rectangle(feature.geometry()),
-                               scale,
-                               layers_to_use,
-                               show_map_tips)
+            self.configure_map(item_map, polygon_to_rectangle(feature.geometry()), scale, layers_to_use, show_map_tips)
         else:
             item_map = None
         # item_minimap
@@ -615,7 +647,7 @@ class PrintLayout(QObject):
 
             # sort layer visibilities
             layers_to_use = []
-            layers = [layer_pages] + visibility.get_layer_visibilities('mini_map')
+            layers = [layer_pages] + visibility.get_layer_visibilities("mini_map")
             for layer in QgsProject.instance().layerTreeRoot().layerOrder():
                 if layer in layers:
                     layers_to_use.append(layer)
@@ -623,11 +655,7 @@ class PrintLayout(QObject):
             rect: QgsRectangle = polygon_to_rectangle(feature.geometry())
             rect_scaled = rect.scaled(1.25)
             # Never show map annotations on mini map
-            self.configure_map(item_minimap,
-                               rect_scaled,
-                               0,
-                               layers_to_use,
-                               False)
+            self.configure_map(item_minimap, rect_scaled, 0, layers_to_use, False)
 
             # a dirty trick to create a yellow rectangle on minimap
             shape = QgsLayoutItemShape(self.layout)
@@ -640,8 +668,8 @@ class PrintLayout(QObject):
             symbol: QgsFillSymbol = shape.symbol().clone()
             symbol.setOpacity(0.3)
             sym_layer = symbol.symbolLayer(0)
-            sym_layer.setFillColor(QColor('yellow'))
-            sym_layer.setStrokeColor(QColor('black'))
+            sym_layer.setFillColor(QColor("yellow"))
+            sym_layer.setStrokeColor(QColor("black"))
             properties = sym_layer.dataDefinedProperties()
             stroke_width = properties.property(sym_layer.PropertyStrokeWidth)
             stroke_width.setStaticValue(0)
@@ -653,20 +681,17 @@ class PrintLayout(QObject):
 
             # find position, use center from mini map
             point = item_minimap.positionAtReferencePoint(shape.Middle)
-            layout_point = QgsLayoutPoint(point,
-                                          QgsUnitTypes.LayoutMillimeters)
+            layout_point = QgsLayoutPoint(point, QgsUnitTypes.LayoutMillimeters)
             size: QgsLayoutSize = shape.sizeWithUnits()
-            size.setWidth(int(min(item_minimap.sizeWithUnits().height(),
-                                  item_minimap.sizeWithUnits().width()) / 1.5))
-            size.setHeight(int(min(item_minimap.sizeWithUnits().height(),
-                                   item_minimap.sizeWithUnits().width()) / 1.5))
+            size.setWidth(int(min(item_minimap.sizeWithUnits().height(), item_minimap.sizeWithUnits().width()) / 1.5))
+            size.setHeight(int(min(item_minimap.sizeWithUnits().height(), item_minimap.sizeWithUnits().width()) / 1.5))
             shape.attemptResize(size)
             shape.attemptMove(layout_point)
 
         # item_legend
         item_id = layout.id_item_legend
         if item_id in page_items and visibility is not None:
-            layers = visibility.get_layer_visibilities('legend')
+            layers = visibility.get_layer_visibilities("legend")
             item_legend: QgsLayoutItemLegend = page_items[item_id]
 
             if not layers or not show_legend_on_page:
@@ -701,7 +726,6 @@ class PrintLayout(QObject):
                 raise AssertionError(f"page_type {page_type} unknown")
 
             for item_id, global_value_pair in layer_options.items():
-
                 page_value_pair = page_options.get(item_id, ("", False))
                 value = page_value_pair[0]
                 use_from_layer = not page_value_pair[1]
@@ -713,8 +737,9 @@ class PrintLayout(QObject):
                     item: QgsLayoutItemLabel = page_items[item_id]
                     item.setText(str(value).lstrip().rstrip())
 
-    def configure_map(self, item_map: QgsLayoutItemMap, rectangle, scale: int,
-                      layers: List[QgsMapLayer], annotations: bool):
+    def configure_map(
+        self, item_map: QgsLayoutItemMap, rectangle, scale: int, layers: List[QgsMapLayer], annotations: bool
+    ):
         # if list is empty, each layer will be visible depending on qgis settings
         item_map.setLayers(layers)
         item_map.setKeepLayerSet(True)
@@ -730,8 +755,8 @@ class PrintLayout(QObject):
 
     @staticmethod
     def remove_legend_entries(item_legend: QgsLayoutItemLegend, visible_layers: List[QgsMapLayer]):
-        """ Removes unchecked/invisible tree entries from legend.
-            Search and remove it recursively.
+        """Removes unchecked/invisible tree entries from legend.
+        Search and remove it recursively.
         """
 
         # get the root node from the legend item
@@ -775,7 +800,7 @@ class PrintLayout(QObject):
         return self.plot_layer.name + " (Legende)"
 
     def get_pdf_export_settings(self):
-        """ returns pdf exporter """
+        """returns pdf exporter"""
         settings = QgsLayoutExporter.PdfExportSettings()
         settings.dpi = self.plot_layer.dpi
 
@@ -822,23 +847,22 @@ class PrintLayout(QObject):
         # Check if the file is over writeable
         if os.path.isfile(file_path):
             try:
-                with open(file_path, 'w'):
+                with open(file_path, "w"):
                     pass
             except OSError:
                 return False
         return True
 
     def create_pdf(self, save_path: str):
-        """ Exports generated layout to pdf
+        """Exports generated layout to pdf
 
-            :param save_path: pdf file path
+        :param save_path: pdf file path
         """
         if not self.__init_called:
             raise RuntimeError("call init method first to load and setup the pages")
 
         if not self.is_file_overwritable(save_path):
-            error = f"PDF konnte nicht erzeugt werden. " \
-                    f"Bitte prüfen, ob pdf bereits geöffnet ist."
+            error = f"PDF konnte nicht erzeugt werden. Bitte prüfen, ob pdf bereits geöffnet ist."
             return error
 
         self.add_to_instance()
@@ -862,8 +886,10 @@ class PrintLayout(QObject):
             }
 
             if result == exporter.FileError:
-                error = f"PDF konnte nicht erzeugt werden, QGIS Fehler-Code: {result} ({code[result]}. " \
-                        f"Womöglich ist die Datei geöffnet.)"
+                error = (
+                    f"PDF konnte nicht erzeugt werden, QGIS Fehler-Code: {result} ({code[result]}. "
+                    f"Womöglich ist die Datei geöffnet.)"
+                )
             else:
                 error = f"PDF konnte nicht erzeugt werden, QGIS Fehler-Code: {result} ({code[result]})"
 

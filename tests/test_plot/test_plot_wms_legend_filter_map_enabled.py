@@ -5,10 +5,22 @@
 import tempfile
 from pathlib import Path
 
-from qgis.core import (QgsRasterLayer,
-                       QgsLayoutItemLegend, QgsLayoutItemMap, QgsPrintLayout,
-                       QgsProject, QgsLayoutPoint, QgsUnitTypes, QgsLayoutSize, QgsLayoutExporter,
-                       QgsRectangle, QgsLegendStyle, QgsLayoutRenderContext, QgsLayoutUtils, Qgis)
+from qgis.core import (
+    QgsRasterLayer,
+    QgsLayoutItemLegend,
+    QgsLayoutItemMap,
+    QgsPrintLayout,
+    QgsProject,
+    QgsLayoutPoint,
+    QgsUnitTypes,
+    QgsLayoutSize,
+    QgsLayoutExporter,
+    QgsRectangle,
+    QgsLegendStyle,
+    QgsLayoutRenderContext,
+    QgsLayoutUtils,
+    Qgis,
+)
 from qgis.PyQt.QtGui import QColor, QFont
 
 from ..fixtures import plugin_qgis_new_project
@@ -26,7 +38,11 @@ def test_plot_with_legend_and_filter_by_map_enabled(plugin_qgis_new_project):
     layout.initializeDefaults()
 
     # get the test layer and add it to the project
-    layer = QgsRasterLayer("IgnoreGetFeatureInfoUrl=1&IgnoreGetMapUrl=1&contextualWMSLegend=0&crs=EPSG:3857&dpiMode=7&featureCount=10&format=image/png&layers=Strasse:Strassennetz&styles=&url=http://www.nwsib-online.nrw.de/GCGisService", "Straßennetz", "wms")
+    layer = QgsRasterLayer(
+        "IgnoreGetFeatureInfoUrl=1&IgnoreGetMapUrl=1&contextualWMSLegend=0&crs=EPSG:3857&dpiMode=7&featureCount=10&format=image/png&layers=Strasse:Strassennetz&styles=&url=http://www.nwsib-online.nrw.de/GCGisService",
+        "Straßennetz",
+        "wms",
+    )
     assert layer.isValid()
     project.addMapLayer(layer)
 
@@ -54,9 +70,9 @@ def test_plot_with_legend_and_filter_by_map_enabled(plugin_qgis_new_project):
     legend_item.setLinkedMap(None)  # map is an instance of QgsLayoutItemMap
     legend_item.setFilterByMapItems([map_item])
 
-    legend_item.setStyleFont(QgsLegendStyle.Title, QFont('Arial', 12))
-    legend_item.setStyleFont(QgsLegendStyle.Subgroup, QFont('Arial', 8))
-    legend_item.setStyleFont(QgsLegendStyle.SymbolLabel, QFont('Arial', 8))
+    legend_item.setStyleFont(QgsLegendStyle.Title, QFont("Arial", 12))
+    legend_item.setStyleFont(QgsLegendStyle.Subgroup, QFont("Arial", 8))
+    legend_item.setStyleFont(QgsLegendStyle.SymbolLabel, QFont("Arial", 8))
     legend_item.setBackgroundColor(QColor(255, 255, 255, 30))
 
     layout.addLayoutItem(legend_item)
@@ -101,4 +117,3 @@ def test_plot_with_legend_and_filter_by_map_enabled(plugin_qgis_new_project):
     with tempfile.TemporaryDirectory(prefix=".test-results", dir=root_dir, delete=False) as tempdir:
         pdf_path = tempdir + "/plot_with_legend_and_filter_by_map_enabled.pdf"
         exporter.exportToPdf(pdf_path, export_settings)
-

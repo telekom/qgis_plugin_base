@@ -7,8 +7,17 @@ import processing
 
 from typing import List, Optional
 
-from qgis.core import (QgsVectorLayer, QgsProject, QgsWkbTypes, QgsField, QgsFeature,
-                       QgsGeometry, QgsFeatureRequest, QgsPointXY, QgsFeatureSink)
+from qgis.core import (
+    QgsVectorLayer,
+    QgsProject,
+    QgsWkbTypes,
+    QgsField,
+    QgsFeature,
+    QgsGeometry,
+    QgsFeatureRequest,
+    QgsPointXY,
+    QgsFeatureSink,
+)
 from qgis.PyQt.QtCore import QVariant
 from qgis.PyQt.QtWidgets import QLabel, QProgressBar
 
@@ -17,11 +26,11 @@ from ..constants import RADIUS_BUFFER, EPSILON
 
 
 def change_layer_epsg(src_layer: QgsVectorLayer, target_epsg: str = "EPSG:3857"):
-    """ resaves vector layer with new crs
+    """resaves vector layer with new crs
 
-        :param src_layer: vector layer
-        :param target_epsg: target epsg name
-        :return: new vector layer with changed provider crs
+    :param src_layer: vector layer
+    :param target_epsg: target epsg name
+    :return: new vector layer with changed provider crs
     """
     from builtins import unicode
 
@@ -34,10 +43,10 @@ def change_layer_epsg(src_layer: QgsVectorLayer, target_epsg: str = "EPSG:3857")
     path_out = os.path.dirname(unicode(src_layer.dataProvider().dataSourceUri()))
     QgsProject.instance().removeMapLayers([src_layer.id()])
 
-    parameter = {'INPUT': path_in, 'TARGET_CRS': target_epsg, 'OUTPUT': path_out}
+    parameter = {"INPUT": path_in, "TARGET_CRS": target_epsg, "OUTPUT": path_out}
 
     path_in = path_in.split("|")[0]
-    path_new_layer = processing.run('qgis:reprojectlayer', parameter)["OUTPUT"]
+    path_new_layer = processing.run("qgis:reprojectlayer", parameter)["OUTPUT"]
     try:
         os.rename(path_in, path_in + "_backup.gpkg")
         os.rename(path_new_layer, path_in)
@@ -51,19 +60,19 @@ def change_layer_epsg(src_layer: QgsVectorLayer, target_epsg: str = "EPSG:3857")
 
 
 def get_field_errors_by_fields(layer: QgsVectorLayer, field_map: dict) -> List[str]:
-    """ Returns field errors for compatibility checks with given field_map.
+    """Returns field errors for compatibility checks with given field_map.
 
-        .. code-block:: python
+    .. code-block:: python
 
-            # required field_map structure
-            {
-                "attribute a": -1,  # field required, field/data type will be not checked
-                "attribute b": QVariant.Int  # field required with the given QVariant (data type)
-            }
+        # required field_map structure
+        {
+            "attribute a": -1,  # field required, field/data type will be not checked
+            "attribute b": QVariant.Int,  # field required with the given QVariant (data type)
+        }
 
-        :param layer:
-        :param field_map: e.g. `{'fieldname': QVariant.Int}`, use value `-1` to only look for fieldname
-        :return: list with error texts
+    :param layer:
+    :param field_map: e.g. `{'fieldname': QVariant.Int}`, use value `-1` to only look for fieldname
+    :return: list with error texts
     """
     to_return = []
 
@@ -95,35 +104,39 @@ def get_field_errors_by_fields(layer: QgsVectorLayer, field_map: dict) -> List[s
 
         current_type = fields.at(index).type()
         if field_type_values and current_type not in field_type_values:
-            to_return.append(f"Datentyp von Attribut "
-                             f"`{name}` ist `{current_type}` ({QVariant.typeToName(current_type)}), "
-                             f"muss aber vom Typ {field_types} sein.")
+            to_return.append(
+                f"Datentyp von Attribut "
+                f"`{name}` ist `{current_type}` ({QVariant.typeToName(current_type)}), "
+                f"muss aber vom Typ {field_types} sein."
+            )
             continue
 
     return to_return
 
 
+def get_orthogonal_split_layer(
+    line_layer: QgsVectorLayer,
+    distance: float = 0.25,
+    progressbar: Optional[QProgressBar] = None,
+    lbl: Optional[QLabel] = None,
+) -> QgsVectorLayer:
+    """Erstellt einen neuen temporären Layer,
+    der zur Verschneidung mit einem anderen Linienlayer
+    benötigt wird.
+    -> Erzeugen von Verschneidungslinien orthogonal zur Geometrie
+    -> benachbarte Bestandstrassen
 
-def get_orthogonal_split_layer(line_layer: QgsVectorLayer, distance: float = 0.25,
-                               progressbar: Optional[QProgressBar] = None,
-                               lbl: Optional[QLabel] = None) -> QgsVectorLayer:
-    """ Erstellt einen neuen temporären Layer,
-        der zur Verschneidung mit einem anderen Linienlayer
-        benötigt wird.
-        -> Erzeugen von Verschneidungslinien orthogonal zur Geometrie
-        -> benachbarte Bestandstrassen
+    :param line_layer: Einzelgeometrie und Linien-Layer mit nur benötigten Features/Geometrien vorhanden.
+                       Linien dürfen nur jeweils aus genau zwei Knotenpunkten bestehen.
+    :param distance: Distanz vom Linienende, wo ein Linienpunkt erzeugt werden soll
+                          -> Zahl muss dem vorliegendem KBS entsprechen (bspw. Meter)
+                          -> Bestandstrassen: 0.25 empfohlen
+    :param progressbar: QProgressBar (es wird pro Feature +1 gerechnet)
+    :param lbl: Statusanzeige
 
-        :param line_layer: Einzelgeometrie und Linien-Layer mit nur benötigten Features/Geometrien vorhanden.
-                           Linien dürfen nur jeweils aus genau zwei Knotenpunkten bestehen.
-        :param distance: Distanz vom Linienende, wo ein Linienpunkt erzeugt werden soll
-                              -> Zahl muss dem vorliegendem KBS entsprechen (bspw. Meter)
-                              -> Bestandstrassen: 0.25 empfohlen
-        :param progressbar: QProgressBar (es wird pro Feature +1 gerechnet)
-        :param lbl: Statusanzeige
+    :return: Neuer Linienlayer
 
-        :return: Neuer Linienlayer
-
-        :raises TypeError: Geometrietyp-Fehler
+    :raises TypeError: Geometrietyp-Fehler
     """
     if isinstance(lbl, QLabel):
         lbl.setText("Erzeuge Verschneidungslayer für Parallellauf (Bestandstrasse)")
@@ -135,15 +148,10 @@ def get_orthogonal_split_layer(line_layer: QgsVectorLayer, distance: float = 0.2
         raise TypeError("Vector-Layer `%s` ist kein Einzel-Geometrie-Layer" % line_layer.id())
 
     # Splitlayer erstellen
-    split_layer = QgsVectorLayer('LineString?crs={}'.format(line_layer.dataProvider().crs().authid()),
-                                 'layer',
-                                 'memory')
-    split_layer.dataProvider().addAttributes(
-        [
-            QgsField("ID", QVariant.LongLong),
-            QgsField("REF_ID", QVariant.LongLong)
-        ]
+    split_layer = QgsVectorLayer(
+        "LineString?crs={}".format(line_layer.dataProvider().crs().authid()), "layer", "memory"
     )
+    split_layer.dataProvider().addAttributes([QgsField("ID", QVariant.LongLong), QgsField("REF_ID", QVariant.LongLong)])
     split_layer.updateFields()
 
     if isinstance(progressbar, QProgressBar):
@@ -155,7 +163,6 @@ def get_orthogonal_split_layer(line_layer: QgsVectorLayer, distance: float = 0.2
     used_points = []  # an bereits genutzte Punkte für Schnittlinie
 
     for feature in line_layer.getFeatures():
-
         geometry = feature.geometry()
 
         if isinstance(progressbar, QProgressBar):
@@ -176,11 +183,11 @@ def get_orthogonal_split_layer(line_layer: QgsVectorLayer, distance: float = 0.2
         if start not in used_points:
             used_points.append(start)
             nf_1 = QgsFeature(split_layer.fields())
-            nf_1['ID'] = counter
-            nf_1['REF_ID'] = feature.id()
+            nf_1["ID"] = counter
+            nf_1["REF_ID"] = feature.id()
             new_line_1 = [
                 start.project(distance, azimuth_start - 90),  # gehe in die eine Richtung
-                start.project(distance, azimuth_start + 90)  # gehe in die andere Richtung
+                start.project(distance, azimuth_start + 90),  # gehe in die andere Richtung
             ]
             nf_1.setGeometry(QgsGeometry.fromPolylineXY(new_line_1))
             k0 = "%s-%s" % (new_line_1[0].asWkt(), new_line_1[1].asWkt())
@@ -194,11 +201,11 @@ def get_orthogonal_split_layer(line_layer: QgsVectorLayer, distance: float = 0.2
         if end not in used_points:
             used_points.append(end)
             nf_2 = QgsFeature(split_layer.fields())
-            nf_2['ID'] = counter
-            nf_2['REF_ID'] = feature.id()
+            nf_2["ID"] = counter
+            nf_2["REF_ID"] = feature.id()
             new_line_2 = [
                 end.project(distance, azimuth_start - 90),  # gehe in die eine Richtung
-                end.project(distance, azimuth_start + 90)  # gehe in die andere Richtung
+                end.project(distance, azimuth_start + 90),  # gehe in die andere Richtung
             ]
             nf_2.setGeometry(QgsGeometry.fromPolylineXY(new_line_2))
             k0 = "%s-%s" % (new_line_2[0].asWkt(), new_line_2[1].asWkt())
@@ -214,43 +221,45 @@ def get_orthogonal_split_layer(line_layer: QgsVectorLayer, distance: float = 0.2
 
     # Snappen
     # Trasselayer auf sich selber einrasten
-    paramaters_snap = {'BEHAVIOR': 0,
-                       'INPUT': split_layer,
-                       'OUTPUT': 'memory:',
-                       'REFERENCE_LAYER': split_layer,
-                       'TOLERANCE': 0.01}
-    split_layer = processing.run('qgis:snapgeometries', paramaters_snap)['OUTPUT']
+    paramaters_snap = {
+        "BEHAVIOR": 0,
+        "INPUT": split_layer,
+        "OUTPUT": "memory:",
+        "REFERENCE_LAYER": split_layer,
+        "TOLERANCE": 0.01,
+    }
+    split_layer = processing.run("qgis:snapgeometries", paramaters_snap)["OUTPUT"]
 
-    parameters_fix = {'INPUT': split_layer, 'OUTPUT': 'memory:'}
-    split_layer = processing.run('native:fixgeometries', parameters_fix)['OUTPUT']
+    parameters_fix = {"INPUT": split_layer, "OUTPUT": "memory:"}
+    split_layer = processing.run("native:fixgeometries", parameters_fix)["OUTPUT"]
 
-    parameters_m2s = {'INPUT': split_layer, 'OUTPUT': 'memory:'}
-    split_layer = processing.run('native:multiparttosingleparts', parameters_m2s)['OUTPUT']
+    parameters_m2s = {"INPUT": split_layer, "OUTPUT": "memory:"}
+    split_layer = processing.run("native:multiparttosingleparts", parameters_m2s)["OUTPUT"]
 
-    parameters_fix = {'INPUT': split_layer, 'OUTPUT': 'memory:'}
-    split_layer = processing.run('qgis:deleteduplicategeometries', parameters_fix)['OUTPUT']
+    parameters_fix = {"INPUT": split_layer, "OUTPUT": "memory:"}
+    split_layer = processing.run("qgis:deleteduplicategeometries", parameters_fix)["OUTPUT"]
 
-    parameters_fix = {'INPUT': split_layer, 'OUTPUT': 'memory:'}
-    split_layer = processing.run('native:fixgeometries', parameters_fix)['OUTPUT']
+    parameters_fix = {"INPUT": split_layer, "OUTPUT": "memory:"}
+    split_layer = processing.run("native:fixgeometries", parameters_fix)["OUTPUT"]
 
-    parameters_m2s = {'INPUT': split_layer, 'OUTPUT': 'memory:'}
-    split_layer = processing.run('native:multiparttosingleparts', parameters_m2s)['OUTPUT']
+    parameters_m2s = {"INPUT": split_layer, "OUTPUT": "memory:"}
+    split_layer = processing.run("native:multiparttosingleparts", parameters_m2s)["OUTPUT"]
 
     return split_layer
 
 
-def get_singled_line_layer(line_layer: QgsVectorLayer,
-                           progressbar: Optional[QProgressBar] = None,
-                           ignore_edit_mode: bool = False) -> QgsVectorLayer:
-    """ Creates a new vector layer with only single lines.
+def get_singled_line_layer(
+    line_layer: QgsVectorLayer, progressbar: Optional[QProgressBar] = None, ignore_edit_mode: bool = False
+) -> QgsVectorLayer:
+    """Creates a new vector layer with only single lines.
 
-        Fallback function for `processing.run("native:multiparttosingleparts", Dict[str, Any])`,
-        because QGIS crash sometimes
+    Fallback function for `processing.run("native:multiparttosingleparts", Dict[str, Any])`,
+    because QGIS crash sometimes
 
-        :param line_layer: vector layer to convert
-        :param progressbar: Qt progress, per feature one bar value
-        :param ignore_edit_mode: ignore current edit (read/write) from layer
-        :return: new vector layer
+    :param line_layer: vector layer to convert
+    :param progressbar: Qt progress, per feature one bar value
+    :param ignore_edit_mode: ignore current edit (read/write) from layer
+    :return: new vector layer
     """
 
     if line_layer.isEditable() and not ignore_edit_mode:
@@ -276,7 +285,6 @@ def get_singled_line_layer(line_layer: QgsVectorLayer,
             continue
 
         for line in get_multi_polyline(feature.geometry()):
-
             nf = QgsFeature(new_layer.fields())
             nf.setGeometry(QgsGeometry.fromPolylineXY(line))
             for attr in field_names:
@@ -288,17 +296,17 @@ def get_singled_line_layer(line_layer: QgsVectorLayer,
 
 
 def get_singled_line_layer_v2(line_layer: QgsVectorLayer) -> QgsVectorLayer:
-    """ Creates a new vector layer with only single lines.
-        Invalid geometries with geometry.isGeosValid()=False, geometry.isNull()=True or geometry.isEmpty()=True
-        will be ignored.
+    """Creates a new vector layer with only single lines.
+    Invalid geometries with geometry.isGeosValid()=False, geometry.isNull()=True or geometry.isEmpty()=True
+    will be ignored.
 
-        In the case of multi-line strings, invalid parts will be ignored.
+    In the case of multi-line strings, invalid parts will be ignored.
 
-        Fallback function for `processing.run("native:multiparttosingleparts", Dict[str, Any])`,
-        because QGIS crash sometimes
+    Fallback function for `processing.run("native:multiparttosingleparts", Dict[str, Any])`,
+    because QGIS crash sometimes
 
-        :param line_layer: vector layer to convert
-        :return: new vector layer
+    :param line_layer: vector layer to convert
+    :return: new vector layer
     """
 
     # clone the vector layer format (attribute fields)
@@ -309,7 +317,6 @@ def get_singled_line_layer_v2(line_layer: QgsVectorLayer) -> QgsVectorLayer:
     new_layer.updateFields()
 
     for feature in line_layer.getFeatures():
-
         # get the geometry
         geometry = feature.geometry()
 
@@ -320,7 +327,6 @@ def get_singled_line_layer_v2(line_layer: QgsVectorLayer) -> QgsVectorLayer:
         # in the case of a multi poly line, handle each poly line
         multi_poly_line = geometry.asMultiPolyline() if geometry.isMultipart() else [geometry.asPolyline()]
         for poly_line in multi_poly_line:
-
             len_poly_line = len(poly_line)
 
             if len_poly_line < 2:
@@ -342,19 +348,18 @@ def get_singled_line_layer_v2(line_layer: QgsVectorLayer) -> QgsVectorLayer:
     return new_layer
 
 
-def get_temp_layer_from_radius(layer: QgsVectorLayer, points: List,
-                               radius: int = RADIUS_BUFFER) -> QgsVectorLayer:
-    """ Creates a layer copy, which has been reduced to the features within a certain radius.
-        The distance is given in meters and is calculated cartographically.
+def get_temp_layer_from_radius(layer: QgsVectorLayer, points: List, radius: int = RADIUS_BUFFER) -> QgsVectorLayer:
+    """Creates a layer copy, which has been reduced to the features within a certain radius.
+    The distance is given in meters and is calculated cartographically.
 
-        :param layer: source layer for the reduction
-        :param points: points around which the radius buffer is created
-        :param radius: radius around the given points in meters (kartesisch), defaults to _constants.RADIUS_BUFFER
-        :return: a reduced copy of the given vector layer
+    :param layer: source layer for the reduction
+    :param points: points around which the radius buffer is created
+    :param radius: radius around the given points in meters (kartesisch), defaults to _constants.RADIUS_BUFFER
+    :return: a reduced copy of the given vector layer
     """
     new_feats = []
     epsg = layer.crs().postgisSrid()
-    uri = "LineString?crs=epsg:" + str(epsg) + "&field=id:integer""&index=yes"
+    uri = "LineString?crs=epsg:" + str(epsg) + "&field=id:integer&index=yes"
 
     # collect buffered features
     for point in points:
@@ -367,9 +372,7 @@ def get_temp_layer_from_radius(layer: QgsVectorLayer, points: List,
                 if feat not in new_feats:
                     new_feats.append(feat)
 
-    mem_layer = QgsVectorLayer(uri,
-                               'line',
-                               'memory')
+    mem_layer = QgsVectorLayer(uri, "line", "memory")
 
     prov = mem_layer.dataProvider()
 
@@ -381,15 +384,16 @@ def get_temp_layer_from_radius(layer: QgsVectorLayer, points: List,
     return mem_layer
 
 
-def get_temp_layer_from_line(layer: QgsVectorLayer, points: List[QgsPointXY],
-                             radius: int = RADIUS_BUFFER) -> QgsVectorLayer:
-    """ Creates a layer copy, which has been reduced to the features within a line buffer.
-        The distance is given in layer coordinates. E.g. metres or degree.
+def get_temp_layer_from_line(
+    layer: QgsVectorLayer, points: List[QgsPointXY], radius: int = RADIUS_BUFFER
+) -> QgsVectorLayer:
+    """Creates a layer copy, which has been reduced to the features within a line buffer.
+    The distance is given in layer coordinates. E.g. metres or degree.
 
-        :param layer: source layer for the reduction
-        :param points: points around which the radius buffer is created
-        :param radius: radius around the given points in layer coordinates, defaults to _constants.RADIUS_BUFFER
-        :return: a reduced copy of the given vector layer
+    :param layer: source layer for the reduction
+    :param points: points around which the radius buffer is created
+    :param radius: radius around the given points in layer coordinates, defaults to _constants.RADIUS_BUFFER
+    :return: a reduced copy of the given vector layer
 
     """
 

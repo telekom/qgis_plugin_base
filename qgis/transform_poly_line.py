@@ -2,56 +2,69 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-from qgis.core import (QgsPointXY, QgsVectorLayer, QgsWkbTypes,
-                       QgsGeometry, QgsFeatureRequest,
-                       QgsFeature, QgsProject)
+from qgis.core import QgsPointXY, QgsVectorLayer, QgsWkbTypes, QgsGeometry, QgsFeatureRequest, QgsFeature, QgsProject
 
 from typing import List, Optional, Tuple, Dict
 
 from .poly_line_wrapper import PolylineWrapper
 from .path_finder import PathFinder
 from .geometry_sort_line import sort_lines_features
-from .geometry import (get_point, transform_point, get_multi_point, transform_geometry,
-                       get_polyline, is_point_on_line, is_point_in_polylist,
-                       get_point_index)
+from .geometry import (
+    get_point,
+    transform_point,
+    get_multi_point,
+    transform_geometry,
+    get_polyline,
+    is_point_on_line,
+    is_point_in_polylist,
+    get_point_index,
+)
 from .layer_features import get_feature_ids_containing, get_points_from_help_line
 from .layer_edit import add_vertices
 
-from ..exceptions import (NoPathFoundError, PointNotOnPolyLineError,
-                          NoIntersectionFoundError, PreparationError,
-                          TransformError, RollbackError)
+from ..exceptions import (
+    NoPathFoundError,
+    PointNotOnPolyLineError,
+    NoIntersectionFoundError,
+    PreparationError,
+    TransformError,
+    RollbackError,
+)
 from ..constants import TO_STRING_PREC, EPSILON, N_LEFT, N_RIGHT, EPSILON_METRES
 
 
 class TransformPolyline:
     """
 
-        :param point_list: point steps (some special here)
-                           [
-                            # first points have to be equal
-                            (old_point, old_point),
+    :param point_list: point steps (some special here)
+                       [
+                        # first points have to be equal
+                        (old_point, old_point),
 
-                            # inner points can be different, but new_point have to be new_poly_line
-                            (old_point, new_point),
+                        # inner points can be different, but new_point have to be new_poly_line
+                        (old_point, new_point),
 
-                            # last points have to be equal
-                            (old_point, old_point),
-                           ]
-                           This List allows you to define more reference points for one transform task.
-                           A poly line path must be findable from first to last point.
-        :param new_poly_line: new poly line from start to end without steps
-        :param line_layer: main destination line layer for changes
-        :param other_layers: other layers, where just to move old vertices to new coordinate,
-                             when coordinate is on old calculated line.
-                             CRS from these layers have to be equal to main/line layer.
-        :param commit: commit changes to data provider on each layer on finish
+                        # last points have to be equal
+                        (old_point, old_point),
+                       ]
+                       This List allows you to define more reference points for one transform task.
+                       A poly line path must be findable from first to last point.
+    :param new_poly_line: new poly line from start to end without steps
+    :param line_layer: main destination line layer for changes
+    :param other_layers: other layers, where just to move old vertices to new coordinate,
+                         when coordinate is on old calculated line.
+                         CRS from these layers have to be equal to main/line layer.
+    :param commit: commit changes to data provider on each layer on finish
     """
 
-    def __init__(self, point_list: List[Tuple[QgsPointXY, QgsPointXY]],
-                 new_poly_line: List[QgsPointXY],
-                 line_layer: QgsVectorLayer,
-                 other_layers: Optional[List[QgsVectorLayer]] = None,
-                 commit: bool = False):
+    def __init__(
+        self,
+        point_list: List[Tuple[QgsPointXY, QgsPointXY]],
+        new_poly_line: List[QgsPointXY],
+        line_layer: QgsVectorLayer,
+        other_layers: Optional[List[QgsVectorLayer]] = None,
+        commit: bool = False,
+    ):
 
         if not self.is_layer_compatible(line_layer):
             raise ValueError("layer not compatible")
@@ -142,8 +155,9 @@ class TransformPolyline:
             cached_features = [self.edit_feature_map[self.line_layer][fid] for fid in fids]
 
             # reload feature data from current qgis edit buffer/cache
-            sorted_main_features = [self.line_layer.getFeature(fid) for fid in fids
-                                    if fid not in self.edit_feature_map[self.line_layer]]
+            sorted_main_features = [
+                self.line_layer.getFeature(fid) for fid in fids if fid not in self.edit_feature_map[self.line_layer]
+            ]
             sorted_main_features = sorted_main_features + cached_features
             self.sorted_main_features = sort_lines_features(sorted_main_features)
             old_poly_lines = [get_polyline(f.geometry()) for f in self.sorted_main_features]
@@ -157,7 +171,7 @@ class TransformPolyline:
             index_end = get_point_index(self.end_point, merged_full_old_line)
             index_from = min(index_start, index_end)
             index_to = max(index_start, index_end)
-            self.merged_old_line = merged_full_old_line[index_from:index_to + 1]
+            self.merged_old_line = merged_full_old_line[index_from : index_to + 1]
             # bring the poly lines in same direction
             if not self.merged_old_line[0].compare(self.start_point, EPSILON):
                 if not self.merged_old_line[0].compare(self.end_point, EPSILON):
@@ -188,43 +202,43 @@ class TransformPolyline:
             new_start_point = self.point_list[i][1]
             new_end_point = self.point_list[i + 1][1]
             try:
-                index_from = min(get_point_index(new_start_point, self.new_poly_line),
-                                 get_point_index(new_end_point, self.new_poly_line))
-                index_to = max(get_point_index(new_start_point, self.new_poly_line),
-                               get_point_index(new_end_point, self.new_poly_line))
+                index_from = min(
+                    get_point_index(new_start_point, self.new_poly_line),
+                    get_point_index(new_end_point, self.new_poly_line),
+                )
+                index_to = max(
+                    get_point_index(new_start_point, self.new_poly_line),
+                    get_point_index(new_end_point, self.new_poly_line),
+                )
             except ValueError as e:
                 raise ValueError(str(e)) from e
-            use_poly_line = self.new_poly_line[index_from:index_to + 1]
+            use_poly_line = self.new_poly_line[index_from : index_to + 1]
 
             # find the path with tracer
-            poly = PathFinder.get_polyline_tracer(
-                self.line_layer,
-                start_point,
-                end_point)
+            poly = PathFinder.get_polyline_tracer(self.line_layer, start_point, end_point)
 
             if not poly:
                 # try to use qgis processing (needs existing vertices on network layer too)
-                poly = PathFinder.get_polyline_processing(
-                    self.line_layer,
-                    start_point,
-                    end_point)
+                poly = PathFinder.get_polyline_processing(self.line_layer, start_point, end_point)
 
             if not poly:
-                raise NoPathFoundError(f"Kein Pfad in Iteration {i} für Vorbereitung ermittelt. Linie: "
-                                       f"{QgsGeometry.fromPolylineXY(poly).asWkt(TO_STRING_PREC)}")
+                raise NoPathFoundError(
+                    f"Kein Pfad in Iteration {i} für Vorbereitung ermittelt. Linie: "
+                    f"{QgsGeometry.fromPolylineXY(poly).asWkt(TO_STRING_PREC)}"
+                )
 
             # find underlying features and select them
             line_layer_fids = get_feature_ids_containing(self.line_layer, poly)
 
             if not line_layer_fids:
-                raise NoPathFoundError("Keine Features ermittelt mit Linie "
-                                       f"{QgsGeometry.fromPolylineXY(poly).asWkt(TO_STRING_PREC)}")
+                raise NoPathFoundError(
+                    f"Keine Features ermittelt mit Linie {QgsGeometry.fromPolylineXY(poly).asWkt(TO_STRING_PREC)}"
+                )
 
             # get features and sort them starting with the first intersecting line feature
             features = []
             feature = None
             for fid in line_layer_fids:
-
                 # per default use source feature
                 f = self.line_layer.getFeature(fid)
 
@@ -252,22 +266,19 @@ class TransformPolyline:
 
             sorted_main_features = sort_lines_features(features)
 
-            self.path_data.append(
-                ([f.id() for f in sorted_main_features], use_poly_line)
-            )
+            self.path_data.append(([f.id() for f in sorted_main_features], use_poly_line))
 
     def validate_point_list(self):
-        """ validates old and reference point list """
+        """validates old and reference point list"""
 
         for i, point_pair in enumerate(self.point_list):
             old_point, new_point = point_pair
 
             if not is_point_on_line(new_point, self.new_poly_line):
-                raise PointNotOnPolyLineError(f"index {i} point {new_point} "
-                                              f"not on poly line {self.new_poly_line}")
+                raise PointNotOnPolyLineError(f"index {i} point {new_point} not on poly line {self.new_poly_line}")
 
     def transform_vertices(self):
-        """ create transform dict from old point to new point """
+        """create transform dict from old point to new point"""
         # two times in usage
         old_wrapper = PolylineWrapper.from_point_list(self.merged_old_line)
         new_wrapper = PolylineWrapper.from_point_list(self.use_poly_line)
@@ -290,18 +301,17 @@ class TransformPolyline:
         self.use_poly_line.extend(new_wrapper.as_point_list())
 
     def prepare_connected_points(self):
-        """ prepares connected point, that have to moved later """
+        """prepares connected point, that have to moved later"""
         bounding = QgsGeometry.fromPolylineXY(self.merged_old_line).boundingBox()
         request = QgsFeatureRequest().setFilterRect(bounding)
 
         # iterate over each layer
         for layer in [self.line_layer] + self.other_layers:
-
             for feature in layer.getFeatures(request):
                 self.handle_feature(layer, feature)
 
     def handle_feature(self, layer: QgsVectorLayer, feature: QgsFeature):
-        """ handles features geometry """
+        """handles features geometry"""
         type_ = layer.wkbType()
 
         if type_ in [QgsWkbTypes.Point, QgsWkbTypes.MultiPoint]:
@@ -309,15 +319,13 @@ class TransformPolyline:
             point = get_point(feature.geometry())
             point_str = point.toString(TO_STRING_PREC)
             if point_str in self.transform_point_map:
-
                 if feature.id() not in self.source_geometry_map:
                     # save original source geometry
                     self.source_geometry_map[layer][feature.id()] = feature.geometry()
 
                 if feature.id() not in self.edit_feature_map:
                     # save original source geometry
-                    feature.setGeometry(QgsGeometry.fromPointXY(
-                        self.transform_point_map[point_str]))
+                    feature.setGeometry(QgsGeometry.fromPointXY(self.transform_point_map[point_str]))
                     self.edit_feature_map[layer][feature.id()] = QgsFeature(feature)
 
             return
@@ -362,9 +370,7 @@ class TransformPolyline:
         raise ValueError(f"{layer} has unknown wkbType()")
 
     def handle_touching_line(self, point: QgsPointXY):
-        """ Handle touching points (start or end point) from line.
-
-        """
+        """Handle touching points (start or end point) from line."""
         if is_point_in_polylist(point, self.merged_old_line):
             # already in old list
             return
@@ -387,7 +393,7 @@ class TransformPolyline:
         self.merged_old_line = old_wrapper.as_point_list()
 
     def correct_part(self, part: List[QgsPointXY]) -> Optional[int]:
-        """ corrects part and maybe reverse it, only when current main path has only one geometry/feature """
+        """corrects part and maybe reverse it, only when current main path has only one geometry/feature"""
         if not part:
             # do nothing, is empty
             return None
@@ -396,9 +402,9 @@ class TransformPolyline:
             # first_part
             # last part point equals old start point and first point from new poly line equals new start point,
             # so then the first point from part has to be equal to old start -> then reverse the line
-            if self.use_poly_line[0].compare(self.new_start_point, EPSILON) \
-                and (not part[-1].compare(self.start_point, EPSILON)
-                     and part[0].compare(self.start_point, EPSILON)):
+            if self.use_poly_line[0].compare(self.new_start_point, EPSILON) and (
+                not part[-1].compare(self.start_point, EPSILON) and part[0].compare(self.start_point, EPSILON)
+            ):
                 part.reverse()
             return N_LEFT
 
@@ -406,9 +412,9 @@ class TransformPolyline:
             # last_part
             # first part point equals old end point and last point from new poly line equals new start point,
             # so then the first point from part has to be equal to old start -> then reverse the line
-            if self.use_poly_line[-1].compare(self.new_end_point, EPSILON) \
-                and (not part[0].compare(self.end_point, EPSILON)
-                     and part[-1].compare(self.end_point, EPSILON)):
+            if self.use_poly_line[-1].compare(self.new_end_point, EPSILON) and (
+                not part[0].compare(self.end_point, EPSILON) and part[-1].compare(self.end_point, EPSILON)
+            ):
                 part.reverse()
             return N_RIGHT
 
@@ -424,13 +430,13 @@ class TransformPolyline:
 
         return None
 
-    def get_needed_part(self, poly: List[QgsPointXY],
-                        split_point: QgsPointXY) -> Tuple[Optional[List[QgsPointXY]],
-                                                          Optional[int]]:
-        """ returns needed part depending on current self.use_poly_line """
+    def get_needed_part(
+        self, poly: List[QgsPointXY], split_point: QgsPointXY
+    ) -> Tuple[Optional[List[QgsPointXY]], Optional[int]]:
+        """returns needed part depending on current self.use_poly_line"""
 
-        part_one = poly[:get_point_index(split_point, poly) + 1]
-        part_two = poly[get_point_index(split_point, poly):]
+        part_one = poly[: get_point_index(split_point, poly) + 1]
+        part_two = poly[get_point_index(split_point, poly) :]
 
         part = None
         side = None
@@ -451,7 +457,7 @@ class TransformPolyline:
         return part, side
 
     def get_needed_use_poly_line_part(self, poly, point):
-        """ returns only the needed part from self.use_poly_line if this is partially used by a transformation """
+        """returns only the needed part from self.use_poly_line if this is partially used by a transformation"""
         first_str = poly[0].toString(TO_STRING_PREC)
         last_str = poly[-1].toString(TO_STRING_PREC)
 
@@ -463,8 +469,8 @@ class TransformPolyline:
         if first_str in self.transform_point_map:
             first = self.transform_point_map[first_str]
             if is_point_in_polylist(first, self.use_poly_line[1:-1]):
-                part_one = poly[:get_point_index(point, poly) + 1]
-                part_two = poly[get_point_index(point, poly):]
+                part_one = poly[: get_point_index(point, poly) + 1]
+                part_two = poly[get_point_index(point, poly) :]
                 use_point = first
 
         # last point is somewhere on the new poly line
@@ -472,8 +478,8 @@ class TransformPolyline:
         if last_str in self.transform_point_map:
             last = self.transform_point_map[last_str]
             if is_point_in_polylist(last, self.use_poly_line[1:-1]) and use_point is None:
-                part_one = poly[:get_point_index(point, poly) + 1]
-                part_two = poly[get_point_index(point, poly):]
+                part_one = poly[: get_point_index(point, poly) + 1]
+                part_two = poly[get_point_index(point, poly) :]
                 use_point = last
 
         if use_point:
@@ -493,18 +499,20 @@ class TransformPolyline:
 
             if use_part:
                 # transformed part
-                index_from = min(get_point_index(use_part[0], self.use_poly_line),
-                                 get_point_index(use_part[-1], self.use_poly_line))
-                index_to = max(get_point_index(use_part[0], self.use_poly_line),
-                               get_point_index(use_part[-1], self.use_poly_line))
-                use_part = self.use_poly_line[index_from: index_to + 1]
+                index_from = min(
+                    get_point_index(use_part[0], self.use_poly_line), get_point_index(use_part[-1], self.use_poly_line)
+                )
+                index_to = max(
+                    get_point_index(use_part[0], self.use_poly_line), get_point_index(use_part[-1], self.use_poly_line)
+                )
+                use_part = self.use_poly_line[index_from : index_to + 1]
                 return use_part
 
         # default
         return self.use_poly_line
 
     def insert_remaining_vertices(self):
-        """ ... """
+        """..."""
         for feature in self.sorted_main_features:
             geometry = feature.geometry()
             fid = feature.id()
@@ -512,13 +520,10 @@ class TransformPolyline:
 
             # only one geometry to change
             if is_point_on_line(self.start_point, poly) and is_point_on_line(self.end_point, poly):
+                index_from = min(get_point_index(self.start_point, poly), get_point_index(self.end_point, poly))
+                index_to = max(get_point_index(self.start_point, poly), get_point_index(self.end_point, poly))
 
-                index_from = min(get_point_index(self.start_point, poly),
-                                 get_point_index(self.end_point, poly))
-                index_to = max(get_point_index(self.start_point, poly),
-                               get_point_index(self.end_point, poly))
-
-                first_part = poly[:index_from + 1]
+                first_part = poly[: index_from + 1]
                 if len(first_part) == 1:
                     first_part = []
 
@@ -572,8 +577,7 @@ class TransformPolyline:
                     if point not in new_poly:
                         new_poly.append(point)
 
-                self.edit_feature_map[self.line_layer][fid].setGeometry(
-                    QgsGeometry.fromPolylineXY(new_poly))
+                self.edit_feature_map[self.line_layer][fid].setGeometry(QgsGeometry.fromPolylineXY(new_poly))
                 continue
 
             # only the first part has an intersection
@@ -594,9 +598,7 @@ class TransformPolyline:
                     if point not in new_poly:
                         new_poly.append(point)
 
-                self.edit_feature_map[self.line_layer][fid].setGeometry(
-                    QgsGeometry.fromPolylineXY(new_poly)
-                )
+                self.edit_feature_map[self.line_layer][fid].setGeometry(QgsGeometry.fromPolylineXY(new_poly))
                 continue
 
             # only the last part has an intersection
@@ -617,8 +619,7 @@ class TransformPolyline:
                     if point not in new_poly:
                         new_poly.append(point)
 
-                self.edit_feature_map[self.line_layer][fid].setGeometry(
-                    QgsGeometry.fromPolylineXY(new_poly))
+                self.edit_feature_map[self.line_layer][fid].setGeometry(QgsGeometry.fromPolylineXY(new_poly))
                 continue
 
             # print("default handling")
@@ -629,17 +630,15 @@ class TransformPolyline:
             end_g_point = self.transform_point_map[poly[-1].toString(TO_STRING_PREC)]
             end_g_index = get_point_index(end_g_point, self.use_poly_line)
             new_poly = []
-            for p in self.use_poly_line[min(start_g_index, end_g_index):max(start_g_index, end_g_index) + 1]:
+            for p in self.use_poly_line[min(start_g_index, end_g_index) : max(start_g_index, end_g_index) + 1]:
                 if p not in new_poly:
                     new_poly.append(p)
-            self.edit_feature_map[self.line_layer][fid].setGeometry(
-                QgsGeometry.fromPolylineXY(new_poly))
+            self.edit_feature_map[self.line_layer][fid].setGeometry(QgsGeometry.fromPolylineXY(new_poly))
 
     def finalize_geometries(self):
-        """ updates geometries in layer """
+        """updates geometries in layer"""
 
         for layer, feature_map in self.edit_feature_map.items():
-
             if not layer.isEditable():
                 layer.startEditing()
                 layer.beginEditCommand("update")
@@ -647,7 +646,6 @@ class TransformPolyline:
             is_line_type = layer.geometryType() == QgsWkbTypes.LineGeometry
 
             for fid, feature in feature_map.items():
-
                 if is_line_type:
                     # remove duplicates
                     geometry = feature.geometry().simplify(EPSILON_METRES * 0.001)
@@ -660,9 +658,9 @@ class TransformPolyline:
             layer.endEditCommand()
 
     def roll_back(self):
-        """ Roll back all changes made with this class.
-            Only use this method, when other geometry operations
-            are not possible to prevent roll back conflicts.
+        """Roll back all changes made with this class.
+        Only use this method, when other geometry operations
+        are not possible to prevent roll back conflicts.
         """
         for layer in [self.line_layer] + self.other_layers:
             try:
@@ -678,13 +676,16 @@ class TransformPolyline:
                 raise RollbackError(f"roll back failed for {layer.id()} with exception {e}") from e
 
     @classmethod
-    def from_new_poly_line(cls, poly_line: List[QgsPointXY],
-                           main_layer: QgsVectorLayer,
-                           other_layers: Optional[List[QgsVectorLayer]] = None,
-                           commit: bool = False):
-        """ initialize transform tool from given poly line, main layer.
-            Polyline's coordinates must be in main_layer crs.
-            And must touch or intersect with main_layer (line layer)
+    def from_new_poly_line(
+        cls,
+        poly_line: List[QgsPointXY],
+        main_layer: QgsVectorLayer,
+        other_layers: Optional[List[QgsVectorLayer]] = None,
+        commit: bool = False,
+    ):
+        """initialize transform tool from given poly line, main layer.
+        Polyline's coordinates must be in main_layer crs.
+        And must touch or intersect with main_layer (line layer)
         """
 
         # pairs [(((start_main_fid, start_main_point), (start_ref_fid, start_ref_point)),
@@ -741,20 +742,22 @@ class TransformPolyline:
             raise ValueError("Neue Linie fehlerhaft, erster und letzter Punkt identisch")
 
         # split down the given poly line
-        poly_line = poly_line[poly_line.index(points[0][1]):poly_line.index(points[-1][1]) + 1]
+        poly_line = poly_line[poly_line.index(points[0][1]) : poly_line.index(points[-1][1]) + 1]
         params = [(poly_line[0], poly_line[0]), (poly_line[-1], poly_line[-1])]
-        add_vertices([(points[0][2], points[0][1]), (points[-1][2], points[-1][1])],
-                     main_layer,
-                     commit=commit)
+        add_vertices([(points[0][2], points[0][1]), (points[-1][2], points[-1][1])], main_layer, commit=commit)
 
         return cls(params, poly_line, main_layer, other_layers=other_layers, commit=commit)
 
     @classmethod
-    def from_reference_layer(cls, geometries: List[QgsGeometry],
-                             main_layer: QgsVectorLayer, reference_layer: QgsVectorLayer,
-                             other_layers: Optional[List[QgsVectorLayer]] = None,
-                             commit: bool = False):
-        """ initialize transform tool from geometry tuples, main layer and reference layer """
+    def from_reference_layer(
+        cls,
+        geometries: List[QgsGeometry],
+        main_layer: QgsVectorLayer,
+        reference_layer: QgsVectorLayer,
+        other_layers: Optional[List[QgsVectorLayer]] = None,
+        commit: bool = False,
+    ):
+        """initialize transform tool from geometry tuples, main layer and reference layer"""
 
         # pairs [(((start_main_fid, start_main_point), (start_ref_fid, start_ref_point)),
         #         ((end_main_fid, end_main_point), (end_ref_fid, end_ref_point)))]
@@ -766,8 +769,9 @@ class TransformPolyline:
         for i, geometry in enumerate(geometries):
             inter_main_and_ref = get_points_from_help_line(geometry, main_layer, reference_layer)
             if inter_main_and_ref is None:
-                raise NoIntersectionFoundError(f"inter_main_and_ref > get_points_from_help_line failed on index {i} "
-                                               f"with geometry {geometry}")
+                raise NoIntersectionFoundError(
+                    f"inter_main_and_ref > get_points_from_help_line failed on index {i} with geometry {geometry}"
+                )
             main_layer_points.append(inter_main_and_ref[0])
 
             ref_layer_points.append(inter_main_and_ref[1])
@@ -778,32 +782,30 @@ class TransformPolyline:
             raise ValueError("no pairs found or geometry list is empty")
 
         # transform ref_layer_points points to ref layer crs
-        ref_layer_points = [(fid, transform_point(point,
-                                                  main_layer.dataProvider().crs(),
-                                                  reference_layer.dataProvider().crs()))
-                            for fid, point in ref_layer_points]
+        ref_layer_points = [
+            (fid, transform_point(point, main_layer.dataProvider().crs(), reference_layer.dataProvider().crs()))
+            for fid, point in ref_layer_points
+        ]
 
         # add vertices to layer
         add_vertices(main_layer_points, main_layer, commit=commit)
         add_vertices(ref_layer_points, reference_layer, commit=commit)
 
         # find the path with tracer
-        new_poly_line = PathFinder.get_polyline_tracer(
-            reference_layer,
-            ref_layer_points[0][1],
-            ref_layer_points[-1][1])
+        new_poly_line = PathFinder.get_polyline_tracer(reference_layer, ref_layer_points[0][1], ref_layer_points[-1][1])
 
-        new_poly_line = [transform_point(point,
-                                         reference_layer.dataProvider().crs(),
-                                         main_layer.dataProvider().crs())
-                         for point in new_poly_line]
+        new_poly_line = [
+            transform_point(point, reference_layer.dataProvider().crs(), main_layer.dataProvider().crs())
+            for point in new_poly_line
+        ]
 
         if not new_poly_line:
             for layer in [main_layer, reference_layer] + other_layers:
                 if layer.isEditable():
                     layer.rollBack()
-            raise NoPathFoundError(f"no path found from {ref_layer_points[0][1]} "
-                                   f"to {ref_layer_points[-1][1]} on {reference_layer.name()}")
+            raise NoPathFoundError(
+                f"no path found from {ref_layer_points[0][1]} to {ref_layer_points[-1][1]} on {reference_layer.name()}"
+            )
 
         # insert start and end point from main layer
         new_poly_line.insert(0, main_layer_points[0][1])
@@ -812,14 +814,18 @@ class TransformPolyline:
         return cls(params, new_poly_line, main_layer, other_layers=other_layers, commit=commit)
 
     @classmethod
-    def get_preview_layers_from_reference_layer(cls, geometries: List[QgsGeometry],
-                                                main_layer: QgsVectorLayer, reference_layer: QgsVectorLayer,
-                                                other_layers: Optional[List[QgsVectorLayer]] = None):
-        """ Gets temporary preview layers.
-            These can be used to calculate a transform preview.
+    def get_preview_layers_from_reference_layer(
+        cls,
+        geometries: List[QgsGeometry],
+        main_layer: QgsVectorLayer,
+        reference_layer: QgsVectorLayer,
+        other_layers: Optional[List[QgsVectorLayer]] = None,
+    ):
+        """Gets temporary preview layers.
+        These can be used to calculate a transform preview.
 
-            Hint: It expects, that the calculated bounding box of all geometries
-                  will contain all needed features.
+        Hint: It expects, that the calculated bounding box of all geometries
+              will contain all needed features.
         """
 
         # combine geometries to get a multi type geometry
@@ -828,9 +834,9 @@ class TransformPolyline:
             geometry = geometry.combine(geom)
 
         # use bounding boxes from combined geometries
-        ref_geometry = transform_geometry(geometry,
-                                          main_layer.dataProvider().crs(),
-                                          reference_layer.dataProvider().crs())
+        ref_geometry = transform_geometry(
+            geometry, main_layer.dataProvider().crs(), reference_layer.dataProvider().crs()
+        )
 
         # use a bigger rectangle
         request = QgsFeatureRequest().setFilterRect(geometry.boundingBox().scaled(2.0))
@@ -845,9 +851,12 @@ class TransformPolyline:
 
     @staticmethod
     def is_layer_compatible(layer: QgsVectorLayer):
-        return isinstance(layer, QgsVectorLayer) and layer.wkbType() in [QgsWkbTypes.Point, QgsWkbTypes.LineString,
-                                                                         QgsWkbTypes.MultiPoint,
-                                                                         QgsWkbTypes.MultiLineString]
+        return isinstance(layer, QgsVectorLayer) and layer.wkbType() in [
+            QgsWkbTypes.Point,
+            QgsWkbTypes.LineString,
+            QgsWkbTypes.MultiPoint,
+            QgsWkbTypes.MultiLineString,
+        ]
 
     def create_test_layer(self, poly_line, name):
         templayer = QgsVectorLayer(f"LineString?crs={self.crs.authid()}", name + " /" + str(self.iteration), "memory")

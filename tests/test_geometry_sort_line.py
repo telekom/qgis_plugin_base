@@ -10,8 +10,7 @@ from .fixtures import plugin_qgis_new_project
 
 
 def test_get_neighbor_type(plugin_qgis_new_project):
-    from ..qgis.geometry_sort_line import (get_neighbor_type, N_LEFT, N_RIGHT,
-                                           N_LEFT_REVERSED, N_RIGHT_REVERSED)
+    from ..qgis.geometry_sort_line import get_neighbor_type, N_LEFT, N_RIGHT, N_LEFT_REVERSED, N_RIGHT_REVERSED
 
     """
                          geom_4
@@ -20,11 +19,11 @@ def test_get_neighbor_type(plugin_qgis_new_project):
 
     """
     # geom_1 is the START line
-    geom_1 = QgsGeometry.fromWkt('LineString (0.0 0.0, 1.0 0.0)')
-    geom_2 = QgsGeometry.fromWkt('LineString (1.0 0.0, 2.0 0.0)')  # overlapping with geom_3
-    geom_3 = QgsGeometry.fromWkt('LineString (2.0 0.0, 1.0 0.0)')  # reversed geom_2, overlapping with geom_2
-    geom_4 = QgsGeometry.fromWkt('LineString (2.0 0.0, 2.0 1.0)')
-    geom_5 = QgsGeometry.fromWkt('LineString (2.0 0.0, 3.0 0.0)')
+    geom_1 = QgsGeometry.fromWkt("LineString (0.0 0.0, 1.0 0.0)")
+    geom_2 = QgsGeometry.fromWkt("LineString (1.0 0.0, 2.0 0.0)")  # overlapping with geom_3
+    geom_3 = QgsGeometry.fromWkt("LineString (2.0 0.0, 1.0 0.0)")  # reversed geom_2, overlapping with geom_2
+    geom_4 = QgsGeometry.fromWkt("LineString (2.0 0.0, 2.0 1.0)")
+    geom_5 = QgsGeometry.fromWkt("LineString (2.0 0.0, 3.0 0.0)")
 
     assert get_neighbor_type(geom_1.asPolyline(), geom_2.asPolyline()) == N_RIGHT
     assert get_neighbor_type(geom_1.asPolyline(), geom_3.asPolyline()) == N_RIGHT_REVERSED
@@ -44,20 +43,17 @@ def test_realign_feature_geometries_1(plugin_qgis_new_project):
 
     """
     # geom_1 is the START line
-    geom_1 = QgsGeometry.fromWkt('LineString (0.0 0.0, 1.0 0.0)')
-    geom_2 = QgsGeometry.fromWkt('LineString (1.0 0.0, 2.0 0.0)')
-    geom_3 = QgsGeometry.fromWkt('LineString (3.0 0.0, 2.0 0.0)')  # reversed geom_3
-    geom_4 = QgsGeometry.fromWkt('LineString (3.0 0.0, 4.0 0.0)')
+    geom_1 = QgsGeometry.fromWkt("LineString (0.0 0.0, 1.0 0.0)")
+    geom_2 = QgsGeometry.fromWkt("LineString (1.0 0.0, 2.0 0.0)")
+    geom_3 = QgsGeometry.fromWkt("LineString (3.0 0.0, 2.0 0.0)")  # reversed geom_3
+    geom_4 = QgsGeometry.fromWkt("LineString (3.0 0.0, 4.0 0.0)")
 
     def __get_feature(id_, geometry):
         feature = QgsFeature(id_)
         feature.setGeometry(geometry)
         return feature
 
-    features = [
-        __get_feature(i, geometry)
-        for i, geometry in enumerate([geom_1, geom_2, geom_3, geom_4])
-    ]
+    features = [__get_feature(i, geometry) for i, geometry in enumerate([geom_1, geom_2, geom_3, geom_4])]
 
     # just realign
     realign_feature_geometries(features)
@@ -72,24 +68,19 @@ def test_realign_feature_geometries_1(plugin_qgis_new_project):
         realign_feature_geometries(features, start_point=QgsPointXY(1.0, 0.0))
 
 
-@pytest.mark.parametrize("geometries", [
-    # normal order, already aligned
-    ['LineString (0.0 0.0, 1.0 0.0)',
-     'LineString (1.0 0.0, 2.0 0.0)',
-     'LineString (2.0 0.0, 3.0 0.0)'],
-    # first geometry OK, 2nd reversed
-    ['LineString (0.0 0.0, 1.0 0.0)',
-     'LineString (2.0 0.0, 1.0 0.0)',
-     'LineString (2.0 0.0, 3.0 0.0)'],
-    # first geometry reversed, 2nd reversed
-    ['LineString (1.0 0.0, 0.0 0.0)',
-     'LineString (2.0 0.0, 1.0 0.0)',
-     'LineString (2.0 0.0, 3.0 0.0)'],
-    # first geometry reversed, 2nd ok
-    ['LineString (1.0 0.0, 0.0 0.0)',
-     'LineString (1.0 0.0, 2.0 0.0)',
-     'LineString (2.0 0.0, 3.0 0.0)'],
-])
+@pytest.mark.parametrize(
+    "geometries",
+    [
+        # normal order, already aligned
+        ["LineString (0.0 0.0, 1.0 0.0)", "LineString (1.0 0.0, 2.0 0.0)", "LineString (2.0 0.0, 3.0 0.0)"],
+        # first geometry OK, 2nd reversed
+        ["LineString (0.0 0.0, 1.0 0.0)", "LineString (2.0 0.0, 1.0 0.0)", "LineString (2.0 0.0, 3.0 0.0)"],
+        # first geometry reversed, 2nd reversed
+        ["LineString (1.0 0.0, 0.0 0.0)", "LineString (2.0 0.0, 1.0 0.0)", "LineString (2.0 0.0, 3.0 0.0)"],
+        # first geometry reversed, 2nd ok
+        ["LineString (1.0 0.0, 0.0 0.0)", "LineString (1.0 0.0, 2.0 0.0)", "LineString (2.0 0.0, 3.0 0.0)"],
+    ],
+)
 def test_realign_feature_geometries_2(plugin_qgis_new_project, geometries: list[str]):
     from ..qgis.geometry_sort_line import realign_feature_geometries
 
@@ -103,10 +94,7 @@ def test_realign_feature_geometries_2(plugin_qgis_new_project, geometries: list[
         feature.setGeometry(QgsGeometry.fromWkt(wkt))
         return feature
 
-    features = [
-        __get_feature(i, wkt)
-        for i, wkt in enumerate(geometries)
-    ]
+    features = [__get_feature(i, wkt) for i, wkt in enumerate(geometries)]
 
     # just realign
     realign_feature_geometries(features)

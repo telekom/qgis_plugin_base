@@ -10,10 +10,22 @@ import sys
 
 from pathlib import Path
 
-from qgis.core import (QgsNetworkAccessManager, QgsProject, QgsUnitTypes,
-                       QgsGeometry, QgsVectorLayer, QgsPointXY, QgsCoordinateReferenceSystem,
-                       QgsSpatialIndex, QgsFeature, QgsWkbTypes, QgsFeatureRequest,
-                       QgsDistanceArea, NULL, QgsSettings)
+from qgis.core import (
+    QgsNetworkAccessManager,
+    QgsProject,
+    QgsUnitTypes,
+    QgsGeometry,
+    QgsVectorLayer,
+    QgsPointXY,
+    QgsCoordinateReferenceSystem,
+    QgsSpatialIndex,
+    QgsFeature,
+    QgsWkbTypes,
+    QgsFeatureRequest,
+    QgsDistanceArea,
+    NULL,
+    QgsSettings,
+)
 from qgis.gui import QgsMapCanvas, QgsMapTool
 from qgis.PyQt.QtCore import QPoint
 
@@ -22,16 +34,21 @@ from typing import Any, Optional, List, Union, Dict
 from .geometry import transform_geometry, transform_point
 
 
-def update_qgis_plugin(plugin_name: str, logger: Optional[logging.Logger] = None, *, 
-                       reload_plugins: bool = False, force_installation: bool = False) -> bool:
-    """ Updates the given QGIS plugin.
-        Returns True, if the plugin is still active after this function.
-        False in case of no update done or no plugin found.
+def update_qgis_plugin(
+    plugin_name: str,
+    logger: Optional[logging.Logger] = None,
+    *,
+    reload_plugins: bool = False,
+    force_installation: bool = False,
+) -> bool:
+    """Updates the given QGIS plugin.
+    Returns True, if the plugin is still active after this function.
+    False in case of no update done or no plugin found.
 
-        :param plugin_name: plugin name, usually the folder name
-        :param logger: logging.Logger to log messages to
-        :param reload_plugins: True to refetch plugin data, with UI dialog from QGIS
-        :param force_installation: True to force a re-installation/update
+    :param plugin_name: plugin name, usually the folder name
+    :param logger: logging.Logger to log messages to
+    :param reload_plugins: True to refetch plugin data, with UI dialog from QGIS
+    :param force_installation: True to force a re-installation/update
     """
 
     from pyplugin_installer import instance as pyplugin_instance
@@ -64,7 +81,7 @@ def update_qgis_plugin(plugin_name: str, logger: Optional[logging.Logger] = None
     # abort, if no new version is available for the installed plugin
     dep_plugin = QgsPythonPlugins_.all()[plugin_name]
     to_download = False or force_installation
-    if dep_plugin['status'] == 'installed' and dep_plugin['installed']:
+    if dep_plugin["status"] == "installed" and dep_plugin["installed"]:
         if logger is not None:
             logger.log(logging.DEBUG, f"update_qgis_plugin: No update available for {plugin_name}.")
     else:
@@ -80,14 +97,20 @@ def update_qgis_plugin(plugin_name: str, logger: Optional[logging.Logger] = None
     if download_url.startswith(("https", "http")):
         if to_download:
             if logger is not None:
-                logger.log(logging.DEBUG, f"update_qgis_plugin: Install or update {plugin_name} from repository '{download_url}'.")
+                logger.log(
+                    logging.DEBUG,
+                    f"update_qgis_plugin: Install or update {plugin_name} from repository '{download_url}'.",
+                )
             # install/update from the url
             plugin_installer.installPlugin(plugin_name, quiet=True)
             downloaded = True
     else:
         if logger is not None:
-            logger.log(logging.DEBUG, f"update_qgis_plugin: Plugin {plugin_name} installed locally "
-                                      f"and not from a repository. The folder is '{download_url}'")
+            logger.log(
+                logging.DEBUG,
+                f"update_qgis_plugin: Plugin {plugin_name} installed locally "
+                f"and not from a repository. The folder is '{download_url}'",
+            )
     try:
         importlib.import_module(plugin_name)
         if logger is not None:
@@ -116,7 +139,7 @@ def update_qgis_plugin(plugin_name: str, logger: Optional[logging.Logger] = None
 
         # mark the plugin as active
         settings = QgsSettings()
-        settings.setValue('/PythonPlugins/' + plugin_name, True)
+        settings.setValue("/PythonPlugins/" + plugin_name, True)
         if logger is not None:
             logger.log(logging.DEBUG, f"update_qgis_plugin: Plugin {plugin_name} activated successfully.")
 
@@ -128,14 +151,15 @@ def update_qgis_plugin(plugin_name: str, logger: Optional[logging.Logger] = None
     return plugin_name in qgis.utils.plugins
 
 
-def convert_meter_to_units(source_map_units: QgsUnitTypes.DistanceUnit,
-                           dst_map_units: QgsUnitTypes.DistanceUnit, value: float) -> float:
-    """ Converts given value between map units. Be careful with this calculation.
+def convert_meter_to_units(
+    source_map_units: QgsUnitTypes.DistanceUnit, dst_map_units: QgsUnitTypes.DistanceUnit, value: float
+) -> float:
+    """Converts given value between map units. Be careful with this calculation.
 
-        :param source_map_units: source map units from coordinate reference system
-        :param dst_map_units: destination map units from coordinate reference system
-        :param value: value to convert
-        :return: float
+    :param source_map_units: source map units from coordinate reference system
+    :param dst_map_units: destination map units from coordinate reference system
+    :param value: value to convert
+    :return: float
     """
     if not isinstance(source_map_units, (int, QgsUnitTypes.DistanceUnit)):
         raise TypeError
@@ -147,19 +171,22 @@ def convert_meter_to_units(source_map_units: QgsUnitTypes.DistanceUnit,
     return value * factor
 
 
-def get_points_from_meter_steps(poly_line: List[QgsPointXY], step_meter: float,
-                                source_crs: QgsCoordinateReferenceSystem,
-                                calculate_crs: Optional[Union[QgsCoordinateReferenceSystem, str]] = "EPSG:3857"):
-    """ Returns points along given poly list in steps of meters.
-        Start point (0 m) not included.
-        Small inaccurracies are possible through transformation.
+def get_points_from_meter_steps(
+    poly_line: List[QgsPointXY],
+    step_meter: float,
+    source_crs: QgsCoordinateReferenceSystem,
+    calculate_crs: Optional[Union[QgsCoordinateReferenceSystem, str]] = "EPSG:3857",
+):
+    """Returns points along given poly list in steps of meters.
+    Start point (0 m) not included.
+    Small inaccurracies are possible through transformation.
 
-        Uses internal PolylineWrapper util class.
+    Uses internal PolylineWrapper util class.
 
-        :param poly_line: Poly line list
-        :param step_meter: Distance to locate points
-        :param source_crs: Needed for calculation and temporary transformation
-        :param calculate_crs: Needed for calculation and temporary transformation. Distance calculation will be done with this CRS.
+    :param poly_line: Poly line list
+    :param step_meter: Distance to locate points
+    :param source_crs: Needed for calculation and temporary transformation
+    :param calculate_crs: Needed for calculation and temporary transformation. Distance calculation will be done with this CRS.
     """
 
     from .poly_line_wrapper import PolylineWrapper
@@ -169,9 +196,7 @@ def get_points_from_meter_steps(poly_line: List[QgsPointXY], step_meter: float,
         calculate_crs = QgsCoordinateReferenceSystem(calculate_crs)
 
     # transform geometry to temporary crs
-    geometry = transform_geometry(QgsGeometry.fromPolylineXY(poly_line),
-                                    source_crs,
-                                    calculate_crs)
+    geometry = transform_geometry(QgsGeometry.fromPolylineXY(poly_line), source_crs, calculate_crs)
     use_poly_line = geometry.asPolyline()
 
     # load into poly line wrapper
@@ -179,27 +204,28 @@ def get_points_from_meter_steps(poly_line: List[QgsPointXY], step_meter: float,
     points = wrapper.get_points_from_meter_steps(step_meter, calculate_crs)
 
     # transform back to source crs
-    points = [
-        transform_point(point, calculate_crs, source_crs)
-        for point in points
-    ]
+    points = [transform_point(point, calculate_crs, source_crs) for point in points]
     return points
 
 
-def get_nearest_neighbor(canvas: QgsMapCanvas, position_source: Any,
-                         layer_list: List[QgsVectorLayer], own_spindex_list: List[QgsSpatialIndex] = None,
-                         return_layer: bool = False) -> tuple:
-    """ gets the closest point and feature to `position_source`
+def get_nearest_neighbor(
+    canvas: QgsMapCanvas,
+    position_source: Any,
+    layer_list: List[QgsVectorLayer],
+    own_spindex_list: List[QgsSpatialIndex] = None,
+    return_layer: bool = False,
+) -> tuple:
+    """gets the closest point and feature to `position_source`
 
-        :param canvas: canvas
-        :param position_source: types QgsPointXY, QgsFeature, QPoint
-        :param layer_list: unknown
-        :param own_spindex_list: unknown
-        :param return_layer: return nearest layer?
-        :return: different return length!
+    :param canvas: canvas
+    :param position_source: types QgsPointXY, QgsFeature, QPoint
+    :param layer_list: unknown
+    :param own_spindex_list: unknown
+    :param return_layer: return nearest layer?
+    :return: different return length!
 
-        :raises AttributeError: invalid parameter
-        :raises TypeError: invalid `position_source`
+    :raises AttributeError: invalid parameter
+    :raises TypeError: invalid `position_source`
     """
     if not isinstance(position_source, (QgsPointXY, QgsFeature, QPoint)):
         raise TypeError(f"Expecting QgsPointXY, QgsFeature or QPoint, got {position_source}")
@@ -226,7 +252,6 @@ def get_nearest_neighbor(canvas: QgsMapCanvas, position_source: Any,
 
     # suche innerhalb der übergebenen Layer den nächstgelegenen Nachbarn
     for idx, layer in enumerate(layer_list):
-
         # setzt QPointXY auf die Koordinaten des Layers (falls Projekt EPSG != Layer EPSG)
         qpoint_xy_layer = map_tool.toLayerCoordinates(layer, qpoint_xy_projekt)
         # erzeuge dummy geometry um Abstand zwischen dieser und den nearestNeighbor zu messen
@@ -249,8 +274,11 @@ def get_nearest_neighbor(canvas: QgsMapCanvas, position_source: Any,
         # für LinienLayer
         if wkb_type == QgsWkbTypes.LineString or wkb_type == QgsWkbTypes.MultiLineString:
             for feature in features:
-                qpoints_array += [[feature.geometry().asPolyline(), feature.id()]] \
-                    if not feature.geometry().isMultipart() else feature.geometry().asMultiPolyline()
+                qpoints_array += (
+                    [[feature.geometry().asPolyline(), feature.id()]]
+                    if not feature.geometry().isMultipart()
+                    else feature.geometry().asMultiPolyline()
+                )
         # für Punktlayer
         elif wkb_type == QgsWkbTypes.Point:
             for feature in features:
@@ -282,17 +310,17 @@ def get_nearest_neighbor(canvas: QgsMapCanvas, position_source: Any,
 
 
 def get_distance_area(crs: QgsCoordinateReferenceSystem, ellipsoid: str = "WGS84") -> QgsDistanceArea:
-    """ Gets distance are object for calculating length in meters.
+    """Gets distance are object for calculating length in meters.
 
-        .. code-block:: python
+    .. code-block:: python
 
-            distance = get_distance_area(layer.dataProvider().crs())
-            print("measured feature length in meters", distance.measureLength(feature.geometry()))
+        distance = get_distance_area(layer.dataProvider().crs())
+        print("measured feature length in meters", distance.measureLength(feature.geometry()))
 
-        :param crs: coordinate reference system
-        :param ellipsoid: ellipsoid name, keep empty when using from crs
-        :return: distance area object
-        :rtype: QgsDistanceArea
+    :param crs: coordinate reference system
+    :param ellipsoid: ellipsoid name, keep empty when using from crs
+    :return: distance area object
+    :rtype: QgsDistanceArea
     """
 
     dist_area = QgsDistanceArea()
@@ -303,15 +331,17 @@ def get_distance_area(crs: QgsCoordinateReferenceSystem, ellipsoid: str = "WGS84
     return dist_area
 
 
-def get_query_condition(feature: Union[QgsFeature, Dict[str, Any]], attribute_names: List[str], operand: str = " AND ") -> str:
-    """ Joins given attributes from given feature to a sql like condition used in `QgsFeatureRequest`.
+def get_query_condition(
+    feature: Union[QgsFeature, Dict[str, Any]], attribute_names: List[str], operand: str = " AND "
+) -> str:
+    """Joins given attributes from given feature to a sql like condition used in `QgsFeatureRequest`.
 
 
-        :param feature: feature with attributes
-        :param attribute_names: attributes to build new query
-        :param operand: sql operand
+    :param feature: feature with attributes
+    :param attribute_names: attributes to build new query
+    :param operand: sql operand
 
-        :return: sql condition
+    :return: sql condition
     """
     if operand not in [" AND ", " OR "]:
         raise ValueError("operand is not valid, only AND/OR allowed")
@@ -328,7 +358,7 @@ def get_query_condition(feature: Union[QgsFeature, Dict[str, Any]], attribute_na
         else:
             if isinstance(attribute, str):
                 # String escaping
-                attribute = attribute.replace("'", "\\\'")
+                attribute = attribute.replace("'", "\\'")
             query.append(attr_name + " = '%s'" % attribute)
     query = operand.join(query)
 
@@ -339,20 +369,20 @@ def get_query_condition(feature: Union[QgsFeature, Dict[str, Any]], attribute_na
 
 
 def request_to_filter(request: QgsFeatureRequest) -> str:
-    """ Converts QgsFeatureRequest to a simple filter string.
-        It uses filterExpression, filterFids and filterFid to create new filter string.
-        Set filter rect will be ignored.
+    """Converts QgsFeatureRequest to a simple filter string.
+    It uses filterExpression, filterFids and filterFid to create new filter string.
+    Set filter rect will be ignored.
 
-        .. code-block:: python
+    .. code-block:: python
 
-            request = QgsFeatureRequest().setFilterFids([1, 5, 7])
-            request = request.setFilterExpression("ID IS NOT NULL")
+        request = QgsFeatureRequest().setFilterFids([1, 5, 7])
+        request = request.setFilterExpression("ID IS NOT NULL")
 
-            str_ = request_to_filter(request)
-            print(str_)  # "$id IN (1, 5, 6) AND ID IS NOT NULL"
+        str_ = request_to_filter(request)
+        print(str_)  # "$id IN (1, 5, 6) AND ID IS NOT NULL"
 
-        :param request: QgsFeatureRequest
-        :return: filter string
+    :param request: QgsFeatureRequest
+    :return: filter string
     """
     expression = request.filterExpression()  # QgsExpression there?
     fid = request.filterFid()
@@ -371,17 +401,18 @@ def request_to_filter(request: QgsFeatureRequest) -> str:
 
 
 def get_prefix_path() -> Optional[Path]:
-    """ Returns a prefix path to use to start a QgsApplication.instance.
+    """Returns a prefix path to use to start a QgsApplication.instance.
 
-        Supported platforms:
-            - win32
-            - linux, always "/usr"
+    Supported platforms:
+        - win32
+        - linux, always "/usr"
 
-        For other platforms it returns None
+    For other platforms it returns None
     """
 
     if sys.platform == "win32":
         import qgis.core
+
         # usually path <qgis>\\apps\\qgis-ltr\\python\\qgis\\core
         path = Path(qgis.core.__path__[0])
         return path.parent.parent.parent
@@ -393,12 +424,12 @@ def get_prefix_path() -> Optional[Path]:
 
 
 def get_qgis_setting(path: str, default=None, type_: type = str) -> Any:
-    """ Returns the value from the given QgsSettings path. The value will be converted to the given type.
+    """Returns the value from the given QgsSettings path. The value will be converted to the given type.
 
-        :param path: path to the setting, e.g. "/UI/lastProjectPath"
-        :param default: default value to return if no value is set or value is not of the expected type
-        :param type_: xpected type (Python built-in type) of the value, e.g. str, int, list, dict, bool, float
-        :return: value from settings or default value
+    :param path: path to the setting, e.g. "/UI/lastProjectPath"
+    :param default: default value to return if no value is set or value is not of the expected type
+    :param type_: xpected type (Python built-in type) of the value, e.g. str, int, list, dict, bool, float
+    :return: value from settings or default value
     """
 
     value = QgsSettings().value(path)

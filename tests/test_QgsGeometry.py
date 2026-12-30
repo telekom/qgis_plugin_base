@@ -7,13 +7,15 @@ import pytest
 from qgis.core import QgsGeometry
 
 
-@pytest.mark.parametrize("wkt_geometry,wkt_geometry_to_touch",
-                         [
-                             (
-                                 'Point (816381.9444280075840652 6826932.21430961228907108)',
-                                 'LineString (816381.9444280075840652 6826932.21430961228907108, 816383.42208930104970932 6826932.57374073844403028)'
-                             ),
-                         ])
+@pytest.mark.parametrize(
+    "wkt_geometry,wkt_geometry_to_touch",
+    [
+        (
+            "Point (816381.9444280075840652 6826932.21430961228907108)",
+            "LineString (816381.9444280075840652 6826932.21430961228907108, 816383.42208930104970932 6826932.57374073844403028)",
+        ),
+    ],
+)
 def test_touches(wkt_geometry: str, wkt_geometry_to_touch: str):
     geometry = QgsGeometry.fromWkt(wkt_geometry)
     assert geometry.isGeosValid()

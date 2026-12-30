@@ -4,10 +4,10 @@
 
 import pytest
 
-from qgis.core import (QgsVectorLayer, QgsFeature, QgsGeometry, QgsPointXY,
-                       QgsNetworkAccessManager, QgsSettings)
+from qgis.core import QgsVectorLayer, QgsFeature, QgsGeometry, QgsPointXY, QgsNetworkAccessManager, QgsSettings
 
 from .functions import new_qgis_project
+
 
 def get_test_point_feature(test_point_layer: QgsVectorLayer) -> QgsFeature:
     """
@@ -27,8 +27,8 @@ def get_test_point_feature(test_point_layer: QgsVectorLayer) -> QgsFeature:
 
 @pytest.fixture()
 def simple_point_vector_layer() -> QgsVectorLayer:
-    """ Returns a basic memory vector layer with the geometry type of point.
-        The returned layer has the CRS EPSG:4326, with containing features (first fid is 1) and the attribute field "id"
+    """Returns a basic memory vector layer with the geometry type of point.
+    The returned layer has the CRS EPSG:4326, with containing features (first fid is 1) and the attribute field "id"
 
     """
 
@@ -52,15 +52,15 @@ def simple_point_vector_layer() -> QgsVectorLayer:
 
 @pytest.fixture()
 def qgis_activate_internet_proxy():
-    """ Activates temporary the DefaultProxy from QGIS.
-            Usually to the common Internet.
-            The proxy cannot be deactivated (C++ error / windows fatal exception)
+    """Activates temporary the DefaultProxy from QGIS.
+    Usually to the common Internet.
+    The proxy cannot be deactivated (C++ error / windows fatal exception)
 
-            .. code-block:: python
+    .. code-block:: python
 
-                with temp_activate_qgis_proxy():
-                    ...
-        """
+        with temp_activate_qgis_proxy():
+            ...
+    """
 
     def __reset_network():
 
@@ -111,14 +111,14 @@ def qgis_activate_internet_proxy():
 @pytest.fixture()
 def plugin_qgis_new_project():
     """
-        1. Starts a QgsApplication, if not active yet
-        2. Activates the processing plugin and loads the processing algorithms
-        3. Create an empty QgsProject
-        4. <time for the test>
-        5. Clear the QgsProject
+    1. Starts a QgsApplication, if not active yet
+    2. Activates the processing plugin and loads the processing algorithms
+    3. Create an empty QgsProject
+    4. <time for the test>
+    5. Clear the QgsProject
 
-        Uses the OS environment variable "QGIS_PYTEST_AUTHENTICATION_CONFIG_DIR"
-        to load QGIS XML authentication files. The OS variable is optional to load configs from.
+    Uses the OS environment variable "QGIS_PYTEST_AUTHENTICATION_CONFIG_DIR"
+    to load QGIS XML authentication files. The OS variable is optional to load configs from.
 
     """
     yield from new_qgis_project()

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
-""" Shared constants and data classes of the plugin base. """
+"""Shared constants and data classes of the plugin base."""
 
 import re
 
@@ -61,7 +61,7 @@ URI_WEB = 1  # web url
 URI_ERROR = 2  # lol
 
 # REGEX
-RE_DATECHANGE = r'\d{1,2}\.\d{1,2}\.\d{1,4}( \d{2}:\d{2})?'  # "12.12.2020" oder "12.12.2020 23:60"
+RE_DATECHANGE = r"\d{1,2}\.\d{1,2}\.\d{1,4}( \d{2}:\d{2})?"  # "12.12.2020" oder "12.12.2020 23:60"
 
 # default processing names needed in most use cases
 DEFAULT_ALGORITHM_NAMES = [
@@ -79,7 +79,7 @@ DEFAULT_ALGORITHM_NAMES = [
 
 @dataclass
 class VersionInfo:
-    """ Version data of a plugin entry in plugins.xml. """
+    """Version data of a plugin entry in plugins.xml."""
 
     version: Version
     version_str: str
@@ -89,12 +89,12 @@ class VersionInfo:
 
 
 class VersionError(Exception):
-    """ Error of the plugin version lookup; the message is available via `error`. """
+    """Error of the plugin version lookup; the message is available via `error`."""
 
     def __init__(self, error: str) -> None:
-        """ Create the error.
+        """Create the error.
 
-            :param error: error text
+        :param error: error text
         """
         super().__init__(error)
         self.error = error
@@ -127,4 +127,4 @@ STYLE_SHEET_COMBO_WARNING = "QComboBox { background: rgba(162, 89, 0, 60);}"
 STYLE_SHEET_COMBO_NEUTRAL = ""
 
 # accessibility
-ACCESSIBILITY_DEFAULT_COLOR = '190,0,90'
+ACCESSIBILITY_DEFAULT_COLOR = "190,0,90"

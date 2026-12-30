@@ -6,12 +6,12 @@ from qgis.core import QgsLocatorFilter, QgsLocatorResult, QgsMessageLog, Qgis
 
 
 class BaseLocatorFilter(QgsLocatorFilter):
-    """ This is used to add functions/searchable stuff to the QGIS search line edit (bottom left).
-        Attributes from
-         https://github.com/qgis/QGIS/blob/master/src/core/locator/qgslocatorfilter.h
-        for all attributes/members/functions to be implemented.
+    """This is used to add functions/searchable stuff to the QGIS search line edit (bottom left).
+    Attributes from
+     https://github.com/qgis/QGIS/blob/master/src/core/locator/qgslocatorfilter.h
+    for all attributes/members/functions to be implemented.
 
-        See in `ModuleBase`.`install_filter` for more information.
+    See in `ModuleBase`.`install_filter` for more information.
     """
 
     def __init__(self, iface):
@@ -26,20 +26,20 @@ class BaseLocatorFilter(QgsLocatorFilter):
         return self.__class__(self.iface)
 
     def displayName(self):
-        """ Reimplemented example from c++ inheritance.
-            Overwrite this method for your filters!
+        """Reimplemented example from c++ inheritance.
+        Overwrite this method for your filters!
         """
         return self.name() + " - sad man"
 
     def prefix(self):
-        """ Reimplemented example from c++ inheritance.
-            Overwrite this method for your filters!
+        """Reimplemented example from c++ inheritance.
+        Overwrite this method for your filters!
         """
-        return 'baseplugin'
+        return "baseplugin"
 
     def fetchResults(self, search, context, feedback):
-        """ Reimplemented example from c++ inheritance.
-            Overwrite this method for your filters!
+        """Reimplemented example from c++ inheritance.
+        Overwrite this method for your filters!
         """
 
         if len(search) < 2:
@@ -54,8 +54,8 @@ class BaseLocatorFilter(QgsLocatorFilter):
         self.resultFetched.emit(result)
 
     def triggerResult(self, result):
-        """ Reimplemented example from c++ inheritance.
-            Overwrite this method for your filters!
+        """Reimplemented example from c++ inheritance.
+        Overwrite this method for your filters!
         """
         self.info("UserClick: {}".format(result.displayString))
         # Newer Version of PyQT does not expose the .userData (Leading to core dump)
@@ -68,4 +68,4 @@ class BaseLocatorFilter(QgsLocatorFilter):
         self.iface.messageBar().pushSuccess("WORKED", data)
 
     def info(self, msg=""):
-        QgsMessageLog.logMessage('{} {}'.format(self.__class__.__name__, msg), self.__class__.__name__, Qgis.Info)
+        QgsMessageLog.logMessage("{} {}".format(self.__class__.__name__, msg), self.__class__.__name__, Qgis.Info)

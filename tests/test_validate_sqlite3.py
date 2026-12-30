@@ -1,4 +1,4 @@
-""" Tests for comparing SQLite index definitions. """
+"""Tests for comparing SQLite index definitions."""
 # SPDX-FileCopyrightText: 2026 Deutsche Telekom Technik GmbH
 # SPDX-License-Identifier: GPL-3.0-only
 
@@ -7,16 +7,20 @@ import sqlite3
 from pathlib import Path
 
 from ..validate_sqlite3 import (
-    ColumnDifference, DifferenceKind, IndexDifference, TableDifference, ValidateSqlite3File,
+    ColumnDifference,
+    DifferenceKind,
+    IndexDifference,
+    TableDifference,
+    ValidateSqlite3File,
 )
 
 
 def _database(schema: str) -> sqlite3.Connection:
-    """ Create an in-memory database for an index comparison.
+    """Create an in-memory database for an index comparison.
 
-        :param schema: SQL statements defining the database schema
+    :param schema: SQL statements defining the database schema
 
-        :return: open in-memory database
+    :return: open in-memory database
     """
     connection = sqlite3.connect(":memory:")
     connection.executescript(schema)
@@ -24,7 +28,7 @@ def _database(schema: str) -> sqlite3.Connection:
 
 
 def test_reports_all_index_differences():
-    """ Report missing, additional and differently defined named indexes together. """
+    """Report missing, additional and differently defined named indexes together."""
     template = _database("""
         CREATE TABLE item (a TEXT, b TEXT);
         CREATE UNIQUE INDEX changed ON item (a, b);
@@ -57,40 +61,46 @@ def test_reports_all_index_differences():
 
 
 def test_automatic_indexes_are_compared_without_generated_names():
-    """ Accept equivalent autoindexes even if SQLite assigns their names differently. """
+    """Accept equivalent autoindexes even if SQLite assigns their names differently."""
     template = _database("CREATE TABLE item (a TEXT UNIQUE, b TEXT UNIQUE);")
     project = _database("CREATE TABLE item (a TEXT, b TEXT, UNIQUE(b), UNIQUE(a));")
     try:
         assert ValidateSqlite3File.compare_indexes(template, project) == []
         project.execute("CREATE TABLE extra (a TEXT UNIQUE)")
-        assert any(item.kind == DifferenceKind.EXTRA and item.automatic
-                   for item in ValidateSqlite3File.compare_indexes(template, project))
+        assert any(
+            item.kind == DifferenceKind.EXTRA and item.automatic
+            for item in ValidateSqlite3File.compare_indexes(template, project)
+        )
     finally:
         template.close()
         project.close()
 
 
 def test_expression_and_partial_index_definitions():
-    """ Compare expressions and predicates while ignoring SQL whitespace and keyword case. """
+    """Compare expressions and predicates while ignoring SQL whitespace and keyword case."""
     template = _database("CREATE TABLE item (a TEXT); CREATE INDEX idx ON item (lower(a)) WHERE a != 'x y';")
     project = _database("CREATE TABLE item (a TEXT); create index idx on item ( LOWER ( a ) ) where a != 'x y';")
     try:
         assert ValidateSqlite3File.compare_indexes(template, project) == []
         project.execute("DROP INDEX idx")
         project.execute("CREATE INDEX idx ON item (lower(a)) WHERE a != 'xy'")
-        assert any(item.kind == DifferenceKind.CHANGED and item.name == "idx"
-                   for item in ValidateSqlite3File.compare_indexes(template, project))
+        assert any(
+            item.kind == DifferenceKind.CHANGED and item.name == "idx"
+            for item in ValidateSqlite3File.compare_indexes(template, project)
+        )
         project.execute("DROP INDEX idx")
         project.execute("CREATE INDEX idx ON item (upper(a)) WHERE a != 'x y'")
-        assert any(item.kind == DifferenceKind.CHANGED and item.name == "idx"
-                   for item in ValidateSqlite3File.compare_indexes(template, project))
+        assert any(
+            item.kind == DifferenceKind.CHANGED and item.name == "idx"
+            for item in ValidateSqlite3File.compare_indexes(template, project)
+        )
     finally:
         template.close()
         project.close()
 
 
 def test_sort_order_and_collation_are_compared():
-    """ Detect differences in index order and collation. """
+    """Detect differences in index order and collation."""
     template = _database("CREATE TABLE item (a TEXT); CREATE INDEX idx ON item (a COLLATE NOCASE DESC);")
     project = _database("CREATE TABLE item (a TEXT); CREATE INDEX idx ON item (a COLLATE BINARY ASC);")
     try:
@@ -108,21 +118,23 @@ def test_sort_order_and_collation_are_compared():
 
 
 def test_indexes_of_without_rowid_tables():
-    """ Compare automatic primary-key indexes without a CREATE INDEX statement. """
+    """Compare automatic primary-key indexes without a CREATE INDEX statement."""
     template = _database("CREATE TABLE item (a TEXT, b TEXT, PRIMARY KEY (a, b)) WITHOUT ROWID;")
     project = _database("CREATE TABLE item (a TEXT, b TEXT, PRIMARY KEY (a, b)) WITHOUT ROWID;")
     try:
         assert ValidateSqlite3File.compare_indexes(template, project) == []
         project.execute("CREATE INDEX extra ON item (b)")
-        assert any(item.kind == DifferenceKind.EXTRA and item.name == "extra"
-                   for item in ValidateSqlite3File.compare_indexes(template, project))
+        assert any(
+            item.kind == DifferenceKind.EXTRA and item.name == "extra"
+            for item in ValidateSqlite3File.compare_indexes(template, project)
+        )
     finally:
         template.close()
         project.close()
 
 
 def test_temporary_schema_does_not_shadow_project_indexes():
-    """ Compare main database indexes when temporary objects have the same names. """
+    """Compare main database indexes when temporary objects have the same names."""
     schema = "CREATE TABLE item (a TEXT); CREATE INDEX idx ON item (a);"
     template = _database(schema)
     project = _database(schema)
@@ -136,9 +148,9 @@ def test_temporary_schema_does_not_shadow_project_indexes():
 
 
 def test_table_differences_are_structured(tmp_path: Path):
-    """ Return language-neutral missing and extra table records.
+    """Return language-neutral missing and extra table records.
 
-        :param tmp_path: pytest temporary directory
+    :param tmp_path: pytest temporary directory
     """
     template = tmp_path / "template.db"
     project = tmp_path / "project.db"
@@ -161,9 +173,9 @@ def test_table_differences_are_structured(tmp_path: Path):
 
 
 def test_column_differences_are_structured(tmp_path: Path):
-    """ Return separate table, column and type fields for mismatched column definitions.
+    """Return separate table, column and type fields for mismatched column definitions.
 
-        :param tmp_path: pytest temporary directory
+    :param tmp_path: pytest temporary directory
     """
     template = tmp_path / "template.db"
     project = tmp_path / "project.db"

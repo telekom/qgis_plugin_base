@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # SPDX-FileCopyrightText: 2026 felixvons
 # SPDX-License-Identifier: GPL-3.0-only
-""" Behavioral tests for project and vector-layer queries. """
+"""Behavioral tests for project and vector-layer queries."""
 
 from pathlib import Path
 
@@ -42,12 +42,12 @@ from ..qgis.project import (
 
 
 def _write_geopackage_layer(layer: QgsVectorLayer, gpkg_path: Path) -> QgsVectorLayer:
-    """ Write a real vector layer to a temporary GeoPackage and reopen it.
+    """Write a real vector layer to a temporary GeoPackage and reopen it.
 
-        :param layer: source layer to persist
-        :param gpkg_path: destination GeoPackage path
+    :param layer: source layer to persist
+    :param gpkg_path: destination GeoPackage path
 
-        :return: loaded GeoPackage layer
+    :return: loaded GeoPackage layer
     """
     options = QgsVectorFileWriter.SaveVectorOptions()
     options.driverName = "GPKG"
@@ -66,9 +66,9 @@ def _write_geopackage_layer(layer: QgsVectorLayer, gpkg_path: Path) -> QgsVector
 
 
 def test_project_layer_queries_return_only_requested_geometry_types(plugin_qgis_new_project: None):
-    """ Return project layers filtered by layer and geometry type.
+    """Return project layers filtered by layer and geometry type.
 
-        :param plugin_qgis_new_project: initialized QGIS project fixture
+    :param plugin_qgis_new_project: initialized QGIS project fixture
     """
     project = QgsProject.instance()
     layers = {
@@ -88,10 +88,10 @@ def test_project_layer_queries_return_only_requested_geometry_types(plugin_qgis_
 
 
 def test_project_source_lookup_matches_loaded_geopackage_layer(plugin_qgis_new_project: None, tmp_path: Path):
-    """ Resolve a persisted layer by its source and its containing file.
+    """Resolve a persisted layer by its source and its containing file.
 
-        :param plugin_qgis_new_project: initialized QGIS project fixture
-        :param tmp_path: temporary directory for the GeoPackage
+    :param plugin_qgis_new_project: initialized QGIS project fixture
+    :param tmp_path: temporary directory for the GeoPackage
     """
     source_layer = QgsVectorLayer("LineString?crs=EPSG:25832&field=name:string", "source", "memory")
     feature = QgsFeature(source_layer.fields())
@@ -115,9 +115,9 @@ def test_project_source_lookup_matches_loaded_geopackage_layer(plugin_qgis_new_p
 
 
 def test_cloned_layer_preserves_schema_and_provider_crs(plugin_qgis_new_project: None):
-    """ Clone a real provider layer's schema and CRS without copying its features.
+    """Clone a real provider layer's schema and CRS without copying its features.
 
-        :param plugin_qgis_new_project: initialized QGIS project fixture
+    :param plugin_qgis_new_project: initialized QGIS project fixture
     """
     source_layer = QgsVectorLayer("Point?crs=EPSG:25832&field=name:string", "source", "memory")
     feature = QgsFeature(source_layer.fields())
@@ -141,9 +141,9 @@ def test_cloned_layer_preserves_schema_and_provider_crs(plugin_qgis_new_project:
 
 
 def test_project_ellipsoid_updates_and_is_idempotent(plugin_qgis_new_project: None):
-    """ Set the project ellipsoid and retain it when requested again.
+    """Set the project ellipsoid and retain it when requested again.
 
-        :param plugin_qgis_new_project: initialized QGIS project fixture
+    :param plugin_qgis_new_project: initialized QGIS project fixture
     """
     project = QgsProject.instance()
     project.setCrs(QgsCoordinateReferenceSystem("EPSG:4326"))

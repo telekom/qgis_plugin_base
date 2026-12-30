@@ -4,29 +4,36 @@
 
 from typing import List, Tuple, Union, Optional
 
-from qgis.core import (QgsPointXY, QgsGeometry, QgsFeature, QgsPoint, QgsFeatureIterator,
-                       QgsVectorLayer, QgsWkbTypes, QgsFeatureRequest)
+from qgis.core import (
+    QgsPointXY,
+    QgsGeometry,
+    QgsFeature,
+    QgsPoint,
+    QgsFeatureIterator,
+    QgsVectorLayer,
+    QgsWkbTypes,
+    QgsFeatureRequest,
+)
 
 from .geometry import get_polyline
 from ..constants import EPSILON, N_LEFT, N_RIGHT, N_LEFT_REVERSED, N_NONE, N_RIGHT_REVERSED, TO_STRING_PREC
 
 
 def adjacent_to_geometry(poly_lines: List[List[QgsPointXY]], epsilon: float = EPSILON) -> List[QgsGeometry]:
-    """ Combines a list of poly lines to geometries.
-        Created geometries can be a single-type or multi-type geometry.
+    """Combines a list of poly lines to geometries.
+    Created geometries can be a single-type or multi-type geometry.
 
-        :param poly_lines: list of (sorted) poly lines
-        :param epsilon: epsilon value
-        :return: list of new geometries
+    :param poly_lines: list of (sorted) poly lines
+    :param epsilon: epsilon value
+    :return: list of new geometries
     """
     geometries = []
     for new_line in poly_lines:
-
         first = True
         out_geom = None
 
         for segment in new_line:
-            geom = (QgsGeometry.fromPolyline([QgsPoint(p) for p in segment]))
+            geom = QgsGeometry.fromPolyline([QgsPoint(p) for p in segment])
             if first:
                 out_geom = geom
                 first = False
@@ -51,12 +58,12 @@ def adjacent_to_geometry(poly_lines: List[List[QgsPointXY]], epsilon: float = EP
 
 
 def get_neighbor_type(line1: List[QgsPointXY], line2: List[QgsPointXY], epsilon: float = EPSILON) -> int:
-    """ compares to polyline-list and return neighbor type.
+    """compares to polyline-list and return neighbor type.
 
-        :param line1: line of QgsPointXY
-        :param line2: line of QgsPointXY
-        :param epsilon: tolerance for comparing points, defaults to _EPSILON
-        :return: value of _constants
+    :param line1: line of QgsPointXY
+    :param line2: line of QgsPointXY
+    :param epsilon: tolerance for comparing points, defaults to _EPSILON
+    :return: value of _constants
     """
 
     # tolerance >= distance >= 0
@@ -79,21 +86,20 @@ def get_neighbor_type(line1: List[QgsPointXY], line2: List[QgsPointXY], epsilon:
     return N_NONE
 
 
-def sort_lines(lines: List[List[QgsPointXY]],
-               epsilon: float = EPSILON,
-               expert_mode: bool = False) -> List[List[QgsPointXY]]:
-    """ Sorts lines in order of their connection with line start on line end.
+def sort_lines(
+    lines: List[List[QgsPointXY]], epsilon: float = EPSILON, expert_mode: bool = False
+) -> List[List[QgsPointXY]]:
+    """Sorts lines in order of their connection with line start on line end.
 
-        :param lines: list of lines
-        :param epsilon: tolerance for comparing points, defaults to _EPSILON
-        :param expert_mode: Set to True, to get a list with sorted and a list with remaining objects
-        :return: sorted line list
-        :raises AttributeError: lines are not connected (only when expert_mode is False)
+    :param lines: list of lines
+    :param epsilon: tolerance for comparing points, defaults to _EPSILON
+    :param expert_mode: Set to True, to get a list with sorted and a list with remaining objects
+    :return: sorted line list
+    :raises AttributeError: lines are not connected (only when expert_mode is False)
     """
     sorted_lines: List[List[QgsPointXY]] = [lines.pop()]
     found: bool = True
     while lines and found:
-
         found = False
 
         for i, _ in enumerate(lines):
@@ -123,9 +129,7 @@ def sort_lines(lines: List[List[QgsPointXY]],
             if expert_mode:
                 return sorted_lines, lines
 
-            raise AttributeError(
-                f"sorted_lines = {sorted_lines}\nremaining points = {lines}"
-            )
+            raise AttributeError(f"sorted_lines = {sorted_lines}\nremaining points = {lines}")
 
     if expert_mode:
         return sorted_lines, lines
@@ -133,19 +137,18 @@ def sort_lines(lines: List[List[QgsPointXY]],
     return sorted_lines
 
 
-def sort_lines_easy(lines: List[List[QgsPointXY]],
-                    epsilon: float = EPSILON) -> Tuple[List[List[QgsPointXY]],
-                                                                 List[List[QgsPointXY]]]:
-    """ Sorts lines in order of their connection with line start on line end.
+def sort_lines_easy(
+    lines: List[List[QgsPointXY]], epsilon: float = EPSILON
+) -> Tuple[List[List[QgsPointXY]], List[List[QgsPointXY]]]:
+    """Sorts lines in order of their connection with line start on line end.
 
-        :param lines: list of lines
-        :param epsilon: tolerance for comparing points, defaults to _EPSILON
-        :return: [sorted poly lines, not sortable poly lines]
+    :param lines: list of lines
+    :param epsilon: tolerance for comparing points, defaults to _EPSILON
+    :return: [sorted poly lines, not sortable poly lines]
     """
     sorted_lines: List[List[QgsPointXY]] = [lines.pop()]
     found: bool = True
     while lines and found:
-
         found = False
 
         for i, _ in enumerate(lines):
@@ -177,19 +180,21 @@ def sort_lines_easy(lines: List[List[QgsPointXY]],
     return sorted_lines, lines
 
 
-def get_starting_feature_from_point(features: Union[List[QgsFeature], QgsFeatureIterator],
-                                    point: QgsPointXY, epsilon: float = EPSILON) -> Optional[QgsFeature]:
-    """ Returns the starting feature.
-        Current geometry can be updated on returned feature, if direction update is needed.
-        Only feature returned, where only one intersection is present with given point.
-        Per feature only start end end vertex will be used.
+def get_starting_feature_from_point(
+    features: Union[List[QgsFeature], QgsFeatureIterator], point: QgsPointXY, epsilon: float = EPSILON
+) -> Optional[QgsFeature]:
+    """Returns the starting feature.
+    Current geometry can be updated on returned feature, if direction update is needed.
+    Only feature returned, where only one intersection is present with given point.
+    Per feature only start end end vertex will be used.
 
-        :param features: list or iterator of features
-        :param point: point to use
-        :param epsilon: epsilon for point comparison
+    :param features: list or iterator of features
+    :param point: point to use
+    :param epsilon: epsilon for point comparison
     """
     # get first and last points for given feature
     points = {}
+
     def __get_edges(f):
         polyline = get_polyline(f.geometry())
         start = polyline[0]
@@ -212,8 +217,7 @@ def get_starting_feature_from_point(features: Union[List[QgsFeature], QgsFeature
     list(map(__get_edges, features))
 
     # get feature list by point and epsilon
-    features_to_check = [fs for p, fs in points.items()
-                         if p.compare(point, epsilon) and len(fs) == 1]
+    features_to_check = [fs for p, fs in points.items() if p.compare(point, epsilon) and len(fs) == 1]
     if len(features_to_check) != 1:
         # to many features found
         return None
@@ -230,16 +234,16 @@ def get_starting_feature_from_point(features: Union[List[QgsFeature], QgsFeature
     return feature
 
 
-def sort_lines_features(features: Union[List[QgsFeature], QgsFeatureIterator],
-                        epsilon: float = EPSILON,
-                        expert_mode: bool = False) -> List[QgsFeature]:
-    """ Sorts list of features (wkb type -> LineString) in order of their connection with line start on line end.
+def sort_lines_features(
+    features: Union[List[QgsFeature], QgsFeatureIterator], epsilon: float = EPSILON, expert_mode: bool = False
+) -> List[QgsFeature]:
+    """Sorts list of features (wkb type -> LineString) in order of their connection with line start on line end.
 
-        :param features: list of features
-        :param epsilon: tolerance for comparing points, defaults to _EPSILON
-        :param expert_mode: Set to True, to get a list with sorted and a list with remaining objects
-        :return: sorted line list
-        :raises AttributeError: features are not connected (only when expert_mode is False)
+    :param features: list of features
+    :param epsilon: tolerance for comparing points, defaults to _EPSILON
+    :param expert_mode: Set to True, to get a list with sorted and a list with remaining objects
+    :return: sorted line list
+    :raises AttributeError: features are not connected (only when expert_mode is False)
     """
 
     feature_list = [(f.id(), get_polyline(f.geometry()), f) for f in features]
@@ -248,7 +252,6 @@ def sort_lines_features(features: Union[List[QgsFeature], QgsFeatureIterator],
     # -> [[fid, polyline], ...]
     sorted_geometries: List[Tuple[int, List[QgsPointXY], QgsFeature]] = [feature_list.pop()]
     while feature_list:
-
         found = False
 
         sorted_poly_first = sorted_geometries[0][1]
@@ -284,9 +287,7 @@ def sort_lines_features(features: Union[List[QgsFeature], QgsFeatureIterator],
             if expert_mode:
                 return [feature_dict[fid] for fid, *_ in sorted_geometries], feature_list
 
-            raise AttributeError(
-                f"sorted_geometries = {sorted_geometries}\nremaining points = {feature_list}"
-            )
+            raise AttributeError(f"sorted_geometries = {sorted_geometries}\nremaining points = {feature_list}")
 
     if expert_mode:
         return [feature_dict[fid] for fid, *_ in sorted_geometries], feature_list
@@ -294,13 +295,14 @@ def sort_lines_features(features: Union[List[QgsFeature], QgsFeatureIterator],
     return [feature_dict[fid] for fid, *_ in sorted_geometries]
 
 
-def sort_and_group_features(features: Union[List[QgsFeature], QgsFeatureIterator],
-                            epsilon: float = EPSILON) -> List[List[QgsFeature]]:
-    """ Sorts a list of QgsFeature (geometry = LineString) by given line end points.
-        Not connected features will be sorted in a separate feature list.
+def sort_and_group_features(
+    features: Union[List[QgsFeature], QgsFeatureIterator], epsilon: float = EPSILON
+) -> List[List[QgsFeature]]:
+    """Sorts a list of QgsFeature (geometry = LineString) by given line end points.
+    Not connected features will be sorted in a separate feature list.
 
-        :param features: list of features
-        :param epsilon: tolerance for comparing points, defaults to _EPSILON
+    :param features: list of features
+    :param epsilon: tolerance for comparing points, defaults to _EPSILON
     """
     # relative import and prevent recursive import errors
     from .mergable_line_features import GroupMergableLineFeatures
@@ -311,35 +313,37 @@ def sort_and_group_features(features: Union[List[QgsFeature], QgsFeatureIterator
     return result
 
 
-def realign_feature_geometries(features: Union[List[QgsFeature], QgsFeatureIterator],
-                               start_point: Optional[QgsPointXY] = None,
-                               epsilon: float = EPSILON) -> List[QgsFeature]:
-    """ Returns a list with keeping the features order, but may realign the poly line.
-        The given feature list is already sorted.
-        Only the given geometry per feature may be reversed from the vertices to re-align the poly line
-        to the next and previous feature.
-        The given feature list and features will be updated in a mutable way!
+def realign_feature_geometries(
+    features: Union[List[QgsFeature], QgsFeatureIterator],
+    start_point: Optional[QgsPointXY] = None,
+    epsilon: float = EPSILON,
+) -> List[QgsFeature]:
+    """Returns a list with keeping the features order, but may realign the poly line.
+    The given feature list is already sorted.
+    Only the given geometry per feature may be reversed from the vertices to re-align the poly line
+    to the next and previous feature.
+    The given feature list and features will be updated in a mutable way!
 
-        .. code-block:: python
+    .. code-block:: python
 
-            # geom_1 is the START line
-            geom_1 = QgsGeometry.fromWkt('LineString (0.0 0.0, 1.0 0.0)')
-            geom_2 = QgsGeometry.fromWkt('LineString (1.0 0.0, 2.0 0.0)')
-            geom_3 = QgsGeometry.fromWkt('LineString (3.0 0.0, 2.0 0.0)')  # reversed geom_3
-            geom_4 = QgsGeometry.fromWkt('LineString (3.0 0.0, 4.0 0.0)')
+        # geom_1 is the START line
+        geom_1 = QgsGeometry.fromWkt("LineString (0.0 0.0, 1.0 0.0)")
+        geom_2 = QgsGeometry.fromWkt("LineString (1.0 0.0, 2.0 0.0)")
+        geom_3 = QgsGeometry.fromWkt("LineString (3.0 0.0, 2.0 0.0)")  # reversed geom_3
+        geom_4 = QgsGeometry.fromWkt("LineString (3.0 0.0, 4.0 0.0)")
 
-            # becomes the following geometries
-            # geom_3 will be reversed, to align to the other poly lines
-            geom_1 = QgsGeometry.fromWkt('LineString (0.0 0.0, 1.0 0.0)')
-            geom_2 = QgsGeometry.fromWkt('LineString (1.0 0.0, 2.0 0.0)')
-            geom_3 = QgsGeometry.fromWkt('LineString (2.0 0.0, 3.0 0.0)')
-            geom_4 = QgsGeometry.fromWkt('LineString (3.0 0.0, 4.0 0.0)')
+        # becomes the following geometries
+        # geom_3 will be reversed, to align to the other poly lines
+        geom_1 = QgsGeometry.fromWkt("LineString (0.0 0.0, 1.0 0.0)")
+        geom_2 = QgsGeometry.fromWkt("LineString (1.0 0.0, 2.0 0.0)")
+        geom_3 = QgsGeometry.fromWkt("LineString (2.0 0.0, 3.0 0.0)")
+        geom_4 = QgsGeometry.fromWkt("LineString (3.0 0.0, 4.0 0.0)")
 
-        :param features: sorted list of features
-        :param start_point: Start point for the first feature.
-                            Defaults to keep the current first feature poly line direction.
+    :param features: sorted list of features
+    :param start_point: Start point for the first feature.
+                        Defaults to keep the current first feature poly line direction.
 
-        :param epsilon: tolerance for comparing points, defaults to _EPSILON
+    :param epsilon: tolerance for comparing points, defaults to _EPSILON
     """
 
     if not isinstance(features, list):
@@ -353,8 +357,10 @@ def realign_feature_geometries(features: Union[List[QgsFeature], QgsFeatureItera
     first_geometry = first_feature.geometry()
     poly_line = get_polyline(first_geometry)
     if len(poly_line) < 2:
-        raise ValueError("first feature geometry must contain at least 2 vertices for realignment, "
-                         f"got geometry wkt of '{first_geometry.asWkt()}'")
+        raise ValueError(
+            "first feature geometry must contain at least 2 vertices for realignment, "
+            f"got geometry wkt of '{first_geometry.asWkt()}'"
+        )
 
     if start_point is not None:
         if poly_line[-1].compare(start_point, epsilon):
@@ -367,8 +373,10 @@ def realign_feature_geometries(features: Union[List[QgsFeature], QgsFeatureItera
             # no feature update, keep poly line as it is
             next_point = poly_line[-1]
         else:
-            raise ValueError(f"given {start_point.toString(TO_STRING_PREC)=} not in the first_feature's poly line "
-                             f"with geometry wkt of '{first_feature.geometry().asWkt()}'")
+            raise ValueError(
+                f"given {start_point.toString(TO_STRING_PREC)=} not in the first_feature's poly line "
+                f"with geometry wkt of '{first_feature.geometry().asWkt()}'"
+            )
 
         if len(features) == 1:
             # no further handling, return here
@@ -383,13 +391,13 @@ def realign_feature_geometries(features: Union[List[QgsFeature], QgsFeatureItera
 
         # get the start and end vertices from the first feature
         first_start_point = poly_line[0]  # A
-        first_end_point = poly_line[-1]   # B
+        first_end_point = poly_line[-1]  # B
 
         # get the next feature and its start/end vertices
         next_feature = features[1]
         next_geometry = next_feature.geometry()
         poly_line_next = get_polyline(next_geometry)
-        next_start_point = poly_line_next[0] # C
+        next_start_point = poly_line_next[0]  # C
         next_end_point = poly_line_next[-1]  # D
 
         # compare the first feature vertices with the next feature vertices
@@ -434,22 +442,25 @@ def realign_feature_geometries(features: Union[List[QgsFeature], QgsFeatureItera
             # no feature update, keep poly line as it is
             next_point = poly_line[-1]
         else:
-            raise ValueError(f"given {next_point.toString(TO_STRING_PREC)=} not in the feature's poly line "
-                             f"of fid {feature.id()=} with geometry wkt of '{feature.geometry().asWkt()}'")
+            raise ValueError(
+                f"given {next_point.toString(TO_STRING_PREC)=} not in the feature's poly line "
+                f"of fid {feature.id()=} with geometry wkt of '{feature.geometry().asWkt()}'"
+            )
 
     return features
 
 
-def sort_lines_features_and_keep_poly_line_order(features: Union[List[QgsFeature], QgsFeatureIterator],
-                                                 epsilon: float = EPSILON) -> List[QgsFeature]:
-    """ Sorts given list of QgsFeatures with given geometry of type LineString.
-        The feature's geometry will not be updated.
+def sort_lines_features_and_keep_poly_line_order(
+    features: Union[List[QgsFeature], QgsFeatureIterator], epsilon: float = EPSILON
+) -> List[QgsFeature]:
+    """Sorts given list of QgsFeatures with given geometry of type LineString.
+    The feature's geometry will not be updated.
 
-        :param features: list of features
-        :param epsilon: tolerance for comparing points, defaults to _EPSILON
+    :param features: list of features
+    :param epsilon: tolerance for comparing points, defaults to _EPSILON
 
-        :return: sorted line list
-        :raises AttributeError: features are not connected (only when expert_mode is False)
+    :return: sorted line list
+    :raises AttributeError: features are not connected (only when expert_mode is False)
     """
 
     feature_list = [(f.id(), get_polyline(f.geometry()), f) for f in features]
@@ -458,7 +469,6 @@ def sort_lines_features_and_keep_poly_line_order(features: Union[List[QgsFeature
     # -> [[fid, polyline], ...]
     sorted_geometries: List[Tuple[int, List[QgsPointXY], QgsFeature]] = [feature_list.pop()]
     while feature_list:
-
         found = False
 
         sorted_poly_first = sorted_geometries[0][1]
@@ -486,19 +496,19 @@ def sort_lines_features_and_keep_poly_line_order(features: Union[List[QgsFeature
 
 
 def sort_feature_ids(layer: QgsVectorLayer, feature_ids: set, epsilon: float = EPSILON) -> List[int]:
-    """ sorts featureids on vector layer of linefeatures
+    """sorts featureids on vector layer of linefeatures
 
-        :param layer: vector layer of line geometry as linestring
-        :type layer: QgsVectorLayer
+    :param layer: vector layer of line geometry as linestring
+    :type layer: QgsVectorLayer
 
-        :param feature_ids: feature-ids
-        :type feature_ids: List[int]
+    :param feature_ids: feature-ids
+    :type feature_ids: List[int]
 
-        :param epsilon: tolerance for comparing points, defaults to EPSILON
-        :type epsilon: float
+    :param epsilon: tolerance for comparing points, defaults to EPSILON
+    :type epsilon: float
 
-        :return: returns ordered feature-id list
-        :rtype: List[int]
+    :return: returns ordered feature-id list
+    :rtype: List[int]
     """
     if layer.wkbType() != QgsWkbTypes.LineString:
         raise ValueError(f"vector layer is not linestring layer {layer.id()}")

@@ -4,17 +4,16 @@
 
 from typing import List
 
-from qgis.core import (QgsRectangle, QgsGeometry, QgsCoordinateReferenceSystem,
-                       QgsVectorLayer)
+from qgis.core import QgsRectangle, QgsGeometry, QgsCoordinateReferenceSystem, QgsVectorLayer
 
 from .geometry import transform_geometry
 
 
 def get_extent_by_extents(extents: List[QgsRectangle]) -> QgsRectangle:
-    """ Gets the highest extent of given rectangle-extents.
+    """Gets the highest extent of given rectangle-extents.
 
-        :param extents: list of rectangles in same crs
-        :return: rectangle
+    :param extents: list of rectangles in same crs
+    :return: rectangle
     """
     x_min = min(min_) if (min_ := [x.xMinimum() for x in extents]) else None
     x_max = max(max_) if (max_ := [x.xMaximum() for x in extents]) else None
@@ -30,12 +29,12 @@ def get_extent_by_extents(extents: List[QgsRectangle]) -> QgsRectangle:
 
 
 def polygon_to_rectangle(polygon_geometry: QgsGeometry) -> QgsRectangle:
-    """ Converts simple geometry(polygon) to rectangle.
-        All X/Y coordinates will be used, but expecting only 4 edges/points.
-        Returns a rectangle with 0 coordinates if the input geometry is invalid
+    """Converts simple geometry(polygon) to rectangle.
+    All X/Y coordinates will be used, but expecting only 4 edges/points.
+    Returns a rectangle with 0 coordinates if the input geometry is invalid
 
-        :param polygon_geometry: Polygon geometry
-        :return: converted rectangle
+    :param polygon_geometry: Polygon geometry
+    :return: converted rectangle
     """
     # get the outer ring of points from the polygon
     point_list = polygon_geometry.asPolygon()[0]
@@ -56,12 +55,12 @@ def polygon_to_rectangle(polygon_geometry: QgsGeometry) -> QgsRectangle:
 
 
 def get_highest_extent(layers: List[QgsVectorLayer], source_crs: QgsCoordinateReferenceSystem) -> QgsRectangle:
-    """ Calculates highest extent from joined extents from given `layers` list.
-        Calculated extent's coordinates will be returned in expected `source_crs` system.
+    """Calculates highest extent from joined extents from given `layers` list.
+    Calculated extent's coordinates will be returned in expected `source_crs` system.
 
-        :param layers: list of vector layers to get extents
-        :param source_crs: coordinate reference system for rectangle coordinates
-        :return: rectangle
+    :param layers: list of vector layers to get extents
+    :param source_crs: coordinate reference system for rectangle coordinates
+    :return: rectangle
     """
 
     layer_bounds = []
