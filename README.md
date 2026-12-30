@@ -31,7 +31,8 @@ Last tested with QGIS version: 3.40.7
 ## Pre-commit hook
 
 With the development requirements installed in the active Python environment,
-run this from Git Bash at the repository root to install the hook:
+run this from Git Bash at the repository root to install the formatting-only
+hook:
 
 ```bash
 pre-commit install
@@ -43,6 +44,9 @@ files with:
 ```bash
 pre-commit run --all-files
 ```
+
+The hook runs only Ruff formatting; it does not run lint checks or report lint
+warnings and errors.
 
 ## Test Automation with pytest
 
