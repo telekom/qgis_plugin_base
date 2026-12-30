@@ -28,6 +28,22 @@ Last tested with QGIS version: 3.40.7
   - tests required for new functions
 - Some code is related to the Windows OS
 
+## Pre-commit hook
+
+With the development requirements installed in the active Python environment,
+run this from Git Bash at the repository root to install the hook:
+
+```bash
+pre-commit install
+```
+
+Run the hook manually on staged files with `pre-commit run`, or on all tracked
+files with:
+
+```bash
+pre-commit run --all-files
+```
+
 ## Test Automation with pytest
 
 Some tests may require a different setup or must fulfill some requirements.
