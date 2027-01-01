@@ -2,113 +2,126 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-from typing import Optional, List
+from typing import List, Optional
 
-from qgis.core import (QgsVectorLayer, QgsGeometry,
-                       QgsFeature, QgsWkbTypes,
-                       Qgis, QgsPoint, QgsProject,
-                       QgsPointXY, QgsPointLocator)
-from qgis.gui import (QgsMapToolDigitizeFeature, QgsMapCanvas,
-                      QgsAdvancedDigitizingDockWidget,
-                      QgsMapMouseEvent, QgisInterface,
-                      QgsMapTool)
+from qgis.core import (
+    Qgis,
+    QgsFeature,
+    QgsGeometry,
+    QgsPoint,
+    QgsPointLocator,
+    QgsPointXY,
+    QgsProject,
+    QgsVectorLayer,
+    QgsWkbTypes,
+)
+from qgis.gui import (
+    QgisInterface,
+    QgsAdvancedDigitizingDockWidget,
+    QgsMapCanvas,
+    QgsMapMouseEvent,
+    QgsMapTool,
+    QgsMapToolDigitizeFeature,
+)
 from qgis.PyQt.QtCore import Qt, pyqtSignal
 
-from .locator_match_filters import BaseMatchFilter
 from .geometry import is_point_in_polylist
+from .locator_match_filters import BaseMatchFilter
 
 
 class MapToolDigitizeFeature(QgsMapToolDigitizeFeature):
+    """Canvas Map Tool to digitize new geometry on given vector layer in
+    expected coordinate reference system.
+        - no additional coordinate transformation needed, base class do this
 
-    """ Canvas Map Tool to digitize new geometry on given vector layer in
-        expected coordinate reference system.
-            - no additional coordinate transformation needed, base class do this
+    Maybe you have to store the tool object somewhere (e.g. in a UI on self), to let it survive.
+    Garbage Collector is still in range and hungry!
+    When you have set the created tooltip e.g. on self, you should remove it before set the new one
 
-        Maybe you have to store the tool object somewhere (e.g. in a UI on self), to let it survive.
-        Garbage Collector is still in range and hungry!
-        When you have set the created tooltip e.g. on self, you should remove it before set the new one
+    Code Block, Console, MapToolDigitizeFeature with Spatial Index
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-        Code Block, Console, MapToolDigitizeFeature with Spatial Index
-        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    .. code-block:: python
 
-        .. code-block:: python
+        # import from here
+        import importlib
+        from <plugin>.submodules.core.qgis.canvas import maptool_digitize_geometry
+        MapToolDigitizeFeature = importlib.reload(maptool_digitize_geometry).MapToolDigitizeFeature
 
-            # import from here
-            import importlib
-            from <plugin>.submodules.core.qgis.canvas import maptool_digitize_geometry
-            MapToolDigitizeFeature = importlib.reload(maptool_digitize_geometry).MapToolDigitizeFeature
+        # test with SpatialMatchFilter and only snapping on points
+        layer = QgsProject.instance().mapLayersByName("Testvergleich-1")[0]
+        spatial = QgsSpatialIndex(layer)
+        spatial_crs = layer.dataProvider().crs()
 
-            # test with SpatialMatchFilter and only snapping on points
-            layer = QgsProject.instance().mapLayersByName("Testvergleich-1")[0]
-            spatial = QgsSpatialIndex(layer)
-            spatial_crs = layer.dataProvider().crs()
-
-            _tool = MapToolDigitizeFeature.start_from_layer(
-                iface.activeLayer(),
-                iface,
-                match_filters=[SpatialMatchFilter(spatial, spatial_crs)])
-            _tool.drawingFinished.connect(lambda *args: print("drawingFinished", args))
-            _tool.digitizingFinished.connect(lambda *args: print("digitizingFinished", args))
+        _tool = MapToolDigitizeFeature.start_from_layer(
+            iface.activeLayer(),
+            iface,
+            match_filters=[SpatialMatchFilter(spatial, spatial_crs)])
+        _tool.drawingFinished.connect(lambda *args: print("drawingFinished", args))
+        _tool.digitizingFinished.connect(lambda *args: print("digitizingFinished", args))
 
 
-        Code Block, Console, MapToolDigitizeFeature with LayerMatchFilter
-        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    Code Block, Console, MapToolDigitizeFeature with LayerMatchFilter
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-        .. code-block:: python
+    .. code-block:: python
 
-            # import from here
-            import importlib
-            from <plugin>.submodules.core.qgis.canvas import maptool_digitize_geometry
-            MapToolDigitizeFeature = importlib.reload(maptool_digitize_geometry).MapToolDigitizeFeature
+        # import from here
+        import importlib
+        from <plugin>.submodules.core.qgis.canvas import maptool_digitize_geometry
+        MapToolDigitizeFeature = importlib.reload(maptool_digitize_geometry).MapToolDigitizeFeature
 
-            # test with LayerMatchFilter and simple line drawing
-            _tool = MapToolDigitizeFeature.start_from_layer(
-                iface.activeLayer(),
-                iface,
-                match_filters=[LayerMatchFilter([iface.activeLayer()])])
-            _tool.drawingFinished.connect(lambda *args: print("drawingFinished", args))
-            _tool.digitizingFinished.connect(lambda *args: print("digitizingFinished", args))
+        # test with LayerMatchFilter and simple line drawing
+        _tool = MapToolDigitizeFeature.start_from_layer(
+            iface.activeLayer(),
+            iface,
+            match_filters=[LayerMatchFilter([iface.activeLayer()])])
+        _tool.drawingFinished.connect(lambda *args: print("drawingFinished", args))
+        _tool.digitizingFinished.connect(lambda *args: print("digitizingFinished", args))
 
-        :param canvas: default argument, map canvas
-        :param cad_dockwidget: CAD dockwidet form QgisInterface
-        :param capture: geometry capture type
-        :param layer: layer to draw on (must be in edit mode), overwrites default `mapCanvas().currentLayer()`
-        :param previous_layer_id: Layer id to restore previous layer on mapCanvas, before `start_map_tool`
-        :param match_filters: List of match filters, to validate clicked coordinates.
-                             Can overwrite `force_snap` argument.
-                             If one match filter accepts the matched point,
-                             than this point is matchen (or check).
-        :param force_snap: Internal force snap, if clicked coordinated has to be snapped on an unspecified layer.
-        :param warn_disabled_snapping: Auto warn on tool creation, if QGIS internal snapping utils are disabled.
-        :param ignore_duplicated_points: ignore already added points
-        :param previous_tool: on deactivate restore this map tool
-        :param auto_deactivate: Auto deactivate maptool on drawingFinished signal
+    :param canvas: default argument, map canvas
+    :param cad_dockwidget: CAD dockwidet form QgisInterface
+    :param capture: geometry capture type
+    :param layer: layer to draw on (must be in edit mode), overwrites default `mapCanvas().currentLayer()`
+    :param previous_layer_id: Layer id to restore previous layer on mapCanvas, before `start_map_tool`
+    :param match_filters: List of match filters, to validate clicked coordinates.
+                         Can overwrite `force_snap` argument.
+                         If one match filter accepts the matched point,
+                         than this point is matchen (or check).
+    :param force_snap: Internal force snap, if clicked coordinated has to be snapped on an unspecified layer.
+    :param warn_disabled_snapping: Auto warn on tool creation, if QGIS internal snapping utils are disabled.
+    :param ignore_duplicated_points: ignore already added points
+    :param previous_tool: on deactivate restore this map tool
+    :param auto_deactivate: Auto deactivate maptool on drawingFinished signal
 
-        :signal drawingFinished: Emits only drawn geometry (uses feature from `digitizingFinished` signal).
-                                    - auto emit on point capture type, when a point coordinate has been accepted
-                                    - line capture only valid with minimum two vertices, otherwise cancellation on right click
-                                    - polygon only valid with at least three vertices, otherwise cancellation on right click
-        :signal aborted: if maptool has been canceled
-        :signal digitizingCompleted: base implementation, if feature has been digitized
-        :signal digitizingFinished: base implementation, if map tool changed/ended
+    :signal drawingFinished: Emits only drawn geometry (uses feature from `digitizingFinished` signal).
+                                - auto emit on point capture type, when a point coordinate has been accepted
+                                - line capture only valid with minimum two vertices, otherwise cancellation on right click
+                                - polygon only valid with at least three vertices, otherwise cancellation on right click
+    :signal aborted: if maptool has been canceled
+    :signal digitizingCompleted: base implementation, if feature has been digitized
+    :signal digitizingFinished: base implementation, if map tool changed/ended
 
     """
 
     aborted = pyqtSignal(name="aborted")
     drawingFinished = pyqtSignal(QgsGeometry, name="drawingFinished")
 
-    def __init__(self, canvas: QgsMapCanvas,
-                 cad_dockwidget: QgsAdvancedDigitizingDockWidget,
-                 capture: QgsMapToolDigitizeFeature.CaptureMode,
-                 layer: QgsVectorLayer,
-                 previous_layer_id: Optional[str] = None,
-                 match_filters: Optional[List[BaseMatchFilter]] = None,
-                 force_snap: bool = False,
-                 warn_disabled_snapping: bool = True,
-                 ignore_duplicated_points: bool = True,
-                 previous_tool: Optional[QgsMapTool] = None,
-                 auto_deactivate: bool = True,
-                 **kwargs):
+    def __init__(
+        self,
+        canvas: QgsMapCanvas,
+        cad_dockwidget: QgsAdvancedDigitizingDockWidget,
+        capture: QgsMapToolDigitizeFeature.CaptureMode,
+        layer: QgsVectorLayer,
+        previous_layer_id: Optional[str] = None,
+        match_filters: Optional[List[BaseMatchFilter]] = None,
+        force_snap: bool = False,
+        warn_disabled_snapping: bool = True,
+        ignore_duplicated_points: bool = True,
+        previous_tool: Optional[QgsMapTool] = None,
+        auto_deactivate: bool = True,
+        **kwargs,
+    ):
 
         # super init
         super().__init__(canvas, cad_dockwidget, capture)
@@ -139,20 +152,22 @@ class MapToolDigitizeFeature(QgsMapToolDigitizeFeature):
                 self.canvas().messageEmitted.emit(
                     "Kartenwerkzeug",
                     "Das Einrastwerkzeug ist nicht korrekt eingestellt. Einrasten nicht möglich.",
-                    Qgis.MessageLevel.Info)
+                    Qgis.MessageLevel.Info,
+                )
 
             if not config.enabled():
                 self.canvas().messageEmitted.emit(
                     "Kartenwerkzeug",
                     "Das Einrastwerkzeug ist nicht aktiviert. Einrasten nicht möglich.",
-                    Qgis.MessageLevel.Info)
+                    Qgis.MessageLevel.Info,
+                )
 
         if not QgsProject.instance().crs().isValid():
             self.canvas().messageEmitted.emit(
                 "Kartenwerkzeug",
                 "Das Koordinatenbezugssystem für das aktuelle QGIS-Projekt ist ungültig/nicht gesetzt.",
-                Qgis.MessageLevel.Critical)
-
+                Qgis.MessageLevel.Critical,
+            )
 
         # connect internal signal to emit only drawn feature-geometries
         self.digitizingCompleted.connect(self._digitizing_completed)
@@ -160,8 +175,8 @@ class MapToolDigitizeFeature(QgsMapToolDigitizeFeature):
         super(QgsMapToolDigitizeFeature, self).deactivated.connect(lambda *_: self.aborted.emit())
 
     def _digitizing_completed(self, feature: QgsFeature):
-        """ Connected to signal `digitizingCompleted`.
-            Possible auto restore/deactivate of this tool.
+        """Connected to signal `digitizingCompleted`.
+        Possible auto restore/deactivate of this tool.
 
         """
         if not feature.isValid():
@@ -172,9 +187,9 @@ class MapToolDigitizeFeature(QgsMapToolDigitizeFeature):
             self.deactivate()
 
     def deactivate(self):
-        """ Re-implemented method.
+        """Re-implemented method.
 
-            Additional functionality: Restore previous tool.
+        Additional functionality: Restore previous tool.
         """
 
         for drawing in self.drawings:
@@ -225,10 +240,10 @@ class MapToolDigitizeFeature(QgsMapToolDigitizeFeature):
             self.previous_tool = None
 
     def keyReleaseEvent(self, event):
-        """ Special/Unexpected behaviour from QGIS here!
-            The original C++ method is still called.
+        """Special/Unexpected behaviour from QGIS here!
+        The original C++ method is still called.
 
-            Overwrites ESC-Key to cancel the tool and restore previous tool.
+        Overwrites ESC-Key to cancel the tool and restore previous tool.
 
         """
 
@@ -242,12 +257,12 @@ class MapToolDigitizeFeature(QgsMapToolDigitizeFeature):
     #  WORKAROUND super(QgsMapToolDigitizeFeature, self.__tool).deactivated.connect(lambda: self.__digitization_aborted())
     @property
     def deactivated(self) -> bool:
-        """ tool deactivated? """
+        """tool deactivated?"""
         return self.__deactivated
 
     @property
     def auto_deactivate(self) -> bool:
-        """ tool to be auto deactivated? """
+        """tool to be auto deactivated?"""
         return self.__auto_deactivate
 
     def cadCanvasReleaseEvent(self, event: QgsMapMouseEvent):
@@ -289,7 +304,8 @@ class MapToolDigitizeFeature(QgsMapToolDigitizeFeature):
                 self.canvas().messageEmitted.emit(
                     "Kartenwerkzeug",
                     "Gewählte Koordinate auf Grund von zusätzlichen Filtern nicht zugelassen." + errors,
-                    Qgis.MessageLevel.Warning)
+                    Qgis.MessageLevel.Warning,
+                )
                 event.ignore()
                 return
 
@@ -298,25 +314,22 @@ class MapToolDigitizeFeature(QgsMapToolDigitizeFeature):
                 # not snapped, but snapping expected
                 event.ignore()
                 self.canvas().messageEmitted.emit(
-                    "Kartenwerkzeug",
-                    "Gewählte Koordinate wurde nicht eingerastet.",
-                    Qgis.MessageLevel.Warning)
+                    "Kartenwerkzeug", "Gewählte Koordinate wurde nicht eingerastet.", Qgis.MessageLevel.Warning
+                )
                 return
 
             if point.isEmpty():
                 event.ignore()
                 self.canvas().messageEmitted.emit(
-                    "Kartenwerkzeug",
-                    "Gewählte Koordinate ist leer",
-                    Qgis.MessageLevel.Warning)
+                    "Kartenwerkzeug", "Gewählte Koordinate ist leer", Qgis.MessageLevel.Warning
+                )
                 return
 
             if self.__ignore_duplicated_points and is_point_in_polylist(QgsPointXY(point), self.points()):
                 event.ignore()
                 self.canvas().messageEmitted.emit(
-                    "Kartenwerkzeug",
-                    "Koordinate bereits geladen.",
-                    Qgis.MessageLevel.Warning)
+                    "Kartenwerkzeug", "Koordinate bereits geladen.", Qgis.MessageLevel.Warning
+                )
                 return
 
             # okay, let's QGIS do his stuff to add point to map tool
@@ -328,8 +341,8 @@ class MapToolDigitizeFeature(QgsMapToolDigitizeFeature):
             return
 
     def get_clicked_point_xy(self, event: QgsMapMouseEvent) -> Optional[QgsPointXY]:
-        """ Returns the clicked point (transformed coordinates to self.layer()).
-            In case of error returns None.
+        """Returns the clicked point (transformed coordinates to self.layer()).
+        In case of error returns None.
         """
 
         point = QgsPoint()
@@ -347,17 +360,12 @@ class MapToolDigitizeFeature(QgsMapToolDigitizeFeature):
         if res == 1:
             # transform in case of crs mismatch
             # see c++ code
-            point = self.canvas().mapSettings().mapToLayerCoordinates(
-                self.layer(),
-                event.mapPoint())
+            point = self.canvas().mapSettings().mapToLayerCoordinates(self.layer(), event.mapPoint())
 
-        if (res == 2 and self.layer() and self.layer().isValid()
-                and not event.mapPoint().isEmpty()):
+        if res == 2 and self.layer() and self.layer().isValid() and not event.mapPoint().isEmpty():
             # QGIS 3.34.6
             # layer is "true", valid and point is not empty
-            point = self.canvas().mapSettings().mapToLayerCoordinates(
-                self.layer(),
-                event.mapPoint())
+            point = self.canvas().mapSettings().mapToLayerCoordinates(self.layer(), event.mapPoint())
 
         # possible convert QgsPoint to QgsPointXY
         point_xy = QgsPointXY(point)
@@ -384,13 +392,12 @@ class MapToolDigitizeFeature(QgsMapToolDigitizeFeature):
         return self.__layer
 
     @classmethod
-    def start_from_layer(cls, layer: QgsVectorLayer, iface: QgisInterface,
-                         **kwargs):
-        """ Create and activate a map tool to digitize a geometry.
+    def start_from_layer(cls, layer: QgsVectorLayer, iface: QgisInterface, **kwargs):
+        """Create and activate a map tool to digitize a geometry.
 
-            :param layer: Vector layer to digitize a feature for. CaptureMode will be identified from layers geometry type
-            :param iface: QgisInterface
-            :param kwargs: See for more arguments in class description.
+        :param layer: Vector layer to digitize a feature for. CaptureMode will be identified from layers geometry type
+        :param iface: QgisInterface
+        :param kwargs: See for more arguments in class description.
         """
         geometry_type = layer.geometryType()
 
@@ -398,7 +405,9 @@ class MapToolDigitizeFeature(QgsMapToolDigitizeFeature):
         wkb_name = QgsWkbTypes.displayString(wkb_type)
 
         # create a memory layer to draw on
-        memory_layer = QgsVectorLayer(f"{wkb_name}?crs={layer.dataProvider().crs().authid()}", layer.name() + " - Zeichenlayer", "memory")
+        memory_layer = QgsVectorLayer(
+            f"{wkb_name}?crs={layer.dataProvider().crs().authid()}", layer.name() + " - Zeichenlayer", "memory"
+        )
         memory_layer.startEditing()  # start edit mode to prevent errors
         previous_layer_id = layer.id()  # restore main layer on iface.activeLayer()
 
@@ -422,9 +431,7 @@ class MapToolDigitizeFeature(QgsMapToolDigitizeFeature):
         kwargs["origin_layer"] = layer
 
         # activate map tool
-        tool = cls(iface.mapCanvas(), iface.cadDockWidget(),
-                   capture, memory_layer,
-                   **kwargs)
+        tool = cls(iface.mapCanvas(), iface.cadDockWidget(), capture, memory_layer, **kwargs)
         tool.previous_tool = iface.mapCanvas().mapTool()  # save current map tool to restore later
         if hasattr(tool, "setToolName"):  # since QGIS 3.20
             tool.setToolName(memory_layer.name())
@@ -433,7 +440,7 @@ class MapToolDigitizeFeature(QgsMapToolDigitizeFeature):
         return tool
 
     def get_match_filter_errors(self, match: QgsPointLocator.Match) -> List[str]:
-        """ Returns a list of errors, when individual BaseMatchFilters cannot accept the match """
+        """Returns a list of errors, when individual BaseMatchFilters cannot accept the match"""
         errors = []
         for filter_ in self.match_filters:
             if not filter_.acceptMatch(match):

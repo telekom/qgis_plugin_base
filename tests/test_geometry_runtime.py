@@ -1,13 +1,11 @@
 # -*- coding: utf-8 -*-
 # SPDX-FileCopyrightText: 2026 felixvons
 # SPDX-License-Identifier: GPL-3.0-only
-""" Behavioral tests for geometry and polyline operations. """
+"""Behavioral tests for geometry and polyline operations."""
 
 import pytest
-
 from qgis.core import QgsCoordinateReferenceSystem, QgsGeometry, QgsPointXY
 
-from .fixtures import plugin_qgis_new_project
 from ..qgis.geometry import (
     get_multi_point,
     get_multi_polyline,
@@ -25,12 +23,13 @@ from ..qgis.geometry import (
 )
 from ..qgis.geometry_sort_line import sort_lines, sort_lines_easy
 from ..qgis.poly_line_wrapper import PolylineWrapper
+from .fixtures import plugin_qgis_new_project
 
 
 def test_point_and_line_conversions_preserve_geometry_parts(plugin_qgis_new_project: None):
-    """ Convert point and line geometries into their expected coordinate lists.
+    """Convert point and line geometries into their expected coordinate lists.
 
-        :param plugin_qgis_new_project: initialized QGIS project fixture
+    :param plugin_qgis_new_project: initialized QGIS project fixture
     """
     point = QgsGeometry.fromWkt("POINT (1 2)")
     multi_point = QgsGeometry.fromWkt("MULTIPOINT ((1 2), (3 4))")
@@ -47,15 +46,16 @@ def test_point_and_line_conversions_preserve_geometry_parts(plugin_qgis_new_proj
         [QgsPointXY(2, 2), QgsPointXY(3, 3)],
     ]
     assert get_polyline(QgsGeometry.fromWkt("MULTILINESTRING ((0 0, 1 1), (2 2, 3 3))")) == [
-        QgsPointXY(0, 0), QgsPointXY(1, 1),
+        QgsPointXY(0, 0),
+        QgsPointXY(1, 1),
     ]
     assert get_multi_polyline(QgsGeometry.fromWkt("LINESTRING EMPTY")) == []
 
 
 def test_geometry_converters_reject_unrelated_types(plugin_qgis_new_project: None):
-    """ Reject geometries that do not match the requested conversion.
+    """Reject geometries that do not match the requested conversion.
 
-        :param plugin_qgis_new_project: initialized QGIS project fixture
+    :param plugin_qgis_new_project: initialized QGIS project fixture
     """
     line = QgsGeometry.fromWkt("LINESTRING (0 0, 1 1)")
     point = QgsGeometry.fromWkt("POINT (0 0)")
@@ -71,13 +71,11 @@ def test_geometry_converters_reject_unrelated_types(plugin_qgis_new_project: Non
 
 
 def test_simple_polygon_conversion_returns_only_outer_ring(plugin_qgis_new_project: None):
-    """ Convert a polygon with a hole to its exterior ring coordinates.
+    """Convert a polygon with a hole to its exterior ring coordinates.
 
-        :param plugin_qgis_new_project: initialized QGIS project fixture
+    :param plugin_qgis_new_project: initialized QGIS project fixture
     """
-    polygon = QgsGeometry.fromWkt(
-        "POLYGON ((0 0, 4 0, 4 4, 0 4, 0 0), (1 1, 2 1, 2 2, 1 2, 1 1))"
-    )
+    polygon = QgsGeometry.fromWkt("POLYGON ((0 0, 4 0, 4 4, 0 4, 0 0), (1 1, 2 1, 2 2, 1 2, 1 1))")
 
     assert get_simple_polygon(polygon) == [
         QgsPointXY(0, 0),
@@ -89,9 +87,9 @@ def test_simple_polygon_conversion_returns_only_outer_ring(plugin_qgis_new_proje
 
 
 def test_coordinate_transforms_return_new_geometry_in_target_crs(plugin_qgis_new_project: None):
-    """ Transform geometry coordinates without changing the source geometry.
+    """Transform geometry coordinates without changing the source geometry.
 
-        :param plugin_qgis_new_project: initialized QGIS project fixture
+    :param plugin_qgis_new_project: initialized QGIS project fixture
     """
     source_crs = QgsCoordinateReferenceSystem("EPSG:4326")
     target_crs = QgsCoordinateReferenceSystem("EPSG:3857")
@@ -110,9 +108,9 @@ def test_coordinate_transforms_return_new_geometry_in_target_crs(plugin_qgis_new
 
 
 def test_line_comparison_handles_reversed_direction_and_tolerance(plugin_qgis_new_project: None):
-    """ Compare line geometry independent of direction and within point tolerance.
+    """Compare line geometry independent of direction and within point tolerance.
 
-        :param plugin_qgis_new_project: initialized QGIS project fixture
+    :param plugin_qgis_new_project: initialized QGIS project fixture
     """
     forward = QgsGeometry.fromWkt("LINESTRING (0 0, 10 0)")
     reverse = QgsGeometry.fromWkt("LINESTRING (10 0, 0 0)")
@@ -130,40 +128,43 @@ def test_line_comparison_handles_reversed_direction_and_tolerance(plugin_qgis_ne
 
 
 def test_point_membership_and_duplicate_removal_use_tolerance(plugin_qgis_new_project: None):
-    """ Locate points on a segment and remove repeated points and ranges.
+    """Locate points on a segment and remove repeated points and ranges.
 
-        :param plugin_qgis_new_project: initialized QGIS project fixture
+    :param plugin_qgis_new_project: initialized QGIS project fixture
     """
     point = QgsPointXY(5, 0)
     points = [QgsPointXY(0, 0), point, QgsPointXY(5.00001, 0), QgsPointXY(10, 0)]
 
     assert is_point_on_segment(point, [QgsPointXY(0, 0), QgsPointXY(10, 0)])
     assert remove_duplicated_points(points, epsilon=0.001) == [
-        QgsPointXY(0, 0), point, QgsPointXY(10, 0),
+        QgsPointXY(0, 0),
+        point,
+        QgsPointXY(10, 0),
     ]
-    assert remove_duplicated_ranges([
-        QgsPointXY(x, 0) for x in [1, 2, 3, 4, 10, 11, 4, 5, 6, 6, 7, 9, 7]
-    ]) == [QgsPointXY(x, 0) for x in [1, 2, 3, 4, 5, 6, 7]]
+    assert remove_duplicated_ranges([QgsPointXY(x, 0) for x in [1, 2, 3, 4, 10, 11, 4, 5, 6, 6, 7, 9, 7]]) == [
+        QgsPointXY(x, 0) for x in [1, 2, 3, 4, 5, 6, 7]
+    ]
 
     with pytest.raises(ValueError):
         is_point_on_segment(point, [QgsPointXY(0, 0)])
 
 
-def test_sorting_connected_lines_reorients_and_returns_unmatched_input(
-        plugin_qgis_new_project: None):
-    """ Sort connected lines and report unconnected lines in permissive mode.
+def test_sorting_connected_lines_reorients_and_returns_unmatched_input(plugin_qgis_new_project: None):
+    """Sort connected lines and report unconnected lines in permissive mode.
 
-        :param plugin_qgis_new_project: initialized QGIS project fixture
+    :param plugin_qgis_new_project: initialized QGIS project fixture
     """
     line_a = [QgsPointXY(0, 0), QgsPointXY(1, 0)]
     line_b_reversed = [QgsPointXY(2, 0), QgsPointXY(1, 0)]
     line_unconnected = [QgsPointXY(10, 0), QgsPointXY(11, 0)]
 
-    sorted_lines, remaining = sort_lines_easy([
-        line_unconnected.copy(),
-        line_b_reversed.copy(),
-        line_a.copy(),
-    ])
+    sorted_lines, remaining = sort_lines_easy(
+        [
+            line_unconnected.copy(),
+            line_b_reversed.copy(),
+            line_a.copy(),
+        ]
+    )
 
     assert sorted_lines == [
         [QgsPointXY(0, 0), QgsPointXY(1, 0)],
@@ -176,15 +177,17 @@ def test_sorting_connected_lines_reorients_and_returns_unmatched_input(
 
 
 def test_polyline_wrapper_reports_distances_and_inserts_a_real_point(plugin_qgis_new_project: None):
-    """ Measure distance along a polyline and split the corresponding segment.
+    """Measure distance along a polyline and split the corresponding segment.
 
-        :param plugin_qgis_new_project: initialized QGIS project fixture
+    :param plugin_qgis_new_project: initialized QGIS project fixture
     """
-    wrapper = PolylineWrapper.from_point_list([
-        QgsPointXY(0, 0),
-        QgsPointXY(3, 0),
-        QgsPointXY(3, 4),
-    ])
+    wrapper = PolylineWrapper.from_point_list(
+        [
+            QgsPointXY(0, 0),
+            QgsPointXY(3, 0),
+            QgsPointXY(3, 4),
+        ]
+    )
 
     inserted = wrapper.insert_point_in_line(5)
 

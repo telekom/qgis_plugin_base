@@ -2,9 +2,10 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-import pytest
 from pathlib import Path
-from qgis.core import QgsVectorLayer, QgsPointXY, QgsFeature, QgsGeometry
+
+import pytest
+from qgis.core import QgsFeature, QgsGeometry, QgsPointXY, QgsVectorLayer
 
 from .fixtures import plugin_qgis_new_project
 
@@ -31,7 +32,9 @@ def __line_layer():
     assert line_layer.dataProvider().addFeature(__get_new_feature("LineString (7.0 0.0, 8.0 0.0)", 8))
     assert line_layer.dataProvider().addFeature(__get_new_feature("LineString (8.0 0.0, 9.0 0.0)", 9))
     assert line_layer.dataProvider().addFeature(__get_new_feature("LineString (9.0 0.0, 10.0 0.0)", 10))
-    assert line_layer.dataProvider().addFeature(__get_new_feature("LineString (10.0 0.0, 11.0 0.0, 12.0 0.0, 13.0 0.0)", 11))
+    assert line_layer.dataProvider().addFeature(
+        __get_new_feature("LineString (10.0 0.0, 11.0 0.0, 12.0 0.0, 13.0 0.0)", 11)
+    )
     assert line_layer.dataProvider().addFeature(__get_new_feature("LineString (13.0 0.0, 14.0 0.0)", 12))
     assert line_layer.dataProvider().addFeature(__get_new_feature("LineString (14.0 0.0, 15.0 0.0, 16.0 0.0)", 13))
     assert line_layer.dataProvider().addFeature(__get_new_feature("LineString (16.0 0.0, 17.0 0.0, 18.0 0.0)", 14))
@@ -40,9 +43,10 @@ def __line_layer():
 
 
 def test_path_finder_arguments(__line_layer, plugin_qgis_new_project):
-    """ tests basic __init__ exceptions """
+    """tests basic __init__ exceptions"""
 
     from ..qgis.path_finder_v2 import PathFinderV2
+
     PathFinderV2(__line_layer)
 
     with pytest.raises(ValueError):
@@ -53,14 +57,14 @@ def test_path_finder_arguments(__line_layer, plugin_qgis_new_project):
 
 def test_path_finder_get_poly_line_dijkstra(__line_layer, plugin_qgis_new_project):
 
-    from ..qgis.path_finder_v2 import PathFinderV2, PathFinderMethods
-    from ..qgis.path_finder import PathFinder, PathFinderMethods as PathFinderMethodsV1
+    from ..qgis.path_finder import PathFinder
+    from ..qgis.path_finder import PathFinderMethods as PathFinderMethodsV1
+    from ..qgis.path_finder_v2 import PathFinderMethods, PathFinderV2
 
     start_point = QgsPointXY(0.0, 0.0)
     end_point = QgsPointXY(10.0, 0.0)
 
-    path_finder_v2 = PathFinderV2(
-        __line_layer, vector_layer_director_graph_points=[start_point, end_point])
+    path_finder_v2 = PathFinderV2(__line_layer, vector_layer_director_graph_points=[start_point, end_point])
     poly_line_v2 = path_finder_v2.get_poly_line(start_point, end_point, methods=[PathFinderMethods.Dijkstra])
     poly_line_v1 = PathFinder.get_polyline(__line_layer, start_point, end_point, method=PathFinderMethodsV1.DIJKSTRA)
     poly_line_v2_str = [p.toString(2) for p in poly_line_v2]
@@ -74,14 +78,14 @@ def test_path_finder_get_poly_line_dijkstra(__line_layer, plugin_qgis_new_projec
 
 def test_path_finder_get_poly_line_processing_dijkstra(__line_layer, plugin_qgis_new_project):
 
-    from ..qgis.path_finder_v2 import PathFinderV2, PathFinderMethods
-    from ..qgis.path_finder import PathFinder, PathFinderMethods as PathFinderMethodsV1
+    from ..qgis.path_finder import PathFinder
+    from ..qgis.path_finder import PathFinderMethods as PathFinderMethodsV1
+    from ..qgis.path_finder_v2 import PathFinderMethods, PathFinderV2
 
     start_point = QgsPointXY(0.0, 0.0)
     end_point = QgsPointXY(10.0, 0.0)
 
-    path_finder_v2 = PathFinderV2(
-        __line_layer, vector_layer_director_graph_points=[start_point, end_point])
+    path_finder_v2 = PathFinderV2(__line_layer, vector_layer_director_graph_points=[start_point, end_point])
 
     poly_line_v2 = path_finder_v2.get_poly_line(start_point, end_point, methods=[PathFinderMethods.ProcessingDijkstra])
     poly_line_v1 = PathFinder.get_polyline(__line_layer, start_point, end_point, method=PathFinderMethodsV1.PROCESSING)
@@ -96,17 +100,19 @@ def test_path_finder_get_poly_line_processing_dijkstra(__line_layer, plugin_qgis
 
 def test_path_finder_get_poly_line_shortest(__line_layer, plugin_qgis_new_project):
 
-    from ..qgis.path_finder_v2 import PathFinderV2, PathFinderMethods
-    from ..qgis.path_finder import PathFinder, PathFinderMethods as PathFinderMethodsV1
+    from ..qgis.path_finder import PathFinder
+    from ..qgis.path_finder import PathFinderMethods as PathFinderMethodsV1
+    from ..qgis.path_finder_v2 import PathFinderMethods, PathFinderV2
 
     start_point = QgsPointXY(0.0, 0.0)
     end_point = QgsPointXY(10.0, 0.0)
 
-    path_finder_v2 = PathFinderV2(
-        __line_layer, vector_layer_director_graph_points=[start_point, end_point])
+    path_finder_v2 = PathFinderV2(__line_layer, vector_layer_director_graph_points=[start_point, end_point])
 
     poly_line_v2 = path_finder_v2.get_poly_line(start_point, end_point, methods=[PathFinderMethods.ShortestTree])
-    poly_line_v1 = PathFinder.get_polyline(__line_layer, start_point, end_point, method=PathFinderMethodsV1.SHORTEST_PATH)
+    poly_line_v1 = PathFinder.get_polyline(
+        __line_layer, start_point, end_point, method=PathFinderMethodsV1.SHORTEST_PATH
+    )
     poly_line_v2_str = [p.toString(2) for p in poly_line_v2]
     poly_line_v1_str = [p.toString(2) for p in poly_line_v1]
 
@@ -118,14 +124,14 @@ def test_path_finder_get_poly_line_shortest(__line_layer, plugin_qgis_new_projec
 
 def test_path_finder_get_poly_line_tracer(__line_layer, plugin_qgis_new_project):
 
-    from ..qgis.path_finder_v2 import PathFinderV2, PathFinderMethods
-    from ..qgis.path_finder import PathFinder, PathFinderMethods as PathFinderMethodsV1
+    from ..qgis.path_finder import PathFinder
+    from ..qgis.path_finder import PathFinderMethods as PathFinderMethodsV1
+    from ..qgis.path_finder_v2 import PathFinderMethods, PathFinderV2
 
     start_point = QgsPointXY(0.0, 0.0)
     end_point = QgsPointXY(10.0, 0.0)
 
-    path_finder_v2 = PathFinderV2(
-        __line_layer, vector_layer_director_graph_points=[start_point, end_point])
+    path_finder_v2 = PathFinderV2(__line_layer, vector_layer_director_graph_points=[start_point, end_point])
 
     poly_line_v2 = path_finder_v2.get_poly_line(start_point, end_point, methods=[PathFinderMethods.Tracer])
     poly_line_v1 = PathFinder.get_polyline(__line_layer, start_point, end_point, method=PathFinderMethodsV1.TRACER)
@@ -141,10 +147,11 @@ def test_path_finder_get_poly_line_tracer(__line_layer, plugin_qgis_new_project)
 def test_path_finder_get_poly_line_dijkstra_reuse(__line_layer, plugin_qgis_new_project):
     import processing
 
-    from ..qgis.path_finder_v2 import PathFinderV2, PathFinderMethods
-    from ..qgis.path_finder import PathFinder, PathFinderMethods as PathFinderMethodsV1
+    from ..qgis.path_finder import PathFinder
+    from ..qgis.path_finder import PathFinderMethods as PathFinderMethodsV1
+    from ..qgis.path_finder_v2 import PathFinderMethods, PathFinderV2
 
-    params = {'INPUT': __line_layer, 'OUTPUT': 'TEMPORARY_OUTPUT'}
+    params = {"INPUT": __line_layer, "OUTPUT": "TEMPORARY_OUTPUT"}
     points_layer = processing.run("native:extractvertices", params)["OUTPUT"]
     all_vertices = list(set(f.geometry().asPoint() for f in points_layer.getFeatures()))
 
@@ -153,10 +160,13 @@ def test_path_finder_get_poly_line_dijkstra_reuse(__line_layer, plugin_qgis_new_
         end_point = QgsPointXY(b, 0.0)
 
         path_finder_v2 = PathFinderV2(
-            __line_layer, vector_layer_director_graph_points=[start_point, end_point]+all_vertices)
+            __line_layer, vector_layer_director_graph_points=[start_point, end_point] + all_vertices
+        )
 
         poly_line_v2 = path_finder_v2.get_poly_line(start_point, end_point, methods=[PathFinderMethods.Dijkstra])
-        poly_line_v1 = PathFinder.get_polyline(__line_layer, start_point, end_point, method=PathFinderMethodsV1.DIJKSTRA)
+        poly_line_v1 = PathFinder.get_polyline(
+            __line_layer, start_point, end_point, method=PathFinderMethodsV1.DIJKSTRA
+        )
         poly_line_v2_str = [p.toString(2) for p in poly_line_v2]
         poly_line_v1_str = [p.toString(2) for p in poly_line_v1]
 
@@ -173,8 +183,8 @@ def test_path_finder_get_poly_line_dijkstra_reuse(__line_layer, plugin_qgis_new_
 
 def test_path_finder_get_fid_route(__line_layer, plugin_qgis_new_project):
 
-    from ..qgis.path_finder_v2 import PathFinderV2, PathFinderFidRouteModes
     from ..qgis.path_finder import PathFinder
+    from ..qgis.path_finder_v2 import PathFinderFidRouteModes, PathFinderV2
 
     start_point = QgsPointXY(0.0, 0.0)
     end_point = QgsPointXY(10.0, 0.0)
@@ -200,32 +210,39 @@ def test_path_finder_get_fid_route(__line_layer, plugin_qgis_new_project):
     # endregion strict
 
     # region contains
-    fid_route_v2_10_18 = path_finder_v2.get_fid_route(QgsPointXY(10.0, 0.0), QgsPointXY(18.0, 0.0),
-                                                      mode=PathFinderFidRouteModes.CONTAINS)
+    fid_route_v2_10_18 = path_finder_v2.get_fid_route(
+        QgsPointXY(10.0, 0.0), QgsPointXY(18.0, 0.0), mode=PathFinderFidRouteModes.CONTAINS
+    )
     assert fid_route_v2_10_18 == [11, 12, 13, 14]
 
-    fid_route_v2_11_18 = path_finder_v2.get_fid_route(QgsPointXY(11.0, 0.0), QgsPointXY(18.0, 0.0),
-                                                      mode=PathFinderFidRouteModes.CONTAINS)
+    fid_route_v2_11_18 = path_finder_v2.get_fid_route(
+        QgsPointXY(11.0, 0.0), QgsPointXY(18.0, 0.0), mode=PathFinderFidRouteModes.CONTAINS
+    )
     assert fid_route_v2_11_18 == [11, 12, 13, 14]
 
-    fid_route_v2_11_18 = path_finder_v2.get_fid_route(QgsPointXY(12.0, 0.0), QgsPointXY(18.0, 0.0),
-                                                      mode=PathFinderFidRouteModes.CONTAINS)
+    fid_route_v2_11_18 = path_finder_v2.get_fid_route(
+        QgsPointXY(12.0, 0.0), QgsPointXY(18.0, 0.0), mode=PathFinderFidRouteModes.CONTAINS
+    )
     assert fid_route_v2_11_18 == [11, 12, 13, 14]
 
-    fid_route_v2_13_18 = path_finder_v2.get_fid_route(QgsPointXY(13.0, 0.0), QgsPointXY(18.0, 0.0),
-                                                      mode=PathFinderFidRouteModes.CONTAINS)
+    fid_route_v2_13_18 = path_finder_v2.get_fid_route(
+        QgsPointXY(13.0, 0.0), QgsPointXY(18.0, 0.0), mode=PathFinderFidRouteModes.CONTAINS
+    )
     assert fid_route_v2_13_18 == [12, 13, 14]
 
-    fid_route_v2_13_17 = path_finder_v2.get_fid_route(QgsPointXY(13.0, 0.0), QgsPointXY(17.0, 0.0),
-                                                      mode=PathFinderFidRouteModes.CONTAINS)
+    fid_route_v2_13_17 = path_finder_v2.get_fid_route(
+        QgsPointXY(13.0, 0.0), QgsPointXY(17.0, 0.0), mode=PathFinderFidRouteModes.CONTAINS
+    )
     assert fid_route_v2_13_17 == [12, 13, 14]
 
-    fid_route_v2_15_17 = path_finder_v2.get_fid_route(QgsPointXY(15.0, 0.0), QgsPointXY(17.0, 0.0),
-                                                      mode=PathFinderFidRouteModes.CONTAINS)
+    fid_route_v2_15_17 = path_finder_v2.get_fid_route(
+        QgsPointXY(15.0, 0.0), QgsPointXY(17.0, 0.0), mode=PathFinderFidRouteModes.CONTAINS
+    )
     assert fid_route_v2_15_17 == [13, 14]
 
-    fid_route_v2_15_17 = path_finder_v2.get_fid_route(QgsPointXY(11.0, 0.0), QgsPointXY(12.0, 0.0),
-                                                      mode=PathFinderFidRouteModes.CONTAINS)
+    fid_route_v2_15_17 = path_finder_v2.get_fid_route(
+        QgsPointXY(11.0, 0.0), QgsPointXY(12.0, 0.0), mode=PathFinderFidRouteModes.CONTAINS
+    )
     assert fid_route_v2_15_17 == [11]
     # endregion contains
 
@@ -252,8 +269,8 @@ def test_path_finder_compare_get_fid_route(plugin_qgis_new_project):
 
     """
 
-    from ..qgis.path_finder_v2 import PathFinderV2, PathFinderMethods
     from ..qgis.path_finder import PathFinder
+    from ..qgis.path_finder_v2 import PathFinderMethods, PathFinderV2
 
     geojson = (Path(__file__).parent / "test_path_finder_v2.geojson").as_posix()
     layer = QgsVectorLayer(geojson, "test", "ogr")
@@ -262,20 +279,116 @@ def test_path_finder_compare_get_fid_route(plugin_qgis_new_project):
 
     CONFIG = [
         (QgsPointXY(2534662.9116416723, 15879077.673362624), QgsPointXY(2535361.32466705, 15878500.705561217), [40]),
-        (QgsPointXY(2534662.9116416723, 15879077.673362624), QgsPointXY(2534483.359213288, 15877393.329773579),
-         [40, 21, 47, 18, 20]),
-        (QgsPointXY(2535361.32466705, 15878500.705561217), QgsPointXY(2534363.089840602, 15877481.684316106),
-         [21, 47, 35, 7, 10, 8, 49, 6, 19, 55]),
-        (QgsPointXY(2534483.359213288, 15877393.329773579), QgsPointXY(2534376.0695787165, 15877410.072197765),
-         [20, 26, 25, 31, 27, 34, 54, 56, 52, 53, 32, 23]),
-        (QgsPointXY(2534282.625968749, 15877256.291979125), QgsPointXY(2534141.8663761015, 15877345.785895415),
-         [41, 45, 29, 50, 14, 11, 12, 63, 65, 59, 61, 4, 5, 1, 24, 43]),
-        (QgsPointXY(2534282.625968749, 15877256.291979125), QgsPointXY(2534376.0695787165, 15877410.072197765),
-         [41, 51, 48, 60, 36, 38, 33, 62, 57, 58, 46, 0, 64, 3, 2, 15, 13, 17, 16, 44, 9, 37, 31, 27, 34, 54, 56, 52,
-          53, 32, 23]),
-        (QgsPointXY(2534363.089840602, 15877481.684316106), QgsPointXY(2534141.8663761015, 15877345.785895415),
-         [55, 19, 6, 49, 8, 10, 7, 35, 18, 26, 25, 37, 9, 44, 16, 17, 13, 15, 2, 3, 64, 0, 46, 58, 57, 62, 33, 38, 36,
-          60, 48, 51, 45, 29, 50, 14, 11, 12, 63, 65, 59, 61, 4, 5, 1, 24, 43])
+        (
+            QgsPointXY(2534662.9116416723, 15879077.673362624),
+            QgsPointXY(2534483.359213288, 15877393.329773579),
+            [40, 21, 47, 18, 20],
+        ),
+        (
+            QgsPointXY(2535361.32466705, 15878500.705561217),
+            QgsPointXY(2534363.089840602, 15877481.684316106),
+            [21, 47, 35, 7, 10, 8, 49, 6, 19, 55],
+        ),
+        (
+            QgsPointXY(2534483.359213288, 15877393.329773579),
+            QgsPointXY(2534376.0695787165, 15877410.072197765),
+            [20, 26, 25, 31, 27, 34, 54, 56, 52, 53, 32, 23],
+        ),
+        (
+            QgsPointXY(2534282.625968749, 15877256.291979125),
+            QgsPointXY(2534141.8663761015, 15877345.785895415),
+            [41, 45, 29, 50, 14, 11, 12, 63, 65, 59, 61, 4, 5, 1, 24, 43],
+        ),
+        (
+            QgsPointXY(2534282.625968749, 15877256.291979125),
+            QgsPointXY(2534376.0695787165, 15877410.072197765),
+            [
+                41,
+                51,
+                48,
+                60,
+                36,
+                38,
+                33,
+                62,
+                57,
+                58,
+                46,
+                0,
+                64,
+                3,
+                2,
+                15,
+                13,
+                17,
+                16,
+                44,
+                9,
+                37,
+                31,
+                27,
+                34,
+                54,
+                56,
+                52,
+                53,
+                32,
+                23,
+            ],
+        ),
+        (
+            QgsPointXY(2534363.089840602, 15877481.684316106),
+            QgsPointXY(2534141.8663761015, 15877345.785895415),
+            [
+                55,
+                19,
+                6,
+                49,
+                8,
+                10,
+                7,
+                35,
+                18,
+                26,
+                25,
+                37,
+                9,
+                44,
+                16,
+                17,
+                13,
+                15,
+                2,
+                3,
+                64,
+                0,
+                46,
+                58,
+                57,
+                62,
+                33,
+                38,
+                36,
+                60,
+                48,
+                51,
+                45,
+                29,
+                50,
+                14,
+                11,
+                12,
+                63,
+                65,
+                59,
+                61,
+                4,
+                5,
+                1,
+                24,
+                43,
+            ],
+        ),
     ]
 
     for index, (start_point, end_point, expected_path) in enumerate(CONFIG):

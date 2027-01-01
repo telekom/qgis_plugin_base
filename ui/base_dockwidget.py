@@ -2,23 +2,22 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-from qgis.PyQt.QtCore import pyqtSignal, Qt
-from qgis.PyQt.QtGui import QHideEvent
-from qgis.PyQt.QtWidgets import (QFrame, QGridLayout, QScrollArea,
-                                 QWidget)
 from qgis.gui import QgsDockWidget
+from qgis.PyQt.QtCore import Qt, pyqtSignal
+from qgis.PyQt.QtGui import QHideEvent
+from qgis.PyQt.QtWidgets import QFrame, QGridLayout, QScrollArea, QWidget
 
 from .base_class import UiModuleBase
 
 
 class DockWidgetModuleBase(UiModuleBase, QgsDockWidget):
-    """ Base class for a QTabWidget.
+    """Base class for a QTabWidget.
 
-        Do not use following methods from outside this class:
-            - `insertTab`
-            - `removeTab`
-        Use instead:
-            - `insert_module_tab`
+    Do not use following methods from outside this class:
+        - `insertTab`
+        - `removeTab`
+    Use instead:
+        - `insert_module_tab`
     """
 
     # True=visible, False=not visible
@@ -26,9 +25,9 @@ class DockWidgetModuleBase(UiModuleBase, QgsDockWidget):
 
     def __init__(self, **kwargs: dict):
         UiModuleBase.__init__(self, **kwargs)
-        if hasattr(kwargs, 'parent'):
-            if hasattr(kwargs['parent'], 'plugin_name'):
-                QgsDockWidget.__init__(self, kwargs['parent']['plugin_name'])
+        if hasattr(kwargs, "parent"):
+            if hasattr(kwargs["parent"], "plugin_name"):
+                QgsDockWidget.__init__(self, kwargs["parent"]["plugin_name"])
         else:
             QgsDockWidget.__init__(self)
 
@@ -66,9 +65,9 @@ class DockWidgetModuleBase(UiModuleBase, QgsDockWidget):
 
         self.scroll_area.widget().layout().setAlignment(Qt.AlignTop)
 
-    def load_empty_frame(self, object_name: str = 'Frame') -> QFrame:
-        """ Can only called once.
-            Can be accessed with `self.Frame`
+    def load_empty_frame(self, object_name: str = "Frame") -> QFrame:
+        """Can only called once.
+        Can be accessed with `self.Frame`
         """
         if self._load_empty_frame:
             raise ValueError("load_empty_frame already called")
@@ -81,9 +80,9 @@ class DockWidgetModuleBase(UiModuleBase, QgsDockWidget):
         return frame
 
     def unload(self, self_unload: bool = False):
-        """ Will be called, when module will be unloaded
+        """Will be called, when module will be unloaded
 
-            :param self_unload: only self unload, defaults to False
+        :param self_unload: only self unload, defaults to False
         """
         if self.unloaded:
             return

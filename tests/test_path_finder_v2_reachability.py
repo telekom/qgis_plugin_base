@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-""" Tests for batch path reachability. """
+"""Tests for batch path reachability."""
 
 from typing import List, Tuple
 
@@ -15,11 +15,11 @@ from .fixtures import plugin_qgis_new_project
 
 @pytest.fixture
 def network(plugin_qgis_new_project: object) -> QgsVectorLayer:
-    """ Create a memory line layer with connected and disconnected features.
+    """Create a memory line layer with connected and disconnected features.
 
-        :param plugin_qgis_new_project: Fixture that initializes a QGIS project.
+    :param plugin_qgis_new_project: Fixture that initializes a QGIS project.
 
-        :return: Memory layer used by the reachability tests.
+    :return: Memory layer used by the reachability tests.
     """
     layer = QgsVectorLayer("LineString?crs=EPSG:25832", "routes", "memory")
     features = []
@@ -43,14 +43,12 @@ def network(plugin_qgis_new_project: object) -> QgsVectorLayer:
     ],
 )
 @pytest.mark.parametrize("target_xs", [(20,), (0, 20), (100, 100)])
-def test_batch_matches_individual_routes(
-    network: QgsVectorLayer, direction: int, target_xs: Tuple[int, ...]
-):
-    """ Compare batch reachability with individual route calculations.
+def test_batch_matches_individual_routes(network: QgsVectorLayer, direction: int, target_xs: Tuple[int, ...]):
+    """Compare batch reachability with individual route calculations.
 
-        :param network: Test network layer.
-        :param direction: Direction mode used to construct the network graph.
-        :param target_xs: X coordinates of destination points.
+    :param network: Test network layer.
+    :param direction: Direction mode used to construct the network graph.
+    :param target_xs: X coordinates of destination points.
     """
     from ..qgis.path_finder_v2 import PathFinderMethods, PathFinderV2
 
@@ -69,14 +67,9 @@ def test_batch_matches_individual_routes(
         vector_layer_director_graph_points=starts + ends,
     )
     methods = [PathFinderMethods.Dijkstra]
-    expected = [
-        any(finder.get_poly_line(start, end, methods) for end in ends)
-        for start in starts
-    ]
+    expected = [any(finder.get_poly_line(start, end, methods) for end in ends) for start in starts]
     progress = []
-    assert finder.get_reachability(
-        starts, ends, methods, progress=lambda *args: progress.append(args)
-    ) == expected
+    assert finder.get_reachability(starts, ends, methods, progress=lambda *args: progress.append(args)) == expected
     assert progress[0] == (0, len(starts))
     assert progress[-1] == (len(starts), len(starts))
     # Graph reuse must not retain reachability labels from the previous call.
@@ -85,13 +78,11 @@ def test_batch_matches_individual_routes(
     ]
 
 
-def test_batch_fallback_only_for_unresolved_starts(
-    network: QgsVectorLayer, monkeypatch: pytest.MonkeyPatch
-):
-    """ Verify fallback routing runs only for unresolved start points.
+def test_batch_fallback_only_for_unresolved_starts(network: QgsVectorLayer, monkeypatch: pytest.MonkeyPatch):
+    """Verify fallback routing runs only for unresolved start points.
 
-        :param network: Test network layer.
-        :param monkeypatch: Pytest fixture for replacing the route method.
+    :param network: Test network layer.
+    :param monkeypatch: Pytest fixture for replacing the route method.
     """
     from ..qgis.path_finder_v2 import PathFinderMethods, PathFinderV2
 
@@ -100,16 +91,14 @@ def test_batch_fallback_only_for_unresolved_starts(
     finder = PathFinderV2(network, vector_layer_director_graph_points=starts + ends)
     calls = []
 
-    def fallback(
-        start: QgsPointXY, end: QgsPointXY, methods: List[PathFinderMethods]
-    ) -> List[QgsPointXY]:
-        """ Return a test route only for the off-network start.
+    def fallback(start: QgsPointXY, end: QgsPointXY, methods: List[PathFinderMethods]) -> List[QgsPointXY]:
+        """Return a test route only for the off-network start.
 
-            :param start: Route start point.
-            :param end: Route destination.
-            :param methods: Route methods passed to the fallback.
+        :param start: Route start point.
+        :param end: Route destination.
+        :param methods: Route methods passed to the fallback.
 
-            :return: Two-point route for the unresolved start, otherwise an empty list.
+        :return: Two-point route for the unresolved start, otherwise an empty list.
         """
         calls.append((start, end, methods))
         return [start, end] if start == starts[2] else []
@@ -117,18 +106,14 @@ def test_batch_fallback_only_for_unresolved_starts(
     monkeypatch.setattr(finder, "get_poly_line", fallback)
     methods = [PathFinderMethods.Dijkstra, PathFinderMethods.Tracer]
     assert finder.get_reachability(starts, ends, methods) == [True, False, True]
-    assert calls == [
-        (start, ends[0], [PathFinderMethods.Tracer]) for start in starts[1:]
-    ]
+    assert calls == [(start, ends[0], [PathFinderMethods.Tracer]) for start in starts[1:]]
 
 
-def test_batch_other_method_order_and_empty_inputs(
-    network: QgsVectorLayer, monkeypatch: pytest.MonkeyPatch
-):
-    """ Verify other method orders and empty inputs retain expected behavior.
+def test_batch_other_method_order_and_empty_inputs(network: QgsVectorLayer, monkeypatch: pytest.MonkeyPatch):
+    """Verify other method orders and empty inputs retain expected behavior.
 
-        :param network: Test network layer.
-        :param monkeypatch: Pytest fixture for replacing the route method.
+    :param network: Test network layer.
+    :param monkeypatch: Pytest fixture for replacing the route method.
     """
     from ..qgis.path_finder_v2 import PathFinderMethods, PathFinderV2
 

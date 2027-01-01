@@ -1,16 +1,15 @@
 # SPDX-FileCopyrightText: 2026 Deutsche Telekom Technik GmbH
 # SPDX-License-Identifier: GPL-3.0-only
 
-""" Run the base repository tests in a QGIS environment. """
+"""Run the base repository tests in a QGIS environment."""
 
 import sys
-
 from importlib import import_module
 from pathlib import Path
 
 
 def main() -> int:
-    """ Remove old test results, run the tests and return the pytest exit code. """
+    """Remove old test results, run the tests and return the pytest exit code."""
     root = Path(__file__).resolve().parent
 
     # The repository's qgis directory must not shadow the installed QGIS package.

@@ -2,15 +2,15 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-from qgis.core import QgsProject, QgsVectorLayer, QgsMapLayer
+from typing import Dict, List, Optional
 
-from typing import List, Optional, Dict
+from qgis.core import QgsMapLayer, QgsProject, QgsVectorLayer
 
 
 class HelpLayerGroups:
-    """ Helper class to handle help layers. Can only be used with active QgsProject
+    """Helper class to handle help layers. Can only be used with active QgsProject
 
-        :param name: group name
+    :param name: group name
     """
 
     def __init__(self, names: List[str]):
@@ -23,10 +23,10 @@ class HelpLayerGroups:
         return self._names
 
     def get_group(self, create_new: bool = True, name: Optional[str] = None):
-        """ creates new or uses existing group
+        """creates new or uses existing group
 
-            :param create_new: create group when missing
-            :param name: name to use in this helper groups, defaults to first element in group
+        :param create_new: create group when missing
+        :param name: name to use in this helper groups, defaults to first element in group
         """
         if not name:
             name = self.names[0]
@@ -44,7 +44,7 @@ class HelpLayerGroups:
         return group
 
     def add_help_layer(self, layer: QgsMapLayer, name: Optional[str] = None):
-        """ add layer to group. """
+        """add layer to group."""
 
         # test if layer is already loaded to qgis instance
         if not QgsProject.instance().mapLayer(layer.id()):
@@ -63,7 +63,7 @@ class HelpLayerGroups:
         return layer
 
     def clear_group(self, name: Optional[str] = None):
-        """ removes all layers and this group from instance """
+        """removes all layers and this group from instance"""
         group = self.get_group(create_new=False, name=name)
         if group is None:
             return
@@ -89,8 +89,8 @@ class HelpLayerGroups:
             self.clear_group(name=name)
 
     def unload_group(self, name: Optional[str] = None):
-        """ unloads all layer from _handled_layer_ids list.
-            If group is empty, group will be removed. """
+        """unloads all layer from _handled_layer_ids list.
+        If group is empty, group will be removed."""
         group = self.get_group(name=name, create_new=False)
         if not group:
             # no group create with this
@@ -99,8 +99,8 @@ class HelpLayerGroups:
         self.clear_group(name=name)
 
     def unload_all_groups(self):
-        """ unloads all layer from _handled_layer_ids list.
-            If group is empty, group will be removed. """
+        """unloads all layer from _handled_layer_ids list.
+        If group is empty, group will be removed."""
 
         for name in self.names:
             self.unload_group(name=name)

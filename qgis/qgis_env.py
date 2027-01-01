@@ -2,24 +2,20 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-import sys
 import secrets
-
+import sys
 from pathlib import Path
+from typing import Optional
 
 from qgis.core import QgsApplication
 from qgis.testing.mocked import get_iface
-
-from qgis.utils import (updateAvailablePlugins, isPluginLoaded,
-                        startPlugin, loadPlugin)
-
-from typing import Optional
+from qgis.utils import isPluginLoaded, loadPlugin, startPlugin, updateAvailablePlugins
 
 from .functions import get_prefix_path
 
 
 def setup_qgis(path_to_credentials: Optional[Path] = None) -> QgsApplication:
-    """ Starts a new QgsApplication instance and returns it.
+    """Starts a new QgsApplication instance and returns it.
 
         Usually used in test environments or standalone scripts.
 
@@ -49,6 +45,7 @@ def setup_qgis(path_to_credentials: Optional[Path] = None) -> QgsApplication:
 
     iface = get_iface()
     import qgis.utils
+
     qgis.utils.iface = iface
 
     # get the current QGIS application instace
@@ -79,12 +76,12 @@ def setup_qgis(path_to_credentials: Optional[Path] = None) -> QgsApplication:
 
 
 def __load_authentication_configs(credentials_path: Path) -> int:
-    """ Loads all XML files form the relative ".credentials" path, if present.
-        Returns the amount of imported configs.
+    """Loads all XML files form the relative ".credentials" path, if present.
+    Returns the amount of imported configs.
 
-        :param credentials_path: Path to a directory with the credential configuration files (XMLs)
+    :param credentials_path: Path to a directory with the credential configuration files (XMLs)
 
-        :raises RuntimeError: In case of not importable config.
+    :raises RuntimeError: In case of not importable config.
     """
 
     # get the current auth manager
@@ -102,8 +99,8 @@ def __load_authentication_configs(credentials_path: Path) -> int:
 
 
 def activate_processing():
-    """ Activates the processing algorithms.
-        A QGIS environment must be already active.
+    """Activates the processing algorithms.
+    A QGIS environment must be already active.
     """
 
     if QgsApplication.instance() is None:
@@ -115,20 +112,21 @@ def activate_processing():
         sys.path.insert(0, qgis_py_plugins_path.as_posix())
 
     from processing.core.Processing import Processing
+
     Processing.initialize()
 
 
 def activate_processing_plugin():
-    """ Activates the processing plugin with all its algorithms.
-        A QGIS environment must be already active.
+    """Activates the processing plugin with all its algorithms.
+    A QGIS environment must be already active.
     """
 
     # check if processing plugin is active
-    if not isPluginLoaded('processing'):
+    if not isPluginLoaded("processing"):
         # processing plugin not loaded
         try:
-            loadPlugin('processing')
-            startPlugin('processing')
+            loadPlugin("processing")
+            startPlugin("processing")
             updateAvailablePlugins()
         except:
             updateAvailablePlugins()
@@ -136,4 +134,4 @@ def activate_processing_plugin():
     # import from qgis/processing
     activate_processing()
 
-    return isPluginLoaded('processing')
+    return isPluginLoaded("processing")

@@ -2,19 +2,26 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-from qgis.core import (QgsVectorLayer, QgsCategorizedSymbolRenderer, QgsSymbol,
-                       QgsWkbTypes, QgsRandomColorRamp, QgsRendererCategory,
-                       Qgis)
+from qgis.core import (
+    Qgis,
+    QgsCategorizedSymbolRenderer,
+    QgsRandomColorRamp,
+    QgsRendererCategory,
+    QgsSymbol,
+    QgsVectorLayer,
+    QgsWkbTypes,
+)
 
 
-def create_simple_categorized_renderer(layer: QgsVectorLayer, name: str, attribute: str,
-                                       label_expression=None) -> QgsCategorizedSymbolRenderer:
-    """ Creates a new renderer object.
+def create_simple_categorized_renderer(
+    layer: QgsVectorLayer, name: str, attribute: str, label_expression=None
+) -> QgsCategorizedSymbolRenderer:
+    """Creates a new renderer object.
 
-        :param layer:
-        :param name:
-        :param attribute:
-        :param label_expression: callable to create
+    :param layer:
+    :param name:
+    :param attribute:
+    :param label_expression: callable to create
 
     """
     # create renderer
@@ -54,11 +61,13 @@ def create_simple_categorized_renderer(layer: QgsVectorLayer, name: str, attribu
     return renderer
 
 
-def create_categorized_line_renderer_from_unique_values(layer: QgsVectorLayer, attribute: str) -> QgsCategorizedSymbolRenderer:
-    """ Creates a new categorized render from the unique values.
+def create_categorized_line_renderer_from_unique_values(
+    layer: QgsVectorLayer, attribute: str
+) -> QgsCategorizedSymbolRenderer:
+    """Creates a new categorized render from the unique values.
 
-        :param layer: Vector layer
-        :param attribute: feature attribute to render with
+    :param layer: Vector layer
+    :param attribute: feature attribute to render with
 
     """
     # create renderer
@@ -95,11 +104,13 @@ def create_categorized_line_renderer_from_unique_values(layer: QgsVectorLayer, a
     return renderer
 
 
-def create_categorized_point_renderer_from_unique_values(layer: QgsVectorLayer, attribute: str) -> QgsCategorizedSymbolRenderer:
-    """ Creates a new categorized render from the unique values.
+def create_categorized_point_renderer_from_unique_values(
+    layer: QgsVectorLayer, attribute: str
+) -> QgsCategorizedSymbolRenderer:
+    """Creates a new categorized render from the unique values.
 
-        :param layer: Vector layer
-        :param attribute: feature attribute to render with
+    :param layer: Vector layer
+    :param attribute: feature attribute to render with
 
     """
     # create renderer

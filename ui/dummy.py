@@ -6,15 +6,13 @@ from qgis.PyQt.QtWidgets import QMainWindow
 
 from .base_class import UiModuleBase
 
-
 FORM_CLASS, _ = UiModuleBase.get_uic_classes(__file__)
 
 
 class ModuleDummy(UiModuleBase, QMainWindow, FORM_CLASS):
-
     def __init__(self, *args, **kwargs: dict):
         UiModuleBase.__init__(self, *args, **kwargs)
-        QMainWindow.__init__(self, kwargs.get('parent', None))
+        QMainWindow.__init__(self, kwargs.get("parent", None))
         self.setupUi(self)
 
     def set_text(self, text: str):
