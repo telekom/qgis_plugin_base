@@ -6,8 +6,9 @@
 
 import json
 import os
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Dict, List, Optional, Union
+from typing import Dict, Iterator, List, Mapping, Optional, Union
 
 from qgis.core import (
     NULL,
@@ -18,24 +19,44 @@ from qgis.core import (
     QgsGeometry,
     QgsMapLayer,
     QgsProject,
+    QgsProviderRegistry,
     QgsVectorDataProvider,
     QgsVectorFileWriter,
     QgsVectorLayer,
 )
-from qgis.PyQt.QtCore import QObject, pyqtSignal
+from qgis.PyQt.QtCore import QObject, QVariant, pyqtSignal
 
 from .geopackage import GeoPackage
 from .layer import create_layer_by_template, get_layer_source
 from .plot_config import PLOT_OPTIONS, PLOT_PAGES
-from .project import get_layer_from_source
+from .plot_migration import (
+    LATEST_SCHEMA_VERSION,
+    OPTIONAL_OPTIONS_FIELDS,
+    OPTIONAL_PAGES_FIELDS,
+    PAGES_TABLE,
+    SCHEMA_VERSION_FIELD,
+    MigrationStep,
+    PlotLayerMigrator,
+    find_loaded_instances,
+)
 
 DEFAULT_STYLE = Path(__file__).parent / "qml" / "default_plot_layer_pages_style.qml"
+
+
+def is_null(value: object) -> bool:
+    """Return True for Python None and NULL QVariant values.
+
+    :param value: attribute value
+    """
+    return value is None or (isinstance(value, QVariant) and value.isNull())
 
 
 class PlotLayer(QObject):
     """This PlotLayer holds information about page-layer and options-layer and global plot layout too.
 
-    :param gpkg: path to geo package or vector layer
+    Opening a print layer validates its schema and migrates older files in place, see
+    docs/plot_layer_migration.md. Reading values never writes; missing values are resolved
+    from defaults in memory.
     """
 
     saved = pyqtSignal(name="saved")
@@ -48,43 +69,82 @@ class PlotLayer(QObject):
         "show_legend_on_page": False,
         "dpi": 150,
         "scale": 500,
+        "rotation": 0.0,
         "options": "{}",
         "visibility": "{}",
     }
 
-    def __init__(self, gpkg: Union[str, QgsVectorLayer], name: str = ""):
+    def __init__(
+        self,
+        gpkg: Union[str, QgsVectorLayer],
+        name: str = "",
+        migration_registry: Optional[Mapping[int, MigrationStep]] = None,
+    ):
+        """Open the print layer and migrate it in place to the latest schema version if needed.
+
+        A given pages layer is used as it is. For a path, an already loaded pages layer of that file
+        is reused, otherwise the pages table is added to the project first. The default style is
+        loaded after the migration.
+
+        :param gpkg: path to the GeoPackage or its loaded pages layer
+        :param name: layer name used when the pages table has to be added to the project
+        :param migration_registry: migration registry, defaults to the production registry
+        :raises PlotLayerMigrationError: if the file cannot be validated or migrated
+        """
         super(QObject, self).__init__()
+        self._deferred_writes = 0
 
         if isinstance(gpkg, str):
             self.source = gpkg
         else:
-            self.source = get_layer_source(gpkg)
+            self.source = QgsProviderRegistry.instance().decodeUri("ogr", gpkg.source()).get(
+                "path"
+            ) or get_layer_source(gpkg)
 
         self.gpkg_data: GeoPackage = GeoPackage(self.source)
         self.name = os.path.basename(self.source)
         self.uri_pages = self.gpkg_data.get_uri("pages")
         self.uri_options = self.gpkg_data.get_uri("options")
 
-        layer = get_layer_from_source(self.uri_pages)
-        if layer is not None:
-            # already loaded in QGIS
-            self.layer_pages_id = layer.id()
-            self.load_default_style_page_layer(layer)
+        if isinstance(gpkg, QgsVectorLayer):
+            layer_pages = gpkg
+        elif loaded := find_loaded_instances(self.source, PAGES_TABLE):
+            layer_pages = loaded[0]
         else:
-            # not loaded in QGIS instance
             name = name if name else os.path.basename(self.source).split(".", 1)[0]
             layer_pages = QgsVectorLayer(self.uri_pages, name, "ogr")
-            self.load_default_style_page_layer(layer_pages)
             QgsProject.instance().addMapLayer(layer_pages, False)
             root = QgsProject.instance().layerTreeRoot()
             root.insertLayer(0, layer_pages)
-            self.layer_pages_id = layer_pages.id()
+        self.layer_pages_id = layer_pages.id()
+
+        migrator = PlotLayerMigrator(layer_pages, migration_registry)
+        self.schema_version = migrator.run()
+        self.applied_migration_steps = list(migrator.applied_steps)
+
+        self.load_default_style_page_layer(layer_pages)
 
         layer_options = self.layer_options
-        if layer_options.featureCount() != 1:
-            self.load_defaults()
         self.feature: QgsFeature = next(layer_options.getFeatures())
         del layer_options
+
+    @contextmanager
+    def deferred_writes(self) -> Iterator[None]:
+        """Keep value changes of this layer and its pages in memory while the context is active.
+
+        Opening a print layer in a user interface must not write, so controls are populated inside
+        this context. Later explicit edits persist values through the normal write path.
+        """
+        self._deferred_writes += 1
+        try:
+            yield
+        finally:
+            self._deferred_writes -= 1
+
+    @property
+    def writes_deferred(self) -> bool:
+        """True while value changes are kept in memory only."""
+        return self._deferred_writes > 0
 
     def load_default_style_page_layer(self, page_layer: QgsVectorLayer):
         """Loads the default style and overwrites the existing style"""
@@ -124,6 +184,7 @@ class PlotLayer(QObject):
         feature["visibility"] = "{}"
 
         layer_pages.dataProvider().addFeatures([feature])
+        layer_pages.updateExtents()
         layer_pages.triggerRepaint()
 
         del layer_pages
@@ -162,37 +223,44 @@ class PlotLayer(QObject):
         if not fids:
             return
 
-        self.layer_pages.dataProvider().deleteFeatures(fids)
+        layer_pages = self.layer_pages
+        layer_pages.dataProvider().deleteFeatures(fids)
+        layer_pages.updateExtents()
+        layer_pages.triggerRepaint()
         self.saved.emit()
 
     @property
-    def layer_pages(self):
-        layer_pages = QgsProject.instance().mapLayer(self.layer_pages_id)
-        layer_pages.updateExtents(force=True)
-        layer_pages.dataProvider().updateExtents()
-        layer_pages.reload()
-        return layer_pages
+    def layer_pages(self) -> QgsVectorLayer:
+        """The opened pages layer from the project, not reloaded on access."""
+        return QgsProject.instance().mapLayer(self.layer_pages_id)
 
     @property
     def layer_options(self):
         return QgsVectorLayer(self.uri_options, "layer_options", "ogr")
 
     def load_defaults(self):
-        """restores default into options layer"""
+        """Replace all rows of the options table with one row of defaults.
+
+        This is a destructive repair operation and is never called when a print layer file is opened.
+        """
         layer_options = self.layer_options
         features = [f.id() for f in layer_options.getFeatures()]
         layer_options.dataProvider().deleteFeatures(features)
         feature = QgsFeature(layer_options.dataProvider().fields())
         for field_name, field_value in self.defaults.items():
-            feature[field_name] = field_value
+            if feature.fields().indexFromName(field_name) >= 0:
+                feature[field_name] = field_value
         layer_options.dataProvider().addFeatures([feature])
 
         del layer_options
 
     @classmethod
     def is_plot_layer(cls, layer: QgsMapLayer):
-        """returns True, if layer is a valid plot layer
-        Given layer must be page layer
+        """returns True, if layer belongs to a plot GeoPackage
+        Any table of the GeoPackage is accepted; use plot_migration.is_supported_pages_layer
+        to discover openable pages layers.
+
+        All baseline columns must be present; fields added by later schema versions are optional.
         """
 
         if not isinstance(layer, QgsVectorLayer):
@@ -217,7 +285,9 @@ class PlotLayer(QObject):
         if has_pages_layer := geo.has_layer("pages"):
             # all expected columns in the pages layer present?
             pages_layer_columns = geo.get_columns("pages")
-            pages_columns_valid = all(map(lambda x: x in pages_layer_columns, PLOT_PAGES["Attributes"]))
+            pages_columns_valid = all(
+                x in pages_layer_columns for x in PLOT_PAGES["Attributes"] if x not in OPTIONAL_PAGES_FIELDS
+            )
         else:
             # no pages layer found
             pages_columns_valid = False
@@ -225,7 +295,9 @@ class PlotLayer(QObject):
         if has_options_layer := geo.has_layer("options"):
             # all expected columns in the options layer present?
             options_layer_columns = geo.get_columns("options")
-            options_columns_valid = all(map(lambda x: x in options_layer_columns, PLOT_OPTIONS["Attributes"]))
+            options_columns_valid = all(
+                x in options_layer_columns for x in PLOT_OPTIONS["Attributes"] if x not in OPTIONAL_OPTIONS_FIELDS
+            )
         else:
             # no options layer found
             options_columns_valid = False
@@ -257,7 +329,11 @@ class PlotLayer(QObject):
 
     @classmethod
     def create_new(cls, path: str, crs: QgsCoordinateReferenceSystem, name: str = ""):
-        """Creates a new empty plot layer."""
+        """Creates a new empty plot layer with the latest schema and opens it.
+
+        The options table gets exactly one row with defaults and the latest schema version
+        before the file is opened, so opening needs no migration.
+        """
 
         if Path(path).is_file():
             os.remove(path)
@@ -283,29 +359,48 @@ class PlotLayer(QObject):
             if result[0] != QgsVectorFileWriter.NoError:
                 raise TypeError(f"layer {layer.name()} can not be save at destination '{path}'. Reason: {result[1]}")
 
+        layer_options = QgsVectorLayer(GeoPackage(path).get_uri("options"), "options", "ogr")
+        feature = QgsFeature(layer_options.fields())
+        for field_name, field_value in cls.defaults.items():
+            if layer_options.fields().indexFromName(field_name) >= 0:
+                feature[field_name] = field_value
+        feature[SCHEMA_VERSION_FIELD] = LATEST_SCHEMA_VERSION
+        if not layer_options.dataProvider().addFeatures([feature]):
+            raise TypeError(f"default options can not be saved at destination '{path}'")
+        del layer_options
+
         obj = cls(path, name=name)
 
         return obj
 
-    def save_value(self, field_name: str, value):
-        layer_options = self.layer_options
+    def save_value(self, field_name: str, value: object):
+        """Store an option value in memory and persist it unless writes are deferred.
+
+        :param field_name: options field
+        :param value: new value
+        """
         self.feature[field_name] = value
+        if self.writes_deferred:
+            return
+
+        layer_options = self.layer_options
         index = layer_options.dataProvider().fieldNameMap()[field_name]
         layer_options.dataProvider().changeAttributeValues({self.feature.id(): {index: value}})
         self.saved.emit()
 
         del layer_options
 
-    def get_value(self, attribute: str):
-        """returns value from self.feature, if NULL, then use default value and save it"""
+    def get_value(self, attribute: str) -> object:
+        """Return an option value; NULL or a missing field resolves to its default without writing.
+
+        :param attribute: options field
+        """
+        if self.feature.fields().indexFromName(attribute) < 0:
+            return PlotLayer.defaults.get(attribute, NULL)
+
         value = self.feature[attribute]
-
-        if value == NULL:
-            if attribute not in PlotLayer.defaults:
-                return value
-
-            value = PlotLayer.defaults[attribute]
-            self.save_value(attribute, value)
+        if is_null(value) and attribute in PlotLayer.defaults:
+            return PlotLayer.defaults[attribute]
 
         return value
 
@@ -361,12 +456,12 @@ class PlotLayer(QObject):
 
     @property
     def file(self) -> str:
+        """Template path without spaces; an empty string if no template is set."""
+        file = self.get_value("file")
+        if is_null(file):
+            return ""
 
-        file = self.get_value("file").replace(" ", "")
-        if file != self.feature["file"]:
-            self.save_value("file", file)
-
-        return file
+        return file.replace(" ", "")
 
     @file.setter
     def file(self, value):
@@ -435,19 +530,21 @@ class PlotLayer(QObject):
         req = QgsFeatureRequest().setFilterExpression(f""" "page"='{page}' """)
         return PlotPage(next(self.layer_pages.getFeatures(req)), self)
 
+    def page_count(self) -> int:
+        """Return the number of pages."""
+        return self.layer_pages.featureCount()
+
     def __repr__(self):
         return f"{self.__class__.__name__}('{self.source}')"
 
-    def __iter__(self):
-        for i, feature in enumerate(self.layer_pages.getFeatures(QgsFeatureRequest().addOrderBy("page", True))):
-            page_nr = i + 1
-            page = PlotPage(feature, self)
+    def __iter__(self) -> Iterator["PlotPage"]:
+        """Yield pages ordered by their stored page number.
 
-            # test if page number is correct
-            if page_nr != page.page:
-                page.page = page_nr
-
-            yield page
+        Stored page numbers are not changed; each page gets its 1-based position in this order.
+        """
+        request = QgsFeatureRequest().addOrderBy("page", True)
+        for position, feature in enumerate(self.layer_pages.getFeatures(request), start=1):
+            yield PlotPage(feature, self, position)
 
 
 class PlotLayerMemory(PlotLayer):
@@ -474,6 +571,7 @@ class PlotLayerMemory(PlotLayer):
 
     def __init__(self, layer_plot_pages: QgsVectorLayer, layer_plot_options: QgsVectorLayer, template_name: str):
         super(QObject, self).__init__()
+        self._deferred_writes = 0
 
         self.name = template_name
         self.__layer_pages = layer_plot_pages
@@ -512,29 +610,51 @@ class PlotLayerMemory(PlotLayer):
 
 
 class PlotPage:
-    def __init__(self, feature: QgsFeature, plot_layer: PlotLayer):
+    """One page of a print layer with its in-memory attribute values."""
+
+    def __init__(self, feature: QgsFeature, plot_layer: PlotLayer, position: Optional[int] = None):
+        """Create the page from a feature of the pages layer.
+
+        :param feature: pages feature
+        :param plot_layer: owning print layer
+        :param position: 1-based position in the page order, defaults to the stored page number
+        """
         self.feature = {name: feature[name] for name in feature.fields().names()}
         self.feature_id = feature.id()
         self.plot_layer = plot_layer
+        self._position = position
 
-    def save_value(self, field_name: str, value):
-        layer_pages = self.plot_layer.layer_pages
+    @property
+    def position(self) -> int:
+        """1-based position used for numbering printed and listed pages."""
+        return self._position if self._position is not None else self.page
 
+    def save_value(self, field_name: str, value: object):
+        """Store a page value in memory and persist it unless writes of the print layer are deferred.
+
+        :param field_name: pages field
+        :param value: new value
+        """
         self.feature[field_name] = value
+        if self.plot_layer.writes_deferred:
+            return
+
+        layer_pages = self.plot_layer.layer_pages
         index = layer_pages.dataProvider().fieldNameMap()[field_name]
         layer_pages.dataProvider().changeAttributeValues({self.feature_id: {index: value}})
         self.plot_layer.saved.emit()
 
-    def get_value(self, attribute: str):
-        """returns value from self.feature, if NULL, then use default value and save it"""
+    def get_value(self, attribute: str) -> object:
+        """Return a page value; NULL or a missing field resolves to its default without writing.
+
+        :param attribute: pages field
+        """
+        if attribute not in self.feature:
+            return PlotLayer.defaults.get(attribute, NULL)
+
         value = self.feature[attribute]
-
-        if value == NULL:
-            if attribute not in PlotLayer.defaults:
-                return value
-
-            value = PlotLayer.defaults[attribute]
-            self.save_value(attribute, value)
+        if is_null(value) and attribute in PlotLayer.defaults:
+            return PlotLayer.defaults[attribute]
 
         return value
 
@@ -593,12 +713,12 @@ class PlotPage:
 
     @property
     def file(self) -> str:
+        """Template path without spaces; an empty string if no template is set."""
+        file = self.get_value("file")
+        if is_null(file):
+            return ""
 
-        file = self.get_value("file").replace(" ", "")
-        if file != self.get_value("file"):
-            self.save_value("file", file)
-
-        return file
+        return file.replace(" ", "")
 
     @file.setter
     def file(self, value):
@@ -610,6 +730,11 @@ class PlotPage:
             raise ValueError(f"no spaces allowed in file `{value}`")
 
         self.save_value("file", value)
+
+    @property
+    def rotation(self) -> float:
+        """Page angle in degrees; NULL or a missing field means 0 degrees."""
+        return float(self.get_value("rotation"))
 
     @property
     def options(self) -> dict:

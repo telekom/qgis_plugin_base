@@ -31,6 +31,8 @@ PLOT_PAGES = {
         "options": {"type": QVariant.String, "default": "{}"},
         # layer visibility
         "visibility": {"type": QVariant.String, "default": "{}"},
+        # page angle in degrees, NULL means 0
+        "rotation": {"type": QVariant.Double, "default": NULL},
     },
 }
 
@@ -62,5 +64,7 @@ PLOT_OPTIONS = {
         "options": {"type": QVariant.String, "default": "{}"},
         # layer visibility
         "visibility": {"type": QVariant.String, "default": "{}"},
+        # page-schema version, see docs/plot_layer_migration.md
+        "schema_version": {"type": QVariant.Int, "default": NULL},
     },
 }

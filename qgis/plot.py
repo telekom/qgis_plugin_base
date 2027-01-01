@@ -83,7 +83,7 @@ class PrintLayout(QObject):
         self.__page_picture_item_with_new_map: Dict[QgsLayoutItemPicture, QgsLayoutItemMap] = {}
         self.__init_called: bool = False
 
-        if self.plot_layer.get_next_page_number() <= 1:
+        if self.plot_layer.page_count() == 0:
             raise ValueError(self.tr_("No pages in Print Layer."))
 
         # initialize defaults and remove defaults first page
@@ -94,7 +94,7 @@ class PrintLayout(QObject):
         self.layout.pageCollection().clear()
 
         # page iterations
-        max_normal_page_count = self.plot_layer.get_next_page_number() - 1
+        max_normal_page_count = self.plot_layer.page_count()
         self.__main_count = max_normal_page_count
         # extra page "Übersicht"
         if self.plot_layer.create_overview_page:
@@ -222,19 +222,19 @@ class PrintLayout(QObject):
             item_extra_legend_page = None
 
         # 3. pages
-        max_normal_page_count = self.plot_layer.get_next_page_number() - 1
+        max_normal_page_count = self.plot_layer.page_count()
         for plot_page in self.plot_layer:
             # progress
             self.__main_current += 1
             self.progressChanged.emit(
                 self.__main_current,
                 self.__main_count,
-                f"{self.tr_('Creating')} {self.tr_('page')} {plot_page.page} / {max_normal_page_count}",
+                f"{self.tr_('Creating')} {self.tr_('page')} {plot_page.position} / {max_normal_page_count}",
             )
 
             # create the new page with the copied items from the layout template
             index, page, page_items = self.create_page(plot_page.file)
-            pages[plot_page.page] = (index, plot_page, page_items)
+            pages[plot_page.position] = (index, plot_page, page_items)
 
             if not plot_page.show_mini_map:
                 # delete Mini Map
@@ -244,7 +244,7 @@ class PrintLayout(QObject):
                     del page_items[item_id]
 
             self.setup_page(
-                str(plot_page.page),
+                str(plot_page.position),
                 page_items,
                 plot_page.file,
                 plot_page.scale,
@@ -591,7 +591,7 @@ class PrintLayout(QObject):
         item_id = layout.id_item_page_max
         if item_id in page_items:
             item_text_page_max: QgsLayoutItemLabel = page_items[item_id]
-            item_text_page_max.setText(str(self.plot_layer.get_next_page_number() - 1))
+            item_text_page_max.setText(str(self.plot_layer.page_count()))
 
         # current date
         item_id = layout.id_item_date
