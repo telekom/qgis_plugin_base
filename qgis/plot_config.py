@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
+# SPDX-FileCopyrightText: 2021 felixvons <felix.vons@gmail.com>
 # SPDX-License-Identifier: GPL-3.0-only
+# Derived from Easy Print Menu: https://github.com/felixvons/Easy-Print-Menu
 
 from qgis.core import NULL, QgsWkbTypes
 from qgis.PyQt.QtCore import QVariant
