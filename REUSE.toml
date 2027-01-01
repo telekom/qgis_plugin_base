@@ -26,6 +26,16 @@ precedence = "aggregate"
 SPDX-FileCopyrightText = "2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>"
 SPDX-License-Identifier = "GPL-3.0-only"
 
+# Page style with the rotated page footprint from Easy Print Menu (the last matching annotation applies):
+[[annotations]]
+path = ["qgis/qml/default_plot_layer_pages_style.qml"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = [
+    "2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>",
+    "2024 felixvons <felix.vons@gmail.com>",
+]
+SPDX-License-Identifier = "GPL-3.0-only"
+
 # No special copyrights, e.g. screenshots or config files:
 [[annotations]]
 path = ["**/.gitignore", "ruff.toml", "docs/ui-file-validation-ignore-name-check.png", "tests/test_path_finder_v2.geojson", "requirements-dev.txt"]

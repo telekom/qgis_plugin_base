@@ -21,7 +21,7 @@ from qgis.PyQt.QtCore import Qt, pyqtSignal
 from qgis.PyQt.QtGui import QColor, QMouseEvent
 
 from .geometry import transform_geometry
-from .plot_layer import PlotLayer, PlotPage
+from .plot_layer import PlotLayer, PlotPage, PlotPageRotationError
 from .plot_layout import PlotLayout
 
 
@@ -35,6 +35,7 @@ class PlotPageMapTool(QgsMapTool):
     :param scale: map scale to use
     :param plot_layer: PlotLayer
     :param drawings: drawings
+    :param rotation: page angle in degrees for the preview and new pages; update the rotation attribute to change it
     """
 
     pageAdded = pyqtSignal(PlotPage, name="pageAdded")
@@ -48,6 +49,7 @@ class PlotPageMapTool(QgsMapTool):
         scale: int,
         plot_layer: PlotLayer,
         drawings: Optional[list] = None,
+        rotation: float = 0.0,
     ):
         self.canvas: QgsMapCanvas = iface.mapCanvas()
         QgsMapTool.__init__(self, self.canvas)
@@ -68,6 +70,7 @@ class PlotPageMapTool(QgsMapTool):
         self.drawings = drawings
         self.canvas_item: QgsRubberBand = None
         self.scale = scale
+        self.rotation = rotation
 
         self.item_map.setScale(scale)
         self.item_map.setCrs(self.crs)
@@ -101,6 +104,7 @@ class PlotPageMapTool(QgsMapTool):
         # Setze Geometrie
         self.canvas_item.reset()
         geometry = QgsGeometry.fromRect(rectangle)
+        geometry.rotate(self.rotation, rectangle.center())
         geometry = transform_geometry(geometry, self.crs, QgsProject.instance().crs())
         self.canvas_item.setToGeometry(geometry, None)  # Bewegt sich mit Maus mit
         self.canvas_item.setColor(QColor(123, 50, 75, 128))
@@ -123,6 +127,10 @@ class PlotPageMapTool(QgsMapTool):
         rectangle: QgsRectangle = self.layout.get_parent().get_layout_extent(self.layout.path, center, self.scale)
         rect_geom = QgsGeometry.fromRect(rectangle)
 
-        page = self.plot_layer.add_page(self.layout, rect_geom, self.scale)
+        try:
+            page = self.plot_layer.add_page(self.layout, rect_geom, self.scale, self.rotation)
+        except PlotPageRotationError as error:
+            self.iface.messageBar().pushWarning(self.tr_("Print Menu"), str(error))
+            return
 
         self.pageAdded.emit(page)

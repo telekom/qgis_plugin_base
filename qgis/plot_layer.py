@@ -51,6 +51,10 @@ def is_null(value: object) -> bool:
     return value is None or (isinstance(value, QVariant) and value.isNull())
 
 
+class PlotPageRotationError(ValueError):
+    """Exception for page angles that the rotation field of the print layer cannot store."""
+
+
 class PlotLayer(QObject):
     """This PlotLayer holds information about page-layer and options-layer and global plot layout too.
 
@@ -158,23 +162,43 @@ class PlotLayer(QObject):
             value = 0
         return value + 1
 
-    def add_page(self, layout: Union["PlotLayout", str], geometry: QgsGeometry, scale: Union[int, float]) -> "PlotPage":
+    def add_page(
+        self,
+        layout: Union["PlotLayout", str],
+        geometry: QgsGeometry,
+        scale: Union[int, float],
+        rotation: float = 0.0,
+    ) -> "PlotPage":
         """Appends a new page to page layer.
 
         On plot the page will zoom to geometry's extent and then zoom to given scale.
+        The geometry is stored unrotated; the angle is stored separately in the rotation field.
 
         :param layout: Layout object or layout name (internal path).
                        No will be performed here, if the layout exists.
-        :param geometry: Valid geometry where to zoom on map to (expecting polygon and rectangle)
+        :param geometry: Valid unrotated geometry where to zoom on map to (expecting polygon and rectangle)
         :param scale: Valid scale for geometry and layout with map
+        :param rotation: page angle in degrees, clockwise like QgsGeometry.rotate
+        :return: the added page
 
+        :raises PlotPageRotationError: if the rotation field is Integer and the angle is fractional
         """
         layer_pages = self.layer_pages
         fields = layer_pages.dataProvider().fields()
 
+        rotation_field = fields.field("rotation")
+        if rotation_field.type() != QVariant.Double:
+            if not float(rotation).is_integer():
+                raise PlotPageRotationError(
+                    f"The print layer '{self.name}' stores page angles as whole numbers. "
+                    f"Use a whole-number angle instead of {rotation}."
+                )
+            rotation = int(rotation)
+
         feature = QgsFeature(fields)
         feature.setGeometry(geometry)
         feature["scale"] = scale
+        feature["rotation"] = rotation
         feature["page"] = self.get_next_page_number()
         feature["show_mini_map"] = self.show_mini_map
         feature["show_legend_on_page"] = self.show_legend_on_page

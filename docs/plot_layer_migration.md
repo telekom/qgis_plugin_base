@@ -96,6 +96,20 @@ Completed steps stay persisted. Opening the layer again continues with the first
 - There is no downgrade. Do not assume that older versions handle migrated files correctly. To roll back,
   restore the backup copies; do not edit the migrated file.
 
+## Rendering
+
+- The default page style draws each page rotated clockwise by its angle around its center
+  (`rotate($geometry, coalesce("rotation", 0))`).
+- `PlotLayer.add_page(..., rotation)` stores the unrotated rectangle and the angle. If `pages.rotation` is
+  Integer, a fractional angle raises `PlotPageRotationError` and no page is written; a whole angle is stored
+  as an integer.
+- `PlotPageMapTool(..., rotation=...)` previews the rotated page and adds the unrotated rectangle with the
+  angle. Its `rotation` attribute can be changed while the tool is active. A rejected angle shows a warning
+  in the message bar and adds no page.
+- When printing, the main map of a page is rotated by the negative angle, so the page appears upright. The
+  mini map stays north-up; its page marker is rotated by the angle. The overview page covers the rotated
+  page footprints.
+
 ## Tests
 
 The tests build real GeoPackages with GDAL/OGR and require PyQGIS. QGIS treats files below the system temp

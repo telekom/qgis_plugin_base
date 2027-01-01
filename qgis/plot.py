@@ -45,7 +45,7 @@ from qgis.PyQt.QtCore import QCoreApplication, QObject, QTranslator, pyqtSignal
 from qgis.PyQt.QtGui import QColor, QFont
 
 from .geometry import is_geometry_valid
-from .plot_layer import PlotLayer, PlotPage
+from .plot_layer import PlotLayer, PlotPage, is_null
 from .plot_layout_templates import PlotLayoutTemplates
 from .rectangle import polygon_to_rectangle
 
@@ -158,10 +158,10 @@ class PrintLayout(QObject):
 
             # get all page features from plot layer
             page_features = list(self.plot_layer.layer_pages.getFeatures())
-            geometry = page_features[0].geometry()
+            geometry = self.page_footprint(page_features[0])
             for page_feature in page_features[1:]:
                 # store features into multi type geometry
-                geometry = geometry.combine(page_feature.geometry())
+                geometry = geometry.combine(self.page_footprint(page_feature))
             # get bbox from multi geometry
             rectangle = geometry.boundingBox().scaled(1.1)
             geometry = QgsGeometry.fromRect(rectangle)
@@ -253,6 +253,7 @@ class PrintLayout(QObject):
                 plot_page.show_map_tips,
                 plot_page.show_legend_on_page,
                 plot_page=plot_page,
+                map_rotation=plot_page.rotation,
             )
 
             # collect main map item per page
@@ -568,10 +569,16 @@ class PrintLayout(QObject):
         show_legend_on_page,
         plot_page: PlotPage = None,
         page_type: int = 0,
+        map_rotation: float = 0.0,
     ):
         """Setups the page with defined options in page (visibility etc.)
 
         page_type: 0=normal page, 1=overview, 2=legend page
+
+        The main map is rotated by the negative page angle, so the rotated page footprint
+        appears upright. The mini map stays north-up and its page marker is rotated by the angle.
+
+        :param map_rotation: page angle in degrees
         """
         layout = self.layouts[file]
 
@@ -635,7 +642,9 @@ class PrintLayout(QObject):
                 if layer in layers:
                     layers_to_use.append(layer)
 
-            self.configure_map(item_map, polygon_to_rectangle(feature.geometry()), scale, layers_to_use, show_map_tips)
+            self.configure_map(
+                item_map, polygon_to_rectangle(feature.geometry()), scale, layers_to_use, show_map_tips, map_rotation
+            )
         else:
             item_map = None
         # item_minimap
@@ -660,6 +669,7 @@ class PrintLayout(QObject):
             shape = QgsLayoutItemShape(self.layout)
             shape.setReferencePoint(shape.Middle)
             shape.setId(f"minimap_shape_p{item_minimap.page()}")
+            shape.setItemRotation(map_rotation)
             self.layout.addLayoutItem(shape)
 
             # create new symbol
@@ -736,14 +746,43 @@ class PrintLayout(QObject):
                     item: QgsLayoutItemLabel = page_items[item_id]
                     item.setText(str(value).lstrip().rstrip())
 
+    @staticmethod
+    def page_footprint(feature: QgsFeature) -> QgsGeometry:
+        """Return the page geometry rotated by its angle around its center, as drawn by the page style.
+
+        :param feature: page feature; a NULL or missing angle means 0 degrees
+        """
+        geometry = QgsGeometry(feature.geometry())
+        index = feature.fields().indexFromName("rotation")
+        rotation = feature.attribute(index) if index >= 0 else None
+        if not is_null(rotation) and rotation:
+            geometry.rotate(float(rotation), geometry.boundingBox().center())
+        return geometry
+
     def configure_map(
-        self, item_map: QgsLayoutItemMap, rectangle, scale: int, layers: List[QgsMapLayer], annotations: bool
+        self,
+        item_map: QgsLayoutItemMap,
+        rectangle,
+        scale: int,
+        layers: List[QgsMapLayer],
+        annotations: bool,
+        rotation: float = 0.0,
     ):
+        """Show the rectangle on the map item, rotated by the negative page angle.
+
+        :param item_map: map item to configure
+        :param rectangle: unrotated extent to show
+        :param scale: map scale; 0 keeps the scale from the extent
+        :param layers: layers to render
+        :param annotations: draw map annotations
+        :param rotation: page angle in degrees
+        """
         # if list is empty, each layer will be visible depending on qgis settings
         item_map.setLayers(layers)
         item_map.setKeepLayerSet(True)
         item_map.setKeepLayerStyles(True)
         item_map.zoomToExtent(rectangle)
+        item_map.setMapRotation(-rotation if rotation else 0.0)
         item_map.setDrawAnnotations(bool(annotations))
 
         if scale > 0:
