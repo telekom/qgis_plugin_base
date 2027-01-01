@@ -2,12 +2,11 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-from qgis.core import QgsPointXY, QgsFeature, QgsCoordinateReferenceSystem, QgsRectangle, QgsGeometry, QgsProject
-from qgis.gui import QgsMapTool, QgsMapCanvas
-
-from qgis.PyQt.QtCore import QPoint, QVariantAnimation
-
 from typing import List, Optional
+
+from qgis.core import QgsCoordinateReferenceSystem, QgsFeature, QgsGeometry, QgsPointXY, QgsProject, QgsRectangle
+from qgis.gui import QgsMapCanvas, QgsMapTool
+from qgis.PyQt.QtCore import QPoint, QVariantAnimation
 
 from .geometry import transform_geometry
 

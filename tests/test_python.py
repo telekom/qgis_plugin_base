@@ -8,7 +8,6 @@ Small tests to test the expected behavior from Python in QGIS e.g., test the set
 
 import site
 import sys
-
 from pathlib import Path
 
 import pytest

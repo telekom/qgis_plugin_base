@@ -3,8 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 import pytest
-
-from qgis.core import QgsGeometry, QgsFeature, QgsVectorLayer
+from qgis.core import QgsFeature, QgsGeometry, QgsVectorLayer
 
 from ..qgis.layer_features import get_touching_features
 

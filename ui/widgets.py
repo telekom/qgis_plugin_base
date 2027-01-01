@@ -3,24 +3,23 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 import inspect
+from typing import List, Optional, Tuple, Type
 
+from qgis.PyQt.QtCore import Qt, pyqtSignal
+from qgis.PyQt.QtGui import QHideEvent, QShowEvent, QWheelEvent
 from qgis.PyQt.QtWidgets import (
+    QAbstractSpinBox,
     QComboBox,
-    QWidget,
+    QDoubleSpinBox,
+    QGridLayout,
+    QLabel,
+    QLineEdit,
+    QMessageBox,
     QSpinBox,
     QTabBar,
-    QLineEdit,
-    QLabel,
-    QMessageBox,
-    QGridLayout,
     QTextEdit,
-    QDoubleSpinBox,
-    QAbstractSpinBox,
+    QWidget,
 )
-from qgis.PyQt.QtGui import QWheelEvent, QHideEvent, QShowEvent
-from qgis.PyQt.QtCore import Qt, pyqtSignal
-
-from typing import List, Tuple, Optional, Type
 
 
 class Widget(QWidget):

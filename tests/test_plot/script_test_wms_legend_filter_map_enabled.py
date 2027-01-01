@@ -2,28 +2,27 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-import tempfile
 import os
-
+import tempfile
 from pathlib import Path
 
 from qgis.core import (
-    QgsRasterLayer,
-    QgsSettings,
-    QgsNetworkAccessManager,
+    Qgis,
+    QgsLayoutExporter,
     QgsLayoutItemLegend,
     QgsLayoutItemMap,
+    QgsLayoutPoint,
+    QgsLayoutRenderContext,
+    QgsLayoutSize,
+    QgsLayoutUtils,
+    QgsLegendStyle,
+    QgsNetworkAccessManager,
     QgsPrintLayout,
     QgsProject,
-    QgsLayoutPoint,
-    QgsUnitTypes,
-    QgsLayoutSize,
-    QgsLayoutExporter,
+    QgsRasterLayer,
     QgsRectangle,
-    QgsLegendStyle,
-    QgsLayoutRenderContext,
-    QgsLayoutUtils,
-    Qgis,
+    QgsSettings,
+    QgsUnitTypes,
 )
 from qgis.PyQt.QtGui import QColor, QFont
 from qgis.testing.mocked import get_iface

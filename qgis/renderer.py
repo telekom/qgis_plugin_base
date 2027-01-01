@@ -3,13 +3,13 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 from qgis.core import (
-    QgsVectorLayer,
+    Qgis,
     QgsCategorizedSymbolRenderer,
-    QgsSymbol,
-    QgsWkbTypes,
     QgsRandomColorRamp,
     QgsRendererCategory,
-    Qgis,
+    QgsSymbol,
+    QgsVectorLayer,
+    QgsWkbTypes,
 )
 
 

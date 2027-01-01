@@ -3,21 +3,19 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 import sys
-
-from lxml import etree
-from lxml.etree import _Element, Element
-
 from pathlib import Path
 
+from lxml import etree
+from lxml.etree import Element, _Element
 from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QColor, QIcon
 from qgis.PyQt.QtWidgets import (
-    QMainWindow,
     QApplication,
     QFileDialog,
+    QInputDialog,
+    QMainWindow,
     QMessageBox,
     QTreeWidgetItem,
-    QInputDialog,
     QTreeWidgetItemIterator,
 )
 from qgis.PyQt.uic import loadUiType

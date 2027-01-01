@@ -4,12 +4,12 @@
 
 from typing import List
 
-from qgis.PyQt.QtCore import pyqtSignal, Qt
+from qgis.PyQt.QtCore import Qt, pyqtSignal
 from qgis.PyQt.QtWidgets import QDialog, QLabel, QProgressBar, QWidget
 
-from .progressbar_extended import DoubleProgressGroup
-from .base_class import UiModuleBase
 from ..constants import STYLE_SHEET_NEUTRAL
+from .base_class import UiModuleBase
+from .progressbar_extended import DoubleProgressGroup
 
 FORM_CLASS, _ = UiModuleBase.get_uic_classes(__file__)
 

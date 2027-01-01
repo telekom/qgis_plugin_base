@@ -3,14 +3,14 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Behavioral tests for vector-layer geometry editing workflows."""
 
-import pytest
 from typing import Tuple
 
+import pytest
 from qgis.core import QgsFeature, QgsGeometry, QgsPointXY, QgsVectorLayer
 
-from .fixtures import plugin_qgis_new_project
 from ..qgis.geometry import get_polyline
 from ..qgis.layer_edit import EditLayerCache, add_vertices
+from .fixtures import plugin_qgis_new_project
 
 
 def _line_layer() -> Tuple[QgsVectorLayer, int]:

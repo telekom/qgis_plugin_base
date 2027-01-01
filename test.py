@@ -4,7 +4,6 @@
 """Run the base repository tests in a QGIS environment."""
 
 import sys
-
 from importlib import import_module
 from pathlib import Path
 

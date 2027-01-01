@@ -3,9 +3,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 import tempfile
-import pytest
 from pathlib import Path
 
+import pytest
 from qgis.core import (
     QgsApplication,
     QgsCoordinateReferenceSystem,
@@ -21,12 +21,12 @@ from qgis.core import (
 )
 from qgis.PyQt.QtGui import QFont
 
-from ..fixtures import qgis_activate_internet_proxy, plugin_qgis_new_project
-from ..markers import skipif_no_qgis_app
-from ...qgis.plot_layout_templates import PlotLayoutTemplates
-from ...qgis.plot_layer import PlotLayer, PlotLayerMemory
 from ...qgis.plot import PrintLayout
+from ...qgis.plot_layer import PlotLayer, PlotLayerMemory
+from ...qgis.plot_layout_templates import PlotLayoutTemplates
 from ...qgis.plot_rectangles_from_geometries import PlotRectanglesFromGeometries
+from ..fixtures import plugin_qgis_new_project, qgis_activate_internet_proxy
+from ..markers import skipif_no_qgis_app
 
 # Münster, Schlosspark, EPSG:3857
 WKT_STAR = "Polygon ((846688.23712304513901472 6793603.60052668862044811, 846953.10358861752320081 6793768.75255816336721182, 847024.77333812532015145 6793980.64573062118142843, 847236.66651058325078338 6793806.14547094982117414, 847498.41690009005833417 6793787.44901455659419298, 847445.44360697560478002 6793282.64469193667173386, 847208.621825993177481 6793320.03760472312569618, 846999.84472960082348436 6793186.04633390437811613, 846912.59459976525977254 6793419.75203882064670324, 846688.23712304513901472 6793603.60052668862044811))"

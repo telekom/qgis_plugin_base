@@ -2,17 +2,17 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-import tempfile
-from pathlib import Path
 import os
 import sqlite3
+import tempfile
+from pathlib import Path
 
 import pytest
 from qgis.core import QgsVectorLayer
 
+from ..qgis.geopackage import GeoPackage
 from .constants import TEMP_TEST_RESULTS
 from .fixtures import plugin_qgis_new_project
-from ..qgis.geopackage import GeoPackage
 
 ROOT_DIR = Path(__file__).parent
 

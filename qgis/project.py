@@ -3,13 +3,12 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 import os
-import sip
-
-from qgis.core import QgsMapLayerType, QgsMapLayer, QgsWkbTypes, QgsProject, QgsVectorLayer
-from qgis.PyQt.QtWidgets import QMessageBox
-
-from typing import Optional, List, Tuple, Union
 from pathlib import Path
+from typing import List, Optional, Tuple, Union
+
+import sip
+from qgis.core import QgsMapLayer, QgsMapLayerType, QgsProject, QgsVectorLayer, QgsWkbTypes
+from qgis.PyQt.QtWidgets import QMessageBox
 
 
 def get_project_layers(

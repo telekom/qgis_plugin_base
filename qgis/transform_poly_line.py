@@ -2,35 +2,34 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-from qgis.core import QgsPointXY, QgsVectorLayer, QgsWkbTypes, QgsGeometry, QgsFeatureRequest, QgsFeature, QgsProject
+from typing import Dict, List, Optional, Tuple
 
-from typing import List, Optional, Tuple, Dict
+from qgis.core import QgsFeature, QgsFeatureRequest, QgsGeometry, QgsPointXY, QgsProject, QgsVectorLayer, QgsWkbTypes
 
-from .poly_line_wrapper import PolylineWrapper
-from .path_finder import PathFinder
-from .geometry_sort_line import sort_lines_features
-from .geometry import (
-    get_point,
-    transform_point,
-    get_multi_point,
-    transform_geometry,
-    get_polyline,
-    is_point_on_line,
-    is_point_in_polylist,
-    get_point_index,
-)
-from .layer_features import get_feature_ids_containing, get_points_from_help_line
-from .layer_edit import add_vertices
-
+from ..constants import EPSILON, EPSILON_METRES, N_LEFT, N_RIGHT, TO_STRING_PREC
 from ..exceptions import (
+    NoIntersectionFoundError,
     NoPathFoundError,
     PointNotOnPolyLineError,
-    NoIntersectionFoundError,
     PreparationError,
-    TransformError,
     RollbackError,
+    TransformError,
 )
-from ..constants import TO_STRING_PREC, EPSILON, N_LEFT, N_RIGHT, EPSILON_METRES
+from .geometry import (
+    get_multi_point,
+    get_point,
+    get_point_index,
+    get_polyline,
+    is_point_in_polylist,
+    is_point_on_line,
+    transform_geometry,
+    transform_point,
+)
+from .geometry_sort_line import sort_lines_features
+from .layer_edit import add_vertices
+from .layer_features import get_feature_ids_containing, get_points_from_help_line
+from .path_finder import PathFinder
+from .poly_line_wrapper import PolylineWrapper
 
 
 class TransformPolyline:

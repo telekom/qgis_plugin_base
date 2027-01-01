@@ -3,16 +3,15 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 import os
-import site
-import sys
 import re
 import shutil
-
+import site
+import sys
 from collections import OrderedDict
 from datetime import datetime
 from pathlib import Path
 from re import Pattern
-from typing import List, Optional, Union, Tuple
+from typing import List, Optional, Tuple, Union
 
 from qgis.core import QgsApplication
 from qgis.gui import QgisInterface

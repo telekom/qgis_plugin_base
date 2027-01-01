@@ -3,7 +3,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 import sqlite3
-
 from pathlib import Path
 
 from ..validate_sqlite3 import (

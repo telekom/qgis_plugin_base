@@ -8,8 +8,8 @@ from typing import List
 from qgis.core import QgsFeature, QgsField, QgsFields, QgsGeometry
 from qgis.PyQt.QtCore import QVariant
 
-from .fixtures import plugin_qgis_new_project
 from ..qgis.dissolve_line_string_features import DissolveLineStringFeatures
+from .fixtures import plugin_qgis_new_project
 
 
 def _line_features(lines: List[str], attribute: str = "group") -> List[QgsFeature]:

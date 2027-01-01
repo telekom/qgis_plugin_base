@@ -2,10 +2,10 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-from qgis.PyQt.QtCore import pyqtSignal, Qt
+from qgis.gui import QgsDockWidget
+from qgis.PyQt.QtCore import Qt, pyqtSignal
 from qgis.PyQt.QtGui import QHideEvent
 from qgis.PyQt.QtWidgets import QFrame, QGridLayout, QScrollArea, QWidget
-from qgis.gui import QgsDockWidget
 
 from .base_class import UiModuleBase
 

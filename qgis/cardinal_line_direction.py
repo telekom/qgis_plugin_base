@@ -2,14 +2,13 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-from math import pi, cos, sin, atan2
+from math import atan2, cos, pi, sin
 from typing import List
 
-from qgis.core import QgsGeometry, QgsFeatureRequest, QgsFeature, QgsVectorLayer, QgsPointXY, QgsFeatureIterator
+from qgis.core import QgsFeature, QgsFeatureIterator, QgsFeatureRequest, QgsGeometry, QgsPointXY, QgsVectorLayer
 
-from .geometry_sort_line import sort_lines
 from .. import constants
-
+from .geometry_sort_line import sort_lines
 
 # mapping dict for direction numbers, to translate in readable direction
 DIRECTION_NUMBER_MAPPING = {

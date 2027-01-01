@@ -2,15 +2,15 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-from typing import Dict, List, Union, Tuple, Iterator, Optional
+from typing import Dict, Iterator, List, Optional, Tuple, Union
 
 from qgis.PyQt import sip
-from qgis.PyQt.QtWidgets import QFrame, QWidget, QTabWidget, QGridLayout
 from qgis.PyQt.QtCore import Qt, pyqtSignal
 from qgis.PyQt.QtGui import QHideEvent
+from qgis.PyQt.QtWidgets import QFrame, QGridLayout, QTabWidget, QWidget
 
 from .base_class import UiModuleBase
-from .widgets import Widget, NoWheelTabBar
+from .widgets import NoWheelTabBar, Widget
 
 
 class TabModuleBase(UiModuleBase, QTabWidget):

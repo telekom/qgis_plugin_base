@@ -2,13 +2,13 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-from qgis.core import QgsGeometry, QgsFeatureRequest
+from qgis.core import QgsFeatureRequest, QgsGeometry
 from qgis.PyQt.QtCore import pyqtSignal
 
+from ..constants import EPSILON, EPSILON_GEOGRAPHIC
+from .gap_finder import CheckTypes, GapFinder
 from .maptool_digitize_geometry import MapToolDigitizeFeature
 from .path_finder import PathFinder
-from .gap_finder import GapFinder, CheckTypes
-from ..constants import EPSILON, EPSILON_GEOGRAPHIC
 
 
 class MapToolPathFinderMethod:

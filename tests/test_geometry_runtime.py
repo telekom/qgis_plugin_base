@@ -4,10 +4,8 @@
 """Behavioral tests for geometry and polyline operations."""
 
 import pytest
-
 from qgis.core import QgsCoordinateReferenceSystem, QgsGeometry, QgsPointXY
 
-from .fixtures import plugin_qgis_new_project
 from ..qgis.geometry import (
     get_multi_point,
     get_multi_polyline,
@@ -25,6 +23,7 @@ from ..qgis.geometry import (
 )
 from ..qgis.geometry_sort_line import sort_lines, sort_lines_easy
 from ..qgis.poly_line_wrapper import PolylineWrapper
+from .fixtures import plugin_qgis_new_project
 
 
 def test_point_and_line_conversions_preserve_geometry_parts(plugin_qgis_new_project: None):

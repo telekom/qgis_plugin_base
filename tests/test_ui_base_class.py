@@ -1,18 +1,16 @@
 # -*- coding: utf-8 -*-
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
-import pytest
-
 from pathlib import Path
 
+import pytest
 from qgis.PyQt import sip
 from qgis.PyQt.QtCore import QObject
 from qgis.PyQt.QtWidgets import QTabWidget, QWidget
 
-from .fixtures import plugin_qgis_new_project
-
 from ..ui.base_class import UiModuleBase
 from ..ui.base_tab_widget import TabModuleBase
+from .fixtures import plugin_qgis_new_project
 
 
 def test_get_tab_stops_from_ui_file():

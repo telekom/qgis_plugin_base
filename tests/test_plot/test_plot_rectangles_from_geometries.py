@@ -5,7 +5,6 @@
 import math
 
 import pytest
-
 from qgis.core import QgsGeometry, QgsRectangle
 
 from ..fixtures import plugin_qgis_new_project

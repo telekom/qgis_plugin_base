@@ -2,21 +2,21 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-from typing import List, Tuple, Union, Optional
+from typing import List, Optional, Tuple, Union
 
 from qgis.core import (
-    QgsPointXY,
-    QgsGeometry,
     QgsFeature,
-    QgsPoint,
     QgsFeatureIterator,
+    QgsFeatureRequest,
+    QgsGeometry,
+    QgsPoint,
+    QgsPointXY,
     QgsVectorLayer,
     QgsWkbTypes,
-    QgsFeatureRequest,
 )
 
+from ..constants import EPSILON, N_LEFT, N_LEFT_REVERSED, N_NONE, N_RIGHT, N_RIGHT_REVERSED, TO_STRING_PREC
 from .geometry import get_polyline
-from ..constants import EPSILON, N_LEFT, N_RIGHT, N_LEFT_REVERSED, N_NONE, N_RIGHT_REVERSED, TO_STRING_PREC
 
 
 def adjacent_to_geometry(poly_lines: List[List[QgsPointXY]], epsilon: float = EPSILON) -> List[QgsGeometry]:

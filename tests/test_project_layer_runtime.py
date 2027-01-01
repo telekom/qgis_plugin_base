@@ -17,7 +17,6 @@ from qgis.core import (
 )
 from qgis.PyQt.QtCore import QVariant
 
-from .fixtures import plugin_qgis_new_project
 from ..qgis.layer import (
     check_crs,
     check_file_type,
@@ -39,6 +38,7 @@ from ..qgis.project import (
     get_project_layers,
     is_layer_source_loaded,
 )
+from .fixtures import plugin_qgis_new_project
 
 
 def _write_geopackage_layer(layer: QgsVectorLayer, gpkg_path: Path) -> QgsVectorLayer:

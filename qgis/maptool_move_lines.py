@@ -3,17 +3,15 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 import traceback
-
-from qgis.core import QgsPointXY, QgsGeometry, QgsWkbTypes
-from qgis.PyQt.QtCore import pyqtSignal
-
 from typing import List
 
+from qgis.core import QgsGeometry, QgsPointXY, QgsWkbTypes
+from qgis.PyQt.QtCore import pyqtSignal
 
+from ..constants import TO_STRING_PREC
+from .geometry import get_polyline
 from .maptool_digitize_geometry import MapToolDigitizeFeature
 from .transform_poly_line import TransformPolyline
-from .geometry import get_polyline
-from ..constants import TO_STRING_PREC
 
 
 class MapToolMoveLinesV2(MapToolDigitizeFeature):

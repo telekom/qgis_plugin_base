@@ -4,11 +4,9 @@
 
 import os
 import tempfile
-
 from pathlib import Path
 
-from qgis.core import QgsProject, QgsLayoutExporter, QgsLayoutRenderContext, QgsLayoutUtils, Qgis
-
+from qgis.core import Qgis, QgsLayoutExporter, QgsLayoutRenderContext, QgsLayoutUtils, QgsProject
 
 project = QgsProject.instance()
 

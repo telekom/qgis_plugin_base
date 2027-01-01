@@ -3,11 +3,11 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 import argparse
-from lxml import etree
-
 from pathlib import Path
-from re import compile, Pattern
-from typing import Dict, Union, Optional, List, Tuple
+from re import Pattern, compile
+from typing import Dict, List, Optional, Tuple, Union
+
+from lxml import etree
 
 # name suffixes may contain digits but must start with a letter (Btn_XY_3Z, not Btn_01); only Line may be numbered
 Rules: Dict[str, Dict[str, Pattern | None] | Dict[str, Pattern | Dict[str, Tuple[bool, Pattern]]]] = {

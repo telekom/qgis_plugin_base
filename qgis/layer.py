@@ -3,19 +3,18 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 import os
-
 from pathlib import Path
-from typing import Optional, Tuple, List, Dict, Any
+from typing import Any, Dict, List, Optional, Tuple
 
 from qgis.core import (
+    QgsApplication,
+    QgsCoordinateReferenceSystem,
+    QgsError,
+    QgsField,
     QgsMapLayer,
+    QgsRectangle,
     QgsVectorLayer,
     QgsWkbTypes,
-    QgsError,
-    QgsRectangle,
-    QgsApplication,
-    QgsField,
-    QgsCoordinateReferenceSystem,
 )
 
 

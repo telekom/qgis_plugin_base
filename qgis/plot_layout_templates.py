@@ -3,15 +3,14 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 from pathlib import Path
-
-from qgis.PyQt.QtXml import QDomDocument
-from qgis.PyQt.QtCore import QObject, pyqtSignal
-from qgis.core import QgsPrintLayout, QgsProject, QgsReadWriteContext, QgsApplication, QgsPointXY, QgsRectangle
 from typing import Dict
 
+from qgis.core import QgsApplication, QgsPointXY, QgsPrintLayout, QgsProject, QgsReadWriteContext, QgsRectangle
+from qgis.PyQt.QtCore import QObject, pyqtSignal
+from qgis.PyQt.QtXml import QDomDocument
 
-from .plot_layout import PlotLayout
 from ..functions import get_files
+from .plot_layout import PlotLayout
 
 
 class PlotLayoutTemplates(QObject):

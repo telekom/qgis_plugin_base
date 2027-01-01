@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-from qgis.core import QgsLocatorFilter, QgsLocatorResult, QgsMessageLog, Qgis
+from qgis.core import Qgis, QgsLocatorFilter, QgsLocatorResult, QgsMessageLog
 
 
 class BaseLocatorFilter(QgsLocatorFilter):

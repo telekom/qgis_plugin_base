@@ -5,7 +5,6 @@
 
 import re
 import sqlite3
-
 from enum import Enum
 from itertools import groupby
 from operator import itemgetter

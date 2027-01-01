@@ -2,12 +2,13 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-from qgis.PyQt.QtWidgets import QDialog, QLabel, QProgressBar, QWidget, QStyleFactory
-from qgis.PyQt.QtCore import QCoreApplication
 from typing import List
 
-from .base_class import UiModuleBase
+from qgis.PyQt.QtCore import QCoreApplication
+from qgis.PyQt.QtWidgets import QDialog, QLabel, QProgressBar, QStyleFactory, QWidget
+
 from ..constants import STYLE_SHEET_NEUTRAL
+from .base_class import UiModuleBase
 
 FORM_CLASS, _ = UiModuleBase.get_uic_classes(__file__)
 

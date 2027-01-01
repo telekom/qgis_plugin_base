@@ -3,9 +3,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 import os
+from pathlib import Path
 
 from qgis.core import QgsApplication, QgsProject
-from pathlib import Path
 
 from ..qgis.qgis_env import activate_processing, setup_qgis
 

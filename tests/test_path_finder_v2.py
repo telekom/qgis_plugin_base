@@ -2,9 +2,10 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-import pytest
 from pathlib import Path
-from qgis.core import QgsVectorLayer, QgsPointXY, QgsFeature, QgsGeometry
+
+import pytest
+from qgis.core import QgsFeature, QgsGeometry, QgsPointXY, QgsVectorLayer
 
 from .fixtures import plugin_qgis_new_project
 
@@ -56,8 +57,9 @@ def test_path_finder_arguments(__line_layer, plugin_qgis_new_project):
 
 def test_path_finder_get_poly_line_dijkstra(__line_layer, plugin_qgis_new_project):
 
-    from ..qgis.path_finder_v2 import PathFinderV2, PathFinderMethods
-    from ..qgis.path_finder import PathFinder, PathFinderMethods as PathFinderMethodsV1
+    from ..qgis.path_finder import PathFinder
+    from ..qgis.path_finder import PathFinderMethods as PathFinderMethodsV1
+    from ..qgis.path_finder_v2 import PathFinderMethods, PathFinderV2
 
     start_point = QgsPointXY(0.0, 0.0)
     end_point = QgsPointXY(10.0, 0.0)
@@ -76,8 +78,9 @@ def test_path_finder_get_poly_line_dijkstra(__line_layer, plugin_qgis_new_projec
 
 def test_path_finder_get_poly_line_processing_dijkstra(__line_layer, plugin_qgis_new_project):
 
-    from ..qgis.path_finder_v2 import PathFinderV2, PathFinderMethods
-    from ..qgis.path_finder import PathFinder, PathFinderMethods as PathFinderMethodsV1
+    from ..qgis.path_finder import PathFinder
+    from ..qgis.path_finder import PathFinderMethods as PathFinderMethodsV1
+    from ..qgis.path_finder_v2 import PathFinderMethods, PathFinderV2
 
     start_point = QgsPointXY(0.0, 0.0)
     end_point = QgsPointXY(10.0, 0.0)
@@ -97,8 +100,9 @@ def test_path_finder_get_poly_line_processing_dijkstra(__line_layer, plugin_qgis
 
 def test_path_finder_get_poly_line_shortest(__line_layer, plugin_qgis_new_project):
 
-    from ..qgis.path_finder_v2 import PathFinderV2, PathFinderMethods
-    from ..qgis.path_finder import PathFinder, PathFinderMethods as PathFinderMethodsV1
+    from ..qgis.path_finder import PathFinder
+    from ..qgis.path_finder import PathFinderMethods as PathFinderMethodsV1
+    from ..qgis.path_finder_v2 import PathFinderMethods, PathFinderV2
 
     start_point = QgsPointXY(0.0, 0.0)
     end_point = QgsPointXY(10.0, 0.0)
@@ -120,8 +124,9 @@ def test_path_finder_get_poly_line_shortest(__line_layer, plugin_qgis_new_projec
 
 def test_path_finder_get_poly_line_tracer(__line_layer, plugin_qgis_new_project):
 
-    from ..qgis.path_finder_v2 import PathFinderV2, PathFinderMethods
-    from ..qgis.path_finder import PathFinder, PathFinderMethods as PathFinderMethodsV1
+    from ..qgis.path_finder import PathFinder
+    from ..qgis.path_finder import PathFinderMethods as PathFinderMethodsV1
+    from ..qgis.path_finder_v2 import PathFinderMethods, PathFinderV2
 
     start_point = QgsPointXY(0.0, 0.0)
     end_point = QgsPointXY(10.0, 0.0)
@@ -142,8 +147,9 @@ def test_path_finder_get_poly_line_tracer(__line_layer, plugin_qgis_new_project)
 def test_path_finder_get_poly_line_dijkstra_reuse(__line_layer, plugin_qgis_new_project):
     import processing
 
-    from ..qgis.path_finder_v2 import PathFinderV2, PathFinderMethods
-    from ..qgis.path_finder import PathFinder, PathFinderMethods as PathFinderMethodsV1
+    from ..qgis.path_finder import PathFinder
+    from ..qgis.path_finder import PathFinderMethods as PathFinderMethodsV1
+    from ..qgis.path_finder_v2 import PathFinderMethods, PathFinderV2
 
     params = {"INPUT": __line_layer, "OUTPUT": "TEMPORARY_OUTPUT"}
     points_layer = processing.run("native:extractvertices", params)["OUTPUT"]
@@ -177,8 +183,8 @@ def test_path_finder_get_poly_line_dijkstra_reuse(__line_layer, plugin_qgis_new_
 
 def test_path_finder_get_fid_route(__line_layer, plugin_qgis_new_project):
 
-    from ..qgis.path_finder_v2 import PathFinderV2, PathFinderFidRouteModes
     from ..qgis.path_finder import PathFinder
+    from ..qgis.path_finder_v2 import PathFinderFidRouteModes, PathFinderV2
 
     start_point = QgsPointXY(0.0, 0.0)
     end_point = QgsPointXY(10.0, 0.0)
@@ -263,8 +269,8 @@ def test_path_finder_compare_get_fid_route(plugin_qgis_new_project):
 
     """
 
-    from ..qgis.path_finder_v2 import PathFinderV2, PathFinderMethods
     from ..qgis.path_finder import PathFinder
+    from ..qgis.path_finder_v2 import PathFinderMethods, PathFinderV2
 
     geojson = (Path(__file__).parent / "test_path_finder_v2.geojson").as_posix()
     layer = QgsVectorLayer(geojson, "test", "ogr")

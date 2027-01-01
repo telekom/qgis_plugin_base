@@ -2,9 +2,9 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-import pytest
 import sys
 
+import pytest
 
 skipif_no_python_exe = pytest.mark.skipif(
     not sys.executable.endswith("python.exe") or not sys.platform == "win32",

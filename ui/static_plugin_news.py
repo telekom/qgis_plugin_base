@@ -4,13 +4,13 @@
 
 import webbrowser
 
-from qgis.PyQt.QtWidgets import QMainWindow, QTextEdit, QMessageBox
-from qgis.PyQt.QtGui import QCloseEvent
 from qgis.PyQt.QtCore import Qt
+from qgis.PyQt.QtGui import QCloseEvent
 from qgis.PyQt.QtNetwork import QNetworkReply
+from qgis.PyQt.QtWidgets import QMainWindow, QMessageBox, QTextEdit
 
-from .base_class import UiModuleBase, ModuleBase
 from ..qgis.qgis_network_requests import get
+from .base_class import ModuleBase, UiModuleBase
 
 FORM_CLASS, _ = UiModuleBase.get_uic_classes(__file__)
 

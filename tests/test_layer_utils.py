@@ -3,13 +3,12 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 import pytest
-
 from qgis.core import QgsFeature, QgsField, QgsGeometry, QgsVectorLayer
 from qgis.PyQt.QtCore import QVariant
 from qgis.PyQt.QtWidgets import QProgressBar
 
-from .fixtures import plugin_qgis_new_project
 from ..qgis.layer_utils import get_orthogonal_split_layer, get_singled_line_layer
+from .fixtures import plugin_qgis_new_project
 
 
 def test_get_field_errors_by_fields(plugin_qgis_new_project):

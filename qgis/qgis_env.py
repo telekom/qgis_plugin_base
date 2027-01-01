@@ -2,17 +2,14 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-import sys
 import secrets
-
+import sys
 from pathlib import Path
+from typing import Optional
 
 from qgis.core import QgsApplication
 from qgis.testing.mocked import get_iface
-
-from qgis.utils import updateAvailablePlugins, isPluginLoaded, startPlugin, loadPlugin
-
-from typing import Optional
+from qgis.utils import isPluginLoaded, loadPlugin, startPlugin, updateAvailablePlugins
 
 from .functions import get_prefix_path
 

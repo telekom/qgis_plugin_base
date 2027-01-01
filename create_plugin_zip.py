@@ -4,10 +4,9 @@
 
 import hashlib
 import os
-
 from pathlib import Path
 from typing import List, Optional
-from zipfile import ZipFile, ZIP_DEFLATED
+from zipfile import ZIP_DEFLATED, ZipFile
 
 from .functions import get_files
 

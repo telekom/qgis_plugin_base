@@ -5,8 +5,8 @@
 from typing import Optional
 
 from qgis.core import QgsApplication
-from qgis.PyQt.QtWidgets import QProgressBar, QDialog, QWidget, QGridLayout, QSizePolicy, QLabel
 from qgis.PyQt.QtCore import Qt
+from qgis.PyQt.QtWidgets import QDialog, QGridLayout, QLabel, QProgressBar, QSizePolicy, QWidget
 
 
 class DoubleProgressDialog(QDialog):

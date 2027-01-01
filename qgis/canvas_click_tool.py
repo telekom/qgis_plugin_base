@@ -2,9 +2,8 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-from qgis.gui import QgsMapMouseEvent, QgsMapTool, QgsMapCanvas
 from qgis.core import QgsMapLayer, QgsPointXY
-
+from qgis.gui import QgsMapCanvas, QgsMapMouseEvent, QgsMapTool
 from qgis.PyQt.QtCore import Qt, pyqtSignal
 
 

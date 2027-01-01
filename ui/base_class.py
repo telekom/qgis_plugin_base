@@ -9,17 +9,20 @@ import inspect
 import json
 import logging
 import os.path
-import sip
 import sys
 import time
-
 from pathlib import Path
+from re import fullmatch, search
+from typing import Any, Callable, Dict, List, Optional, Tuple, Type, Union
+from xml.sax.saxutils import escape
+
+import sip
 from pyplugin_installer import installer as pyplugin_installer
 from qgis.core import Qgis, QgsApplication, QgsLocatorFilter, QgsMapLayer, QgsNetworkAccessManager, QgsSettings
 from qgis.gui import QgisInterface, QgsFileWidget
 from qgis.PyQt import uic
-from qgis.PyQt.QtCore import pyqtBoundSignal, pyqtSignal, QCoreApplication, QMetaObject, QObject, QTranslator, QUrl
-from qgis.PyQt.QtGui import QCursor, QDesktopServices, QIcon, QAction
+from qgis.PyQt.QtCore import QCoreApplication, QMetaObject, QObject, QTranslator, QUrl, pyqtBoundSignal, pyqtSignal
+from qgis.PyQt.QtGui import QAction, QCursor, QDesktopServices, QIcon
 from qgis.PyQt.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -48,19 +51,16 @@ from qgis.PyQt.QtWidgets import (
     QWidget,
 )
 from qgis.PyQt.QtXml import QDomDocument, QDomElement
-from re import fullmatch, search
-from typing import Any, Callable, Dict, List, Optional, Tuple, Type, Union
-from xml.sax.saxutils import escape
 
+from ..constants import ACCESSIBILITY_DEFAULT_COLOR, FILE_ENDINGS_PY_TO_UI
+from ..qgis.functions import get_qgis_setting
+from ..qgis.qgis_env import activate_processing_plugin
+from ..version import Version
 from .base_logging import Logging
 from .functions import get_expected_plugin_folder_name, get_relative_path
 from .signal_connection import Connection
 from .typing_ import MB, PLUGIN, UIMB
 from .widgets import apply_widget_options, is_widget_compatible
-from ..constants import ACCESSIBILITY_DEFAULT_COLOR, FILE_ENDINGS_PY_TO_UI
-from ..qgis.functions import get_qgis_setting
-from ..qgis.qgis_env import activate_processing_plugin
-from ..version import Version
 
 
 class ModuleBase(Logging):

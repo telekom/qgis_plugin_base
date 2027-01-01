@@ -3,8 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 import pytest
-
-from qgis.core import QgsVectorLayer, QgsFeature, QgsGeometry
+from qgis.core import QgsFeature, QgsGeometry, QgsVectorLayer
 from qgis.PyQt.QtCore import QVariant
 
 from .fixtures import plugin_qgis_new_project
@@ -17,7 +16,7 @@ def __get_new_feature(wkt: str):
 
 
 def test_gap_finder_wkt_equal(plugin_qgis_new_project):
-    from ..qgis.gap_finder import GapFinder, CheckTypes
+    from ..qgis.gap_finder import CheckTypes, GapFinder
 
     # create test data first (layer in meter units)
     layer = QgsVectorLayer("LineString?crs=epsg:25832", "test", "memory")
@@ -56,7 +55,7 @@ def test_gap_finder_wkt_equal(plugin_qgis_new_project):
 
 @pytest.mark.parametrize("reverse", [False, True])
 def test_connected_endpoint_can_be_reported_in_two_gaps(plugin_qgis_new_project, reverse):
-    from ..qgis.gap_finder import GapFinder, CheckTypes
+    from ..qgis.gap_finder import CheckTypes, GapFinder
 
     layer = QgsVectorLayer("LineString?crs=epsg:25832", "test", "memory")
     routes = [
@@ -82,7 +81,7 @@ def test_connected_endpoint_can_be_reported_in_two_gaps(plugin_qgis_new_project,
 
 
 def test_endpoints_below_minimum_do_not_hide_gap_between_neighbors(plugin_qgis_new_project):
-    from ..qgis.gap_finder import GapFinder, CheckTypes
+    from ..qgis.gap_finder import CheckTypes, GapFinder
 
     layer = QgsVectorLayer("LineString?crs=epsg:25832", "test", "memory")
     for wkt in [
@@ -102,7 +101,7 @@ def test_endpoints_below_minimum_do_not_hide_gap_between_neighbors(plugin_qgis_n
 
 
 def test_gap_finder_on_segment(plugin_qgis_new_project):
-    from ..qgis.gap_finder import GapFinder, CheckTypes
+    from ..qgis.gap_finder import CheckTypes, GapFinder
 
     # create test data first (layer in meter units)
     layer = QgsVectorLayer("LineString?crs=epsg:25832", "test", "memory")
@@ -134,7 +133,7 @@ def test_gap_finder_on_segment(plugin_qgis_new_project):
 
 def test_gap_finder_overlapping(plugin_qgis_new_project):
 
-    from ..qgis.gap_finder import GapFinder, CheckTypes
+    from ..qgis.gap_finder import CheckTypes, GapFinder
 
     # create test data first (layer in meter units)
     layer = QgsVectorLayer("LineString?crs=epsg:25832", "test", "memory")

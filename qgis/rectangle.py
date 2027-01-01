@@ -4,7 +4,7 @@
 
 from typing import List
 
-from qgis.core import QgsRectangle, QgsGeometry, QgsCoordinateReferenceSystem, QgsVectorLayer
+from qgis.core import QgsCoordinateReferenceSystem, QgsGeometry, QgsRectangle, QgsVectorLayer
 
 from .geometry import transform_geometry
 

@@ -4,23 +4,23 @@
 
 from typing import Optional
 
-from qgis.PyQt.QtCore import Qt, pyqtSignal
-from qgis.PyQt.QtGui import QColor, QMouseEvent
 from qgis.core import (
-    QgsVectorLayer,
     Qgis,
-    QgsRectangle,
-    QgsPointXY,
-    QgsGeometry,
-    QgsProject,
     QgsApplication,
+    QgsGeometry,
+    QgsPointXY,
+    QgsProject,
+    QgsRectangle,
+    QgsVectorLayer,
     QgsWkbTypes,
 )
 from qgis.gui import QgisInterface, QgsMapCanvas, QgsMapTool, QgsRubberBand
+from qgis.PyQt.QtCore import Qt, pyqtSignal
+from qgis.PyQt.QtGui import QColor, QMouseEvent
 
+from .geometry import transform_geometry
 from .plot_layer import PlotLayer, PlotPage
 from .plot_layout import PlotLayout
-from .geometry import transform_geometry
 
 
 class PlotPageMapTool(QgsMapTool):

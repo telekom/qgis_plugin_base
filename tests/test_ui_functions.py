@@ -4,11 +4,10 @@
 """Test UI and plugin path utility functions."""
 
 import os
-
 from pathlib import Path
 
-from .fixtures import plugin_qgis_new_project
 from ..ui.functions import is_installed_in_qgis_plugin_folder
+from .fixtures import plugin_qgis_new_project
 
 
 def test_is_installed_in_qgis_plugin_folder_os_environ_qgis_plugins(plugin_qgis_new_project):

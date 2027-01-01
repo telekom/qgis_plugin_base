@@ -3,19 +3,18 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Tests for the plugin version lookup and the version error dialog."""
 
-import logging
-import pytest
 import base64
-
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from threading import Thread
-
+import logging
 from dataclasses import FrozenInstanceError
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from qgis.core import QgsApplication, QgsAuthMethodConfig
-from qgis.PyQt.QtNetwork import QNetworkReply
+from threading import Thread
 from types import SimpleNamespace
 from unittest.mock import Mock
+
+import pytest
+from qgis.core import QgsApplication, QgsAuthMethodConfig
+from qgis.PyQt.QtNetwork import QNetworkReply
 
 from ..constants import VersionError, VersionInfo
 from ..ui import base_class, base_plugin

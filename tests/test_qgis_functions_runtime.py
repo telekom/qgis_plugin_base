@@ -3,9 +3,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Behavioral tests for QGIS distance, filter, and feature-query utilities."""
 
-import pytest
 from typing import Tuple
 
+import pytest
 from qgis.core import (
     NULL,
     QgsCoordinateReferenceSystem,
@@ -18,7 +18,6 @@ from qgis.core import (
 )
 from qgis.gui import QgsMapCanvas
 
-from .fixtures import plugin_qgis_new_project
 from ..qgis.functions import (
     convert_meter_to_units,
     get_nearest_neighbor,
@@ -33,6 +32,7 @@ from ..qgis.layer_features import (
     get_fids_from_poly_line,
     get_intersecting_features,
 )
+from .fixtures import plugin_qgis_new_project
 
 
 def _line_layer_with_segments() -> Tuple[QgsVectorLayer, Tuple[int, int]]:

@@ -4,7 +4,6 @@
 """Generate page rectangles covering a collection of geometries."""
 
 import math
-
 from bisect import bisect_right
 from dataclasses import dataclass
 from itertools import pairwise

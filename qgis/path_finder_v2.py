@@ -4,12 +4,11 @@
 
 """Find routes and feature IDs on line-based network layers."""
 
-import processing
-
 from collections import deque
 from enum import auto
 from typing import Any, Callable, Deque, Dict, List, Optional, Set, Tuple
 
+import processing
 from qgis.analysis import (
     QgsGraphAnalyzer,
     QgsGraphBuilder,

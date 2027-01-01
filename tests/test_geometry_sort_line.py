@@ -3,14 +3,13 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 import pytest
-
-from qgis.core import QgsGeometry, QgsFeature, QgsPointXY
+from qgis.core import QgsFeature, QgsGeometry, QgsPointXY
 
 from .fixtures import plugin_qgis_new_project
 
 
 def test_get_neighbor_type(plugin_qgis_new_project):
-    from ..qgis.geometry_sort_line import get_neighbor_type, N_LEFT, N_RIGHT, N_LEFT_REVERSED, N_RIGHT_REVERSED
+    from ..qgis.geometry_sort_line import N_LEFT, N_LEFT_REVERSED, N_RIGHT, N_RIGHT_REVERSED, get_neighbor_type
 
     """
                          geom_4

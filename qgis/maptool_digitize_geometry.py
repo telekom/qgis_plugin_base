@@ -2,31 +2,31 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-from typing import Optional, List
+from typing import List, Optional
 
 from qgis.core import (
-    QgsVectorLayer,
-    QgsGeometry,
-    QgsFeature,
-    QgsWkbTypes,
     Qgis,
+    QgsFeature,
+    QgsGeometry,
     QgsPoint,
-    QgsProject,
-    QgsPointXY,
     QgsPointLocator,
+    QgsPointXY,
+    QgsProject,
+    QgsVectorLayer,
+    QgsWkbTypes,
 )
 from qgis.gui import (
-    QgsMapToolDigitizeFeature,
-    QgsMapCanvas,
-    QgsAdvancedDigitizingDockWidget,
-    QgsMapMouseEvent,
     QgisInterface,
+    QgsAdvancedDigitizingDockWidget,
+    QgsMapCanvas,
+    QgsMapMouseEvent,
     QgsMapTool,
+    QgsMapToolDigitizeFeature,
 )
 from qgis.PyQt.QtCore import Qt, pyqtSignal
 
-from .locator_match_filters import BaseMatchFilter
 from .geometry import is_point_in_polylist
+from .locator_match_filters import BaseMatchFilter
 
 
 class MapToolDigitizeFeature(QgsMapToolDigitizeFeature):

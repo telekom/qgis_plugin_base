@@ -2,13 +2,12 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-from qgis.gui import QgsMapTool, QgsVertexMarker, QgsRubberBand, QgsMapCanvas
-from qgis.core import QgsGeometry, QgsVectorLayer, QgsPointXY, QgsWkbTypes
-
-from qgis.PyQt.QtGui import QColor, QFont
-from qgis.PyQt.QtCore import Qt, QPointF
-
 from typing import Optional, Union
+
+from qgis.core import QgsGeometry, QgsPointXY, QgsVectorLayer, QgsWkbTypes
+from qgis.gui import QgsMapCanvas, QgsMapTool, QgsRubberBand, QgsVertexMarker
+from qgis.PyQt.QtCore import QPointF, Qt
+from qgis.PyQt.QtGui import QColor, QFont
 
 from .canvas_item import TextItemWithStroke
 

@@ -9,7 +9,6 @@ import pytest
 
 from ..ui.validate_ui_file import validate_file
 
-
 IGNORE_NAME_PROPERTY = '<property name="ignore_ui_file_validation_object_name" stdset="0"><string/></property>'
 NESTED_IGNORE_NAME_PROPERTY = (
     '<layout class="QVBoxLayout" name="verticalLayout"><item>'

@@ -8,8 +8,8 @@ from qgis.gui import QgsMapCanvas, QgsMapTool
 from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtTest import QTest
 
-from .fixtures import plugin_qgis_new_project
 from ..qgis.canvas_click_tool import MapClickTool
+from .fixtures import plugin_qgis_new_project
 
 
 def test_left_click_emits_map_coordinate_and_restores_previous_tool(plugin_qgis_new_project: None):

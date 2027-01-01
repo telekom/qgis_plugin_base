@@ -4,51 +4,48 @@
 
 import math
 import os
-from pathlib import Path
-
 from datetime import datetime
-
-from qgis.PyQt.QtGui import QColor, QFont
-from qgis.PyQt.QtCore import QObject, pyqtSignal, QTranslator, QCoreApplication
+from pathlib import Path
+from typing import Dict, List, Tuple, Union
 
 from qgis.core import (
-    QgsProject,
-    QgsPrintLayout,
-    QgsUnitTypes,
-    QgsLayoutItemPage,
+    Qgis,
+    QgsApplication,
+    QgsFeature,
+    QgsFillSymbol,
+    QgsGeometry,
+    QgsLayerTree,
+    QgsLayoutExporter,
+    QgsLayoutFrame,
     QgsLayoutItem,
-    QgsLayoutItemScaleBar,
-    QgsLayoutItemMap,
-    QgsLayoutItemPicture,
     QgsLayoutItemLabel,
     QgsLayoutItemLegend,
+    QgsLayoutItemMap,
+    QgsLayoutItemPage,
+    QgsLayoutItemPicture,
+    QgsLayoutItemPolyline,
+    QgsLayoutItemScaleBar,
+    QgsLayoutItemShape,
+    QgsLayoutPoint,
+    QgsLayoutRenderContext,
+    QgsLayoutSize,
     QgsLayoutUtils,
-    QgsLayerTree,
     QgsLegendModel,
     QgsLegendStyle,
     QgsMapLayer,
-    QgsLayoutPoint,
-    QgsFeature,
+    QgsPrintLayout,
+    QgsProject,
     QgsRectangle,
-    QgsGeometry,
-    QgsLayoutItemPolyline,
-    QgsLayoutItemShape,
-    QgsLayoutSize,
-    QgsFillSymbol,
-    QgsLayoutExporter,
-    QgsLayoutFrame,
-    QgsLayoutRenderContext,
-    QgsApplication,
     QgsTextFormat,
-    Qgis,
+    QgsUnitTypes,
 )
+from qgis.PyQt.QtCore import QCoreApplication, QObject, QTranslator, pyqtSignal
+from qgis.PyQt.QtGui import QColor, QFont
 
-from typing import Dict, Tuple, Union, List
-
-from .rectangle import polygon_to_rectangle
 from .geometry import is_geometry_valid
 from .plot_layer import PlotLayer, PlotPage
 from .plot_layout_templates import PlotLayoutTemplates
+from .rectangle import polygon_to_rectangle
 
 
 class PrintLayout(QObject):

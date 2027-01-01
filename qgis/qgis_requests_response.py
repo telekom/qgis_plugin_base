@@ -7,8 +7,7 @@
 import json
 
 from qgis.core import QgsNetworkReplyContent
-from qgis.PyQt.QtNetwork import QNetworkRequest, QNetworkReply
-
+from qgis.PyQt.QtNetwork import QNetworkReply, QNetworkRequest
 from requests.compat import chardet
 from requests.structures import CaseInsensitiveDict
 

@@ -4,7 +4,7 @@
 
 from typing import List, Tuple
 
-from qgis.core import QgsVectorLayer, QgsEditError, QgsPointXY, QgsGeometry
+from qgis.core import QgsEditError, QgsGeometry, QgsPointXY, QgsVectorLayer
 
 from .geometry import get_polyline, is_point_in_polylist
 from .poly_line_wrapper import PolylineWrapper

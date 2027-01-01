@@ -4,10 +4,10 @@
 
 from typing import List
 
-from qgis.core import QgsPointXY, QgsCoordinateReferenceSystem, QgsGeometry
+from qgis.core import QgsCoordinateReferenceSystem, QgsGeometry, QgsPointXY
 
-from .geometry import is_point_on_segment
 from .functions import get_distance_area
+from .geometry import is_point_on_segment
 
 
 class PolylineWrapper:

@@ -12,8 +12,8 @@ import traceback
 if os.name == "nt":
     # Windows platform, win32 might by available
     try:
-        import win32process
         import win32api
+        import win32process
     except ModuleNotFoundError:
         win32process = None
         win32api = None
@@ -22,21 +22,22 @@ else:
     win32api = None
 
 from pathlib import Path
+from typing import List, Optional, Tuple, Union
+
 from qgis.core import Qgis, QgsApplication, QgsSettings
 from qgis.gui import QgsRubberBand, QgsVertexMarker
-from qgis.PyQt.QtCore import pyqtSignal, QObject, Qt, QTimer
+from qgis.PyQt.QtCore import QObject, Qt, QTimer, pyqtSignal
 from qgis.PyQt.QtGui import QGuiApplication
 from qgis.PyQt.QtNetwork import QNetworkReply
 from qgis.PyQt.QtWidgets import QMenu, QMessageBox, QTabWidget
 from qgis.PyQt.QtXml import QDomDocument
-from typing import List, Optional, Tuple, Union
 
-from .base_class import ModuleBase
-from .functions import get_expected_plugin_folder_name, get_expected_plugin_path, is_installed_in_qgis_plugin_folder
 from ..constants import UPDATE_HINT_COMPILED, VersionError, VersionInfo
 from ..qgis.qgis_network_requests import get
 from ..qgis.qgis_requests_response import QgisResponse
 from ..version import Version
+from .base_class import ModuleBase
+from .functions import get_expected_plugin_folder_name, get_expected_plugin_path, is_installed_in_qgis_plugin_folder
 
 
 class Plugin(ModuleBase, QObject):

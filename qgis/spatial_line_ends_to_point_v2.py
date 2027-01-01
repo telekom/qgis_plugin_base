@@ -2,28 +2,27 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-from typing import Optional, List, Tuple, Union, Dict
-
-from qgis.PyQt.QtCore import QVariant
+from typing import Dict, List, Optional, Tuple, Union
 
 from qgis.core import (
-    QgsVectorLayer,
-    QgsFeatureRequest,
-    QgsPointXY,
-    QgsSpatialIndex,
-    QgsFeatureIterator,
+    QgsCoordinateReferenceSystem,
     QgsFeature,
-    QgsFields,
+    QgsFeatureIterator,
+    QgsFeatureRequest,
+    QgsFeedback,
     QgsField,
+    QgsFields,
     QgsGeometry,
     QgsPoint,
-    QgsCoordinateReferenceSystem,
-    QgsFeedback,
+    QgsPointXY,
+    QgsSpatialIndex,
+    QgsVectorLayer,
 )
+from qgis.PyQt.QtCore import QVariant
 
-from .geometry import get_multi_polyline, is_line_geometry_valid
 from ..constants import EPSILON, TO_STRING_PREC
 from ..enum_ import Enum
+from .geometry import get_multi_polyline, is_line_geometry_valid
 
 
 # QObject is not inheritable here (fighting with the QgsSpatialIndex)

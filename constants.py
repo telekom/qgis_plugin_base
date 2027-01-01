@@ -4,13 +4,11 @@
 """Shared constants and data classes of the plugin base."""
 
 import re
-
 from dataclasses import dataclass
 from typing import Optional
 from xml.sax.saxutils import escape
 
 from .version import Version
-
 
 FILE_ENDINGS_PY_TO_UI = (".py", ".cp312-win_amd64.pyd")
 FILE_ENDINGS_RE_PATTERN = "|".join(map(escape, FILE_ENDINGS_PY_TO_UI))

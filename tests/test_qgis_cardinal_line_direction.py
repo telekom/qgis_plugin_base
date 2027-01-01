@@ -3,16 +3,15 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 import pytest
+from qgis.core import QgsFeature, QgsGeometry, QgsPointXY, QgsVectorLayer
 
-from qgis.core import QgsPointXY, QgsGeometry, QgsFeature, QgsVectorLayer
-
-from .fixtures import plugin_qgis_new_project
 from ..qgis.cardinal_line_direction import (
+    circular_mean_cardinal_direction_numbers,
     get_cardinal_direction,
     get_direction_number_from_degree,
     get_outgoing_cardinal_direction_for_point,
-    circular_mean_cardinal_direction_numbers,
 )
+from .fixtures import plugin_qgis_new_project
 
 CENTER = (1331231.412915, 6712613.907331)
 LINE_0 = [[CENTER, (1331232.412915, 6712623.907331)]]  # North

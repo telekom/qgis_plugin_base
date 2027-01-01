@@ -2,12 +2,10 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
+import datetime as dt
 import json
 import logging
-import datetime as dt
-
 from pathlib import Path
-
 from typing import Union, override
 
 # https://docs.python.org/3/library/logging.html#logrecord-attributes

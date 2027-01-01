@@ -2,11 +2,10 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-import time
 import logging
-
-from typing import Callable, Optional
+import time
 from functools import partial
+from typing import Callable, Optional
 
 
 class Connection:

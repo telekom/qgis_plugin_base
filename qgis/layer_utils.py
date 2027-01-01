@@ -3,26 +3,25 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 import os
-import processing
-
 from typing import List, Optional
 
+import processing
 from qgis.core import (
-    QgsVectorLayer,
-    QgsProject,
-    QgsWkbTypes,
-    QgsField,
     QgsFeature,
-    QgsGeometry,
     QgsFeatureRequest,
-    QgsPointXY,
     QgsFeatureSink,
+    QgsField,
+    QgsGeometry,
+    QgsPointXY,
+    QgsProject,
+    QgsVectorLayer,
+    QgsWkbTypes,
 )
 from qgis.PyQt.QtCore import QVariant
 from qgis.PyQt.QtWidgets import QLabel, QProgressBar
 
+from ..constants import EPSILON, RADIUS_BUFFER
 from .geometry import get_multi_polyline, is_feat_geometry_valid
-from ..constants import RADIUS_BUFFER, EPSILON
 
 
 def change_layer_epsg(src_layer: QgsVectorLayer, target_epsg: str = "EPSG:3857"):

@@ -8,9 +8,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
 from typing import Any, Dict
 
-from .fixtures import plugin_qgis_new_project
 from ..qgis.qgis_network_requests import get, post
 from ..qgis.qgis_requests_response import RequestError
+from .fixtures import plugin_qgis_new_project
 
 
 class _LocalRequestHandler(BaseHTTPRequestHandler):

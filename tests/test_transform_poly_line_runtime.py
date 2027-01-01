@@ -6,12 +6,11 @@
 from typing import List
 
 import pytest
-
 from qgis.core import QgsFeature, QgsGeometry, QgsPointXY, QgsVectorLayer
 
-from .fixtures import plugin_qgis_new_project
 from ..exceptions import PreparationError
 from ..qgis.transform_poly_line import TransformPolyline
+from .fixtures import plugin_qgis_new_project
 
 
 def _line_layer(wkts: List[str]) -> QgsVectorLayer:

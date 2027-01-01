@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-from qgis.core import QgsWkbTypes, NULL
+from qgis.core import NULL, QgsWkbTypes
 from qgis.PyQt.QtCore import QVariant
 
 PLOT_PAGES = {

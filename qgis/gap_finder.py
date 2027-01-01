@@ -24,9 +24,9 @@ from qgis.core import (
 )
 from qgis.PyQt.QtCore import QObject, QVariant, pyqtSignal
 
+from ..constants import EPSILON
 from .geometry import get_polyline, is_point_on_line
 from .spatial_line_ends_to_point_v2 import LineEndsToPointSpatialIndexV2
-from ..constants import EPSILON
 
 
 class CheckTypes(Enum):

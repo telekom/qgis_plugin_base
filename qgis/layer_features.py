@@ -2,28 +2,28 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-from qgis.core import (
-    QgsVectorLayer,
-    QgsPointXY,
-    QgsFeatureRequest,
-    QgsRectangle,
-    QgsSpatialIndex,
-    QgsFeature,
-    QgsGeometry,
-)
-
 from typing import List, Optional, Tuple
 
+from qgis.core import (
+    QgsFeature,
+    QgsFeatureRequest,
+    QgsGeometry,
+    QgsPointXY,
+    QgsRectangle,
+    QgsSpatialIndex,
+    QgsVectorLayer,
+)
+
+from ..constants import EPSILON
 from .geometry import (
+    get_point,
     get_polyline,
     is_point_on_line,
     remove_duplicated_ranges,
-    get_point,
-    transform_point,
     transform_geometry,
+    transform_point,
 )
 from .geometry_sort_line import sort_lines_features
-from ..constants import EPSILON
 
 
 def get_feature_ids_spatial_poly(

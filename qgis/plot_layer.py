@@ -4,29 +4,27 @@
 
 import json
 import os
-
 from pathlib import Path
+from typing import Dict, List, Optional, Union
 
-from qgis.PyQt.QtCore import pyqtSignal, QObject
 from qgis.core import (
-    QgsVectorLayer,
-    QgsFeature,
-    QgsVectorFileWriter,
+    NULL,
     QgsCoordinateReferenceSystem,
-    QgsProject,
+    QgsCoordinateTransform,
+    QgsFeature,
     QgsFeatureRequest,
-    QgsVectorDataProvider,
     QgsGeometry,
     QgsMapLayer,
-    QgsCoordinateTransform,
-    NULL,
+    QgsProject,
+    QgsVectorDataProvider,
+    QgsVectorFileWriter,
+    QgsVectorLayer,
 )
+from qgis.PyQt.QtCore import QObject, pyqtSignal
 
-from typing import List, Union, Dict, Optional
-
-from .plot_config import PLOT_PAGES, PLOT_OPTIONS
 from .geopackage import GeoPackage
-from .layer import get_layer_source, create_layer_by_template
+from .layer import create_layer_by_template, get_layer_source
+from .plot_config import PLOT_OPTIONS, PLOT_PAGES
 from .project import get_layer_from_source
 
 DEFAULT_STYLE = Path(__file__).parent / "qml" / "default_plot_layer_pages_style.qml"

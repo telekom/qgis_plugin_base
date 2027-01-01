@@ -4,7 +4,6 @@
 """Generate ordered, overlapping page rectangles along input lines."""
 
 import math
-
 from dataclasses import dataclass
 from typing import List, Optional, Tuple
 

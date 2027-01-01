@@ -3,21 +3,22 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 from pathlib import Path
-from qgis.PyQt.QtXml import QDomElement
-from qgis.core import (
-    QgsPrintLayout,
-    QgsLayoutItem,
-    QgsLayoutItemMap,
-    QgsLayoutItemPicture,
-    QgsLayoutItemLegend,
-    QgsLayoutItemLabel,
-    QgsLayoutItemScaleBar,
-    QgsLayoutItemPage,
-    QgsLayoutSize,
-    QgsApplication,
-    QgsPageSize,
-)
 from typing import Dict, List, Optional, Tuple
+
+from qgis.core import (
+    QgsApplication,
+    QgsLayoutItem,
+    QgsLayoutItemLabel,
+    QgsLayoutItemLegend,
+    QgsLayoutItemMap,
+    QgsLayoutItemPage,
+    QgsLayoutItemPicture,
+    QgsLayoutItemScaleBar,
+    QgsLayoutSize,
+    QgsPageSize,
+    QgsPrintLayout,
+)
+from qgis.PyQt.QtXml import QDomElement
 
 
 class PlotLayout:

@@ -2,19 +2,19 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-from typing import Optional, List, Union
+from typing import List, Optional, Union
 
 from qgis.core import (
-    QgsVectorLayer,
+    QgsCoordinateReferenceSystem,
     QgsFeatureRequest,
     QgsPointLocator,
     QgsPointXY,
+    QgsProject,
+    QgsRectangle,
     QgsSpatialIndex,
     QgsSpatialIndexKDBush,
+    QgsVectorLayer,
     QgsWkbTypes,
-    QgsProject,
-    QgsCoordinateReferenceSystem,
-    QgsRectangle,
 )
 
 from .geometry import get_polyline, is_point_on_line, transform_point

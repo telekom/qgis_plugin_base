@@ -4,7 +4,6 @@
 """Parse and compare the numeric versions used by the plugin template."""
 
 import re
-
 from dataclasses import dataclass, field
 
 

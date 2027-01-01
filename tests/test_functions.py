@@ -3,14 +3,15 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 import os
-import pytest
 import re
 import sys
 import tempfile
-
 from pathlib import Path
 from re import compile
 
+import pytest
+
+from ..constants import URI_ERROR, URI_OS, URI_WEB
 from ..functions import (
     file_matches_pattern,
     get_python_site_version_folder_name,
@@ -18,7 +19,6 @@ from ..functions import (
     get_uri_mode,
     remove_test_results,
 )
-from ..constants import URI_OS, URI_WEB, URI_ERROR
 
 # use the root dir of the basics module
 ROOT_DIR = Path(__file__).parent.parent

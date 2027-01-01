@@ -5,31 +5,29 @@
 import importlib
 import json
 import logging
-import qgis.utils
 import sys
-
 from pathlib import Path
+from typing import Any, Dict, List, Optional, Union
 
+import qgis.utils
 from qgis.core import (
-    QgsNetworkAccessManager,
-    QgsProject,
-    QgsUnitTypes,
-    QgsGeometry,
-    QgsVectorLayer,
-    QgsPointXY,
-    QgsCoordinateReferenceSystem,
-    QgsSpatialIndex,
-    QgsFeature,
-    QgsWkbTypes,
-    QgsFeatureRequest,
-    QgsDistanceArea,
     NULL,
+    QgsCoordinateReferenceSystem,
+    QgsDistanceArea,
+    QgsFeature,
+    QgsFeatureRequest,
+    QgsGeometry,
+    QgsNetworkAccessManager,
+    QgsPointXY,
+    QgsProject,
     QgsSettings,
+    QgsSpatialIndex,
+    QgsUnitTypes,
+    QgsVectorLayer,
+    QgsWkbTypes,
 )
 from qgis.gui import QgsMapCanvas, QgsMapTool
 from qgis.PyQt.QtCore import QPoint
-
-from typing import Any, Optional, List, Union, Dict
 
 from .geometry import transform_geometry, transform_point
 

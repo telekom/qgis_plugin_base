@@ -2,10 +2,10 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-from qgis.core import QgsVectorLayer, QgsPointXY, QgsGeometry, QgsFeature
+from qgis.core import QgsFeature, QgsGeometry, QgsPointXY, QgsVectorLayer
 
-from .fixtures import plugin_qgis_new_project
 from ..qgis.geometry import get_polyline
+from .fixtures import plugin_qgis_new_project
 
 # Line vertices 0 and 2 are valid. The vertice 1 may cause issues in the processing algorithm "native:shortestpathpointtopoint"
 BROKEN_WKT_FOR_QGIS_PROCESSING = "LineString (1331285.13022258994169533 6712536.29855360370129347, 1331239.12636794336140156 6712602.7632201099768281, 1331231.41291520278900862 6712613.90733114071190357)"

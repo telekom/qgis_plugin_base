@@ -2,20 +2,18 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
+from typing import List, Optional, Tuple
+
 import processing
-
-from qgis.core import QgsFeatureRequest, QgsProject, QgsVectorLayer, QgsPointXY, QgsDistanceArea, QgsTracer
-from qgis.analysis import QgsVectorLayerDirector, QgsNetworkDistanceStrategy, QgsGraphBuilder, QgsGraphAnalyzer
-
+from qgis.analysis import QgsGraphAnalyzer, QgsGraphBuilder, QgsNetworkDistanceStrategy, QgsVectorLayerDirector
+from qgis.core import QgsDistanceArea, QgsFeatureRequest, QgsPointXY, QgsProject, QgsTracer, QgsVectorLayer
 from qgis.PyQt.QtCore import QVariant
 from qgis.PyQt.QtWidgets import QProgressBar
 
-from typing import List, Tuple, Optional
-
-from .geometry_sort_line import sort_lines_features
-from .layer_features import get_feature_ids_spatial_poly, get_feature_ids_containing
-from .geometry import get_transform, get_polyline, is_point_in_polylist, remove_duplicated_points
 from ..constants import EPSILON, EPSILON_METRES
+from .geometry import get_polyline, get_transform, is_point_in_polylist, remove_duplicated_points
+from .geometry_sort_line import sort_lines_features
+from .layer_features import get_feature_ids_containing, get_feature_ids_spatial_poly
 
 
 class PathFinderMethods:

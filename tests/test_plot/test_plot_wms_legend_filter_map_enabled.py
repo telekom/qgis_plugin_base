@@ -6,20 +6,20 @@ import tempfile
 from pathlib import Path
 
 from qgis.core import (
-    QgsRasterLayer,
+    Qgis,
+    QgsLayoutExporter,
     QgsLayoutItemLegend,
     QgsLayoutItemMap,
+    QgsLayoutPoint,
+    QgsLayoutRenderContext,
+    QgsLayoutSize,
+    QgsLayoutUtils,
+    QgsLegendStyle,
     QgsPrintLayout,
     QgsProject,
-    QgsLayoutPoint,
-    QgsUnitTypes,
-    QgsLayoutSize,
-    QgsLayoutExporter,
+    QgsRasterLayer,
     QgsRectangle,
-    QgsLegendStyle,
-    QgsLayoutRenderContext,
-    QgsLayoutUtils,
-    Qgis,
+    QgsUnitTypes,
 )
 from qgis.PyQt.QtGui import QColor, QFont
 

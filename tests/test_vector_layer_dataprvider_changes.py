@@ -3,10 +3,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 import pytest
+from qgis.core import QgsVectorDataProvider, QgsVectorLayer
 
-from qgis.core import QgsVectorLayer, QgsVectorDataProvider
-
-from .fixtures import simple_point_vector_layer, get_test_point_feature
+from .fixtures import get_test_point_feature, simple_point_vector_layer
 
 READ_ONLY = "read-only"
 WRITE = "write"

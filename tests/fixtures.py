@@ -3,8 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 import pytest
-
-from qgis.core import QgsVectorLayer, QgsFeature, QgsGeometry, QgsPointXY, QgsNetworkAccessManager, QgsSettings
+from qgis.core import QgsFeature, QgsGeometry, QgsNetworkAccessManager, QgsPointXY, QgsSettings, QgsVectorLayer
 
 from .functions import new_qgis_project
 

@@ -6,7 +6,6 @@ from qgis.PyQt.QtWidgets import QMainWindow
 
 from .base_class import UiModuleBase
 
-
 FORM_CLASS, _ = UiModuleBase.get_uic_classes(__file__)
 
 

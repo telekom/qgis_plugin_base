@@ -12,15 +12,15 @@ lxml 5.2.1 ist aus unbekannten Gründen in dieser QGIS Version defekt.
 Zuletzt mit Windows Installer für QGIS 3.40.7 getestet.
 """
 
-import pytest
 import tempfile
-import openpyxl
 from pathlib import Path
 
-from qgis.core import QgsVectorLayer, QgsProject
+import openpyxl
+import pytest
+from qgis.core import QgsProject, QgsVectorLayer
 
 from ...constants import TEMP_TEST_RESULTS
-from ...fixtures import simple_point_vector_layer, plugin_qgis_new_project
+from ...fixtures import plugin_qgis_new_project, simple_point_vector_layer
 from ...markers import skipif_no_qgis_app
 
 

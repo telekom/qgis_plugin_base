@@ -6,8 +6,8 @@
 from qgis.core import QgsFeature, QgsGeometry, QgsPointXY, QgsVectorLayer
 from qgis.PyQt.QtCore import QVariant
 
-from .fixtures import plugin_qgis_new_project
 from ..qgis.spatial_line_ends_to_point_v2 import LineEndsToPointSpatialIndexV2
+from .fixtures import plugin_qgis_new_project
 
 
 def test_debug_layer_preserves_integer_fields(plugin_qgis_new_project: None):

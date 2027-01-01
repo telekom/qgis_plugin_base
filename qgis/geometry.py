@@ -3,21 +3,20 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 import math
-
-from typing import List, Union, Optional
+from typing import List, Optional, Union
 
 from qgis.core import (
     QgsCoordinateReferenceSystem,
     QgsCoordinateTransform,
-    QgsGeometry,
-    QgsProject,
-    QgsPointXY,
-    QgsWkbTypes,
-    QgsFeature,
     QgsDistanceArea,
-    QgsPoint,
+    QgsFeature,
     QgsFeatureRequest,
+    QgsGeometry,
+    QgsPoint,
+    QgsPointXY,
+    QgsProject,
     QgsVectorLayer,
+    QgsWkbTypes,
 )
 
 from ..constants import EPSILON

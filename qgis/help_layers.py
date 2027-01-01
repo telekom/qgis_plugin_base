@@ -2,9 +2,9 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-from qgis.core import QgsProject, QgsVectorLayer, QgsMapLayer
+from typing import Dict, List, Optional
 
-from typing import List, Optional, Dict
+from qgis.core import QgsMapLayer, QgsProject, QgsVectorLayer
 
 
 class HelpLayerGroups:

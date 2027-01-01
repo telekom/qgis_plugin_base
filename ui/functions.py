@@ -2,17 +2,15 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 import os
-
 from pathlib import Path
+from typing import List, Optional
 
-from qgis.PyQt.QtWidgets import QLabel, QGroupBox
-from qgis.PyQt.QtXml import QDomElement, QDomDocument
-from qgis.PyQt import QtWidgets
 from qgis.core import QgsApplication
+from qgis.PyQt import QtWidgets
+from qgis.PyQt.QtWidgets import QGroupBox, QLabel
+from qgis.PyQt.QtXml import QDomDocument, QDomElement
 
-from typing import Optional, List
-
-from ..constants import STYLE_SHEET_NEUTRAL, STYLE_SHEET_WARNING, STYLE_SHEET_ERROR, STYLE_SHEET_SUCCESS
+from ..constants import STYLE_SHEET_ERROR, STYLE_SHEET_NEUTRAL, STYLE_SHEET_SUCCESS, STYLE_SHEET_WARNING
 
 
 def grp_visibility_changed(group: QGroupBox):
