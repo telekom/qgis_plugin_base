@@ -2,12 +2,10 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
+import datetime as dt
 import json
 import logging
-import datetime as dt
-
 from pathlib import Path
-
 from typing import Union, override
 
 # https://docs.python.org/3/library/logging.html#logrecord-attributes
@@ -45,12 +43,13 @@ FMT_KEYS = {
     "logger": "name",
     "message": "message",
     "function": "funcName",
-    "line": "lineno"
+    "line": "lineno",
 }
 
 
 class _JsonLinesLogger(logging.Formatter):
-    """ LogRecord formatter to log the LogRecords as JSONLines to the log file. """
+    """LogRecord formatter to log the LogRecords as JSONLines to the log file."""
+
     def __init__(self, *, fmt_keys: dict[str, str] | None = None):
         super().__init__()
         # set the format text keys
@@ -62,15 +61,13 @@ class _JsonLinesLogger(logging.Formatter):
         return json.dumps(message, default=str)
 
     def _prepare_log_dict(self, record: logging.LogRecord) -> dict:
-        """ Prepare the log dict and add additional information,
-            e.g., if the record has an exception.
+        """Prepare the log dict and add additional information,
+        e.g., if the record has an exception.
         """
         # values to write always
         fields = {
             "message": record.getMessage(),  # might be empty
-            "timestamp": dt.datetime.fromtimestamp(
-                record.created, tz=dt.timezone.utc
-            ).isoformat(),
+            "timestamp": dt.datetime.fromtimestamp(record.created, tz=dt.timezone.utc).isoformat(),
         }
         if record.exc_info is not None:
             # add formatted exception
@@ -84,7 +81,9 @@ class _JsonLinesLogger(logging.Formatter):
         message = {
             key: msg_val  # prefer value from the always-dict
             if (msg_val := fields.pop(val, None)) is not None  # pop the item from the always-dict
-            else getattr(record, val)  # if the always-value is evaluated like False, use the attribute from the fmt_keys
+            else getattr(
+                record, val
+            )  # if the always-value is evaluated like False, use the attribute from the fmt_keys
             for key, val in self.fmt_keys.items()
         }
         # update message with the remaining fields from the always-dict
@@ -100,11 +99,11 @@ class _JsonLinesLogger(logging.Formatter):
 
 
 class Logging:
-    """ Logging for modules (inheriting ModuleBase)
+    """Logging for modules (inheriting ModuleBase)
 
-        :param name: Name of the logger to create or to use
-        :param file_path: Filepath to write the logs to.
-                          If it is evaluated as False (empty string), is will not create a log file.
+    :param name: Name of the logger to create or to use
+    :param file_path: Filepath to write the logs to.
+                      If it is evaluated as False (empty string), is will not create a log file.
     """
 
     def __init__(self, name: str, file_path: Union[str, Path]):
@@ -123,7 +122,6 @@ class Logging:
         self.remove_all_logging_handlers()
 
         if self.__logger_file_path:
-
             # create the parent logging path, if needed
             Path(self.__logger_file_path).parent.mkdir(parents=True, exist_ok=True)
 
@@ -143,7 +141,7 @@ class Logging:
         return self.__logger_file_path
 
     def remove_all_logging_handlers(self):
-        """ Remove all existing log handlers """
+        """Remove all existing log handlers"""
         for handler in self.logger.handlers[:]:
             try:
                 handler.acquire()
@@ -160,22 +158,20 @@ class Logging:
         return self.__logger
 
     def log(self, message, *, level: int = logging.DEBUG, **kwargs):
-        """ Log to the underlying logging.Logger.
+        """Log to the underlying logging.Logger.
 
-            All other kwargs will be parsed as `extra` kwarg dict to the log method from logging.
+        All other kwargs will be parsed as `extra` kwarg dict to the log method from logging.
 
-            :param message: Message to log
-            :param level: Message level, defaults to logging.DEBUG
+        :param message: Message to log
+        :param level: Message level, defaults to logging.DEBUG
         """
         if self.logger and callable(self.logger.log):
-
             # logging with python's logging package
             self.logger.log(level, message, extra=kwargs)
 
     def unload(self):
-        """ Unloads the loaded logger and disables it (can not be restored) """
+        """Unloads the loaded logger and disables it (can not be restored)"""
 
         # remove all loggers
         self.remove_all_logging_handlers()
         self.__logger = None
-

@@ -5,7 +5,6 @@
 
 import re
 import sqlite3
-
 from enum import Enum
 from itertools import groupby
 from operator import itemgetter
@@ -13,7 +12,7 @@ from typing import Dict, List, NamedTuple, Optional, Tuple, Union
 
 
 class DifferenceKind(Enum):
-    """ Identify whether an expected object is missing, extra or changed. """
+    """Identify whether an expected object is missing, extra or changed."""
 
     MISSING = "missing"
     EXTRA = "extra"
@@ -21,10 +20,10 @@ class DifferenceKind(Enum):
 
 
 class TableDifference(NamedTuple):
-    """ Identify a missing or extra table.
+    """Identify a missing or extra table.
 
-        :param kind: kind of difference
-        :param name: table name
+    :param kind: kind of difference
+    :param name: table name
     """
 
     kind: DifferenceKind
@@ -32,12 +31,12 @@ class TableDifference(NamedTuple):
 
 
 class ColumnDifference(NamedTuple):
-    """ Identify a missing column definition.
+    """Identify a missing column definition.
 
-        :param kind: kind of difference
-        :param table: table name
-        :param name: column name
-        :param data_type: expected SQLite column type
+    :param kind: kind of difference
+    :param table: table name
+    :param name: column name
+    :param data_type: expected SQLite column type
     """
 
     kind: DifferenceKind
@@ -47,14 +46,14 @@ class ColumnDifference(NamedTuple):
 
 
 class IndexDefinition(NamedTuple):
-    """ Describe the SQLite properties that determine an index definition.
+    """Describe the SQLite properties that determine an index definition.
 
-        :param table: table name
-        :param unique: whether the index enforces uniqueness
-        :param origin: SQLite index origin
-        :param partial: whether the index is partial
-        :param columns: ordered key names, sort directions, collations and expression flags
-        :param expression: normalized SQL tokens for expressions and partial index conditions
+    :param table: table name
+    :param unique: whether the index enforces uniqueness
+    :param origin: SQLite index origin
+    :param partial: whether the index is partial
+    :param columns: ordered key names, sort directions, collations and expression flags
+    :param expression: normalized SQL tokens for expressions and partial index conditions
     """
 
     table: str
@@ -66,13 +65,13 @@ class IndexDefinition(NamedTuple):
 
 
 class IndexDifference(NamedTuple):
-    """ Identify a missing, extra or differently defined index.
+    """Identify a missing, extra or differently defined index.
 
-        :param kind: kind of difference
-        :param name: SQLite index name
-        :param expected: template definition, if present
-        :param actual: checked database definition, if present
-        :param automatic: whether SQLite generated the index name
+    :param kind: kind of difference
+    :param name: SQLite index name
+    :param expected: template definition, if present
+    :param actual: checked database definition, if present
+    :param automatic: whether SQLite generated the index name
     """
 
     kind: DifferenceKind
@@ -83,12 +82,12 @@ class IndexDifference(NamedTuple):
 
 
 class ValidateSqlite3File:
-    """ Validates a new DB has the same tables and columns with an DB template.
+    """Validates a new DB has the same tables and columns with an DB template.
 
-        .. code-block:: python
+    .. code-block:: python
 
-            # tests if `validate.db` has same tables, columns defined in `file.db`
-            differences = ValidateSqlite3File.compare("main/file.db", "to/validate.db")
+        # tests if `validate.db` has same tables, columns defined in `file.db`
+        differences = ValidateSqlite3File.compare("main/file.db", "to/validate.db")
     """
 
     GET_TABLES = """SELECT name FROM sqlite_master WHERE type ='table' AND name NOT LIKE 'sqlite_%';"""
@@ -96,12 +95,12 @@ class ValidateSqlite3File:
 
     @classmethod
     def compare(cls, template_db_file: str, check_db_file: str) -> List[Union[TableDifference, ColumnDifference]]:
-        """ Compare table and column definitions against the template.
+        """Compare table and column definitions against the template.
 
-            :param template_db_file: path to master db
-            :param check_db_file: path to db to validate
+        :param template_db_file: path to master db
+        :param check_db_file: path to db to validate
 
-            :return: differences from the first failing check, or an empty list
+        :return: differences from the first failing check, or an empty list
         """
         schema_differences: List[Union[TableDifference, ColumnDifference]] = []
         missing_tables = cls.compare_tables(template_db_file, check_db_file)
@@ -121,7 +120,6 @@ class ValidateSqlite3File:
         con_template.close()
 
         for table in template_tables:
-
             differences = cls.compare_columns(template_db_file, check_db_file, table[0])
             if differences:
                 schema_differences.extend(differences)
@@ -131,12 +129,12 @@ class ValidateSqlite3File:
 
     @classmethod
     def compare_tables(cls, template_db_file: str, check_db_file: str) -> List[TableDifference]:
-        """ Compare whether the tables of the template are also in the new database.
+        """Compare whether the tables of the template are also in the new database.
 
-            :param template_db_file: path to master db
-            :param check_db_file: path to db to validate
+        :param template_db_file: path to master db
+        :param check_db_file: path to db to validate
 
-            :return: missing table definitions
+        :return: missing table definitions
         """
 
         template_tables_list = []
@@ -167,13 +165,13 @@ class ValidateSqlite3File:
 
     @classmethod
     def compare_columns(cls, template_db_file: str, check_db_file: str, name: str) -> List[ColumnDifference]:
-        """ Compare whether template column definitions are also in the checked database.
+        """Compare whether template column definitions are also in the checked database.
 
-            :param template_db_file: path to master db
-            :param check_db_file: path to db to validate
-            :param name: table name
+        :param template_db_file: path to master db
+        :param check_db_file: path to db to validate
+        :param name: table name
 
-            :return: missing column definitions
+        :return: missing column definitions
         """
 
         template_columns_list = []
@@ -205,12 +203,12 @@ class ValidateSqlite3File:
 
     @staticmethod
     def compare_indexes(template: sqlite3.Connection, project: sqlite3.Connection) -> List[IndexDifference]:
-        """ Compare all index definitions, ignoring SQLite-generated index names.
+        """Compare all index definitions, ignoring SQLite-generated index names.
 
-            :param template: open template database connection
-            :param project: open project database connection
+        :param template: open template database connection
+        :param project: open project database connection
 
-            :return: detailed differences, or an empty list if the indexes match
+        :return: detailed differences, or an empty list if the indexes match
         """
         expected, expected_auto = _get_indexes(template)
         actual, actual_auto = _get_indexes(project)
@@ -244,16 +242,13 @@ _SQL_TOKEN = re.compile(
 
 
 def _index_expression(sql: str) -> Tuple[str, ...]:
-    """ Normalize the indexed expressions and WHERE clause without changing quoted values.
+    """Normalize the indexed expressions and WHERE clause without changing quoted values.
 
-        :param sql: SQLite CREATE INDEX statement
+    :param sql: SQLite CREATE INDEX statement
 
-        :return: normalized SQL tokens starting with the indexed expressions
+    :return: normalized SQL tokens starting with the indexed expressions
     """
-    tokens = [
-        token for token in _SQL_TOKEN.findall(sql)
-        if not token.isspace() and not token.startswith(("--", "/*"))
-    ]
+    tokens = [token for token in _SQL_TOKEN.findall(sql) if not token.isspace() and not token.startswith(("--", "/*"))]
     on_position = next(i for i, token in enumerate(tokens) if token.upper() == "ON")
     start = tokens.index("(", on_position + 1)
     return tuple(
@@ -265,11 +260,11 @@ def _index_expression(sql: str) -> Tuple[str, ...]:
 def _get_indexes(
     connection: sqlite3.Connection,
 ) -> Tuple[Dict[str, IndexDefinition], List[Tuple[str, IndexDefinition]]]:
-    """ Read explicitly named and SQLite-generated index definitions.
+    """Read explicitly named and SQLite-generated index definitions.
 
-        :param connection: open SQLite connection
+    :param connection: open SQLite connection
 
-        :return: named indexes and generated indexes with their definitions
+    :return: named indexes and generated indexes with their definitions
     """
     rows = connection.execute("""
         SELECT t.name, il.name, il."unique", il.origin, il.partial, s.sql,

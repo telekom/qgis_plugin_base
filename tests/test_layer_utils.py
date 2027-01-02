@@ -3,13 +3,12 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 import pytest
-
 from qgis.core import QgsFeature, QgsField, QgsGeometry, QgsVectorLayer
 from qgis.PyQt.QtCore import QVariant
 from qgis.PyQt.QtWidgets import QProgressBar
 
-from .fixtures import plugin_qgis_new_project
 from ..qgis.layer_utils import get_orthogonal_split_layer, get_singled_line_layer
+from .fixtures import plugin_qgis_new_project
 
 
 def test_get_field_errors_by_fields(plugin_qgis_new_project):
@@ -17,39 +16,33 @@ def test_get_field_errors_by_fields(plugin_qgis_new_project):
     from ..qgis.layer_utils import get_field_errors_by_fields
 
     test_layer = QgsVectorLayer("Point?crs=EPSG:25832", "test", "memory")
-    test_layer.dataProvider().addAttributes([
-        QgsField("field_a", QVariant.LongLong),
-    ])
+    test_layer.dataProvider().addAttributes(
+        [
+            QgsField("field_a", QVariant.LongLong),
+        ]
+    )
 
     # test, field must exists, no errors
-    template = {
-        "field_a": -1
-    }
+    template = {"field_a": -1}
     assert not get_field_errors_by_fields(test_layer, template)
 
     # test, field must be String, errors
-    template = {
-        "field_a": QVariant.String
-    }
+    template = {"field_a": QVariant.String}
     assert get_field_errors_by_fields(test_layer, template)
 
     # test, field must be Int, LongLong or Double, no errors
-    template = {
-        "field_a": [QVariant.Int, QVariant.LongLong, QVariant.Double]
-    }
+    template = {"field_a": [QVariant.Int, QVariant.LongLong, QVariant.Double]}
     assert not get_field_errors_by_fields(test_layer, template)
 
     # test, field must be String or Bool, errors
-    template = {
-        "field_a": [QVariant.String, QVariant.Bool]
-    }
+    template = {"field_a": [QVariant.String, QVariant.Bool]}
     assert get_field_errors_by_fields(test_layer, template)
 
 
 def test_orthogonal_split_layer_keeps_integer64_provider_fields(plugin_qgis_new_project: None):
-    """ Verify the split layer retains integer64 fields through processing algorithms.
+    """Verify the split layer retains integer64 fields through processing algorithms.
 
-        :param plugin_qgis_new_project: initialized QGIS project fixture
+    :param plugin_qgis_new_project: initialized QGIS project fixture
     """
     source_layer = QgsVectorLayer("LineString?crs=EPSG:25832", "source", "memory")
     feature = QgsFeature()
@@ -67,9 +60,9 @@ def test_orthogonal_split_layer_keeps_integer64_provider_fields(plugin_qgis_new_
 
 
 def test_singled_line_layer_splits_parts_and_copies_attributes(plugin_qgis_new_project: None):
-    """ Convert a multipart route to single lines while preserving its attributes.
+    """Convert a multipart route to single lines while preserving its attributes.
 
-        :param plugin_qgis_new_project: initialized QGIS project fixture
+    :param plugin_qgis_new_project: initialized QGIS project fixture
     """
     source_layer = QgsVectorLayer(
         "MultiLineString?crs=EPSG:25832&field=route:string",

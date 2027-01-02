@@ -2,9 +2,9 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-import pytest
-
 from typing import Annotated
+
+import pytest
 
 from ..enum_ import Enum
 

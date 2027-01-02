@@ -3,42 +3,52 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 import math
+from typing import List, Optional, Union
 
-from typing import List, Union, Optional
-
-from qgis.core import (QgsCoordinateReferenceSystem, QgsCoordinateTransform,
-                       QgsGeometry, QgsProject, QgsPointXY, QgsWkbTypes, QgsFeature,
-                       QgsDistanceArea, QgsPoint, QgsFeatureRequest, QgsVectorLayer)
+from qgis.core import (
+    QgsCoordinateReferenceSystem,
+    QgsCoordinateTransform,
+    QgsDistanceArea,
+    QgsFeature,
+    QgsFeatureRequest,
+    QgsGeometry,
+    QgsPoint,
+    QgsPointXY,
+    QgsProject,
+    QgsVectorLayer,
+    QgsWkbTypes,
+)
 
 from ..constants import EPSILON
 
 
-def get_transform(src_coordinate_system: QgsCoordinateReferenceSystem,
-                  dst_coordinate_system: QgsCoordinateReferenceSystem) -> QgsCoordinateTransform:
-    """ get transform object.
-        Transforming geometry is needed, when you want to use a geometry in a different coordinate reference system.
+def get_transform(
+    src_coordinate_system: QgsCoordinateReferenceSystem, dst_coordinate_system: QgsCoordinateReferenceSystem
+) -> QgsCoordinateTransform:
+    """get transform object.
+    Transforming geometry is needed, when you want to use a geometry in a different coordinate reference system.
 
-        :param src_coordinate_system: source coordinate system
-        :param dst_coordinate_system: destination coordinate system
-        :return: transform object
+    :param src_coordinate_system: source coordinate system
+    :param dst_coordinate_system: destination coordinate system
+    :return: transform object
     """
-    transform_params = QgsCoordinateTransform(
-        src_coordinate_system,
-        dst_coordinate_system,
-        QgsProject.instance())
+    transform_params = QgsCoordinateTransform(src_coordinate_system, dst_coordinate_system, QgsProject.instance())
 
     return transform_params
 
 
-def transform_geometry(geometry: QgsGeometry, src_coordinate_system: QgsCoordinateReferenceSystem,
-                       dst_coordinate_system: QgsCoordinateReferenceSystem) -> QgsGeometry:
-    """ Transform Geometry-Points to another coordinate
-        reference system
+def transform_geometry(
+    geometry: QgsGeometry,
+    src_coordinate_system: QgsCoordinateReferenceSystem,
+    dst_coordinate_system: QgsCoordinateReferenceSystem,
+) -> QgsGeometry:
+    """Transform Geometry-Points to another coordinate
+    reference system
 
-        :param geometry: geometry to transform
-        :param src_coordinate_system: source coordinate system
-        :param dst_coordinate_system: destination coordinate system
-        :return: converted point
+    :param geometry: geometry to transform
+    :param src_coordinate_system: source coordinate system
+    :param dst_coordinate_system: destination coordinate system
+    :return: converted point
     """
 
     # get geometry from point
@@ -50,16 +60,19 @@ def transform_geometry(geometry: QgsGeometry, src_coordinate_system: QgsCoordina
     return copy_geometry
 
 
-def transform_point(point: QgsPointXY, src_coordinate_system: QgsCoordinateReferenceSystem,
-                    dst_coordinate_system: QgsCoordinateReferenceSystem) -> QgsPointXY:
-    """ Transform 2 coordinates (Point, given by coordinates) to another coordinate
-        reference system
+def transform_point(
+    point: QgsPointXY,
+    src_coordinate_system: QgsCoordinateReferenceSystem,
+    dst_coordinate_system: QgsCoordinateReferenceSystem,
+) -> QgsPointXY:
+    """Transform 2 coordinates (Point, given by coordinates) to another coordinate
+    reference system
 
-        :param point: point to transform
-        :param src_coordinate_system: source coordinate system
-        :param dst_coordinate_system: destination coordinate system
-        :return: converted point
-        :rtype: QgsPointXY
+    :param point: point to transform
+    :param src_coordinate_system: source coordinate system
+    :param dst_coordinate_system: destination coordinate system
+    :return: converted point
+    :rtype: QgsPointXY
     """
 
     # get geometry from point
@@ -68,18 +81,17 @@ def transform_point(point: QgsPointXY, src_coordinate_system: QgsCoordinateRefer
     transform_params = get_transform(src_coordinate_system, dst_coordinate_system)
     point_geometry.transform(transform_params)
 
-    result = QgsPointXY(point_geometry.vertexAt(0).x(),
-                        point_geometry.vertexAt(0).y())
+    result = QgsPointXY(point_geometry.vertexAt(0).x(), point_geometry.vertexAt(0).y())
 
     return result
 
 
 def get_point(geometry: QgsGeometry) -> QgsPointXY:
-    """ Returns from a point geometry the single point
-        If geometry is a multi point, than the first point in list will be returned.
+    """Returns from a point geometry the single point
+    If geometry is a multi point, than the first point in list will be returned.
 
-        :param geometry: point geometry
-        :return: point
+    :param geometry: point geometry
+    :return: point
     """
     geom_type = QgsWkbTypes.geometryDisplayString(geometry.type())
     if geometry.type() != QgsWkbTypes.PointGeometry:
@@ -94,10 +106,10 @@ def get_point(geometry: QgsGeometry) -> QgsPointXY:
 
 
 def get_multi_point(geometry: QgsGeometry) -> List[QgsPointXY]:
-    """ Returns from a point geometry the point geometry as multi point (list of points)
+    """Returns from a point geometry the point geometry as multi point (list of points)
 
-        :param geometry: point geometry
-        :return: points
+    :param geometry: point geometry
+    :return: points
     """
     geom_type = QgsWkbTypes.geometryDisplayString(geometry.type())
     if geometry.type() != QgsWkbTypes.PointGeometry:
@@ -112,10 +124,10 @@ def get_multi_point(geometry: QgsGeometry) -> List[QgsPointXY]:
 
 
 def get_multi_polyline(geometry: QgsGeometry) -> List[List[QgsPointXY]]:
-    """ Returns line as multi poly line. Empty/invalid segments will be removed/ignored
+    """Returns line as multi poly line. Empty/invalid segments will be removed/ignored
 
-        :param geometry: line geometry
-        :return: found poly line list
+    :param geometry: line geometry
+    :return: found poly line list
     """
 
     geom_type = QgsWkbTypes.geometryDisplayString(geometry.type())
@@ -129,19 +141,18 @@ def get_multi_polyline(geometry: QgsGeometry) -> List[List[QgsPointXY]]:
     if geometry.isMultipart():
         # reduce poly line list, to keep only valid parts
         multi_poly_lines = geometry.asMultiPolyline()
-        multi_poly_lines = [m for m in multi_poly_lines
-                            if is_line_geometry_valid(QgsGeometry.fromPolylineXY(m)) and m]
+        multi_poly_lines = [m for m in multi_poly_lines if is_line_geometry_valid(QgsGeometry.fromPolylineXY(m)) and m]
         return multi_poly_lines
     else:
         return [geometry.asPolyline()]
 
 
 def get_polyline(geometry: QgsGeometry) -> List[QgsPointXY]:
-    """ returns first available and valid poly line.
-        From multi line geometry the first valid line will be returned!
+    """returns first available and valid poly line.
+    From multi line geometry the first valid line will be returned!
 
-        :param geometry: line geometry
-        :return: found poly line list
+    :param geometry: line geometry
+    :return: found poly line list
     """
     geom_type = QgsWkbTypes.geometryDisplayString(geometry.type())
     if geometry.type() != QgsWkbTypes.LineGeometry:
@@ -164,10 +175,10 @@ def get_polyline(geometry: QgsGeometry) -> List[QgsPointXY]:
 
 
 def get_simple_polygon(geometry: QgsGeometry) -> List[QgsPointXY]:
-    """ returns first available polygon (without inner rings)
+    """returns first available polygon (without inner rings)
 
-        :param geometry: polygon geometry
-        :return: found poly line list
+    :param geometry: polygon geometry
+    :return: found poly line list
     """
     geom_type = QgsWkbTypes.geometryDisplayString(geometry.type())
     if geometry.type() != QgsWkbTypes.PolygonGeometry:
@@ -186,12 +197,12 @@ def get_simple_polygon(geometry: QgsGeometry) -> List[QgsPointXY]:
 
 
 def is_point_on_segment(point: QgsPointXY, line: List[QgsPointXY], epsilon: float = EPSILON) -> bool:
-    """ checks, if point is between two points with epsilon value
+    """checks, if point is between two points with epsilon value
 
-        :param point: point
-        :param line: point list
-        :param epsilon: tolerance for comparing points, defaults to _constants.EPSILON
-        :return: True = point is on "line", otherwise False
+    :param point: point
+    :param line: point list
+    :param epsilon: tolerance for comparing points, defaults to _constants.EPSILON
+    :return: True = point is on "line", otherwise False
     """
     # works only for segments, use is_point_on_line otherwise
     if len(line) != 2:
@@ -203,26 +214,26 @@ def is_point_on_segment(point: QgsPointXY, line: List[QgsPointXY], epsilon: floa
 
 
 def is_point_on_line(point: QgsPointXY, line: List[QgsPointXY], epsilon: float = EPSILON) -> bool:
-    """ checks, if point is on line and between the vertex-pairs
+    """checks, if point is on line and between the vertex-pairs
 
-        :param point: point
-        :param line: point list
-        :param epsilon: tolerance for comparing points, defaults to _constants.EPSILON
-        :return: True = point is on line, otherwise False
+    :param point: point
+    :param line: point list
+    :param epsilon: tolerance for comparing points, defaults to _constants.EPSILON
+    :return: True = point is on line, otherwise False
     """
     for i in range(len(line) - 1):
-        if is_point_on_segment(point, line[i:i + 2], epsilon):
+        if is_point_on_segment(point, line[i : i + 2], epsilon):
             return True
     return False
 
 
 def is_point_in_polylist(point: QgsPointXY, line: List[QgsPointXY], epsilon: float = EPSILON) -> bool:
-    """ checks, if point is on line
+    """checks, if point is on line
 
-        :param point: point
-        :param line: point list
-        :param epsilon: tolerance for comparing points, defaults to _constants.EPSILON
-        :return: True = point is on line-vertex, otherwise False
+    :param point: point
+    :param line: point list
+    :param epsilon: tolerance for comparing points, defaults to _constants.EPSILON
+    :return: True = point is on line-vertex, otherwise False
     """
     for p in line:
         if p.compare(point, epsilon):
@@ -231,11 +242,11 @@ def is_point_in_polylist(point: QgsPointXY, line: List[QgsPointXY], epsilon: flo
 
 
 def is_line_geometry_equal(geometry_0: QgsGeometry, geometry_1: QgsGeometry) -> bool:
-    """ Compares given line geometries if they are equal. Draw direction of poly lines does not matter.
+    """Compares given line geometries if they are equal. Draw direction of poly lines does not matter.
 
-        :param geometry_0: geometry to compare
-        :param geometry_1: geometry to compare
-        :return: returns True, if `geometry_0` equals the `geometry_1` and vice versa (both polyline directions
+    :param geometry_0: geometry to compare
+    :param geometry_1: geometry to compare
+    :return: returns True, if `geometry_0` equals the `geometry_1` and vice versa (both polyline directions
     """
     g0 = QgsGeometry.fromPolylineXY(get_polyline(geometry_0))
     g0_r = QgsGeometry.fromPolylineXY(reversed(get_polyline(geometry_0)))
@@ -252,14 +263,14 @@ def is_line_geometry_equal(geometry_0: QgsGeometry, geometry_1: QgsGeometry) -> 
 
 
 def is_line_geometry_equal_v2(geometry_0, geometry_1, distance_area: QgsDistanceArea, tolerance: float):
-    """ Compares two line geometries.
-        Draw direction will not be checked.
-        Try to use only line geometries with only two vertices.
+    """Compares two line geometries.
+    Draw direction will not be checked.
+    Try to use only line geometries with only two vertices.
 
-        :param geometry_0: geometry
-        :param geometry_1: geometry
-        :param distance_area: distance area for tolerance check in meter
-        :param tolerance: meter
+    :param geometry_0: geometry
+    :param geometry_1: geometry
+    :param distance_area: distance area for tolerance check in meter
+    :param tolerance: meter
     """
     if geometry_0.isGeosEqual(geometry_1):
         return True
@@ -287,14 +298,12 @@ def is_line_geometry_equal_v2(geometry_0, geometry_1, distance_area: QgsDistance
     c1, d1 = geometry_1.asPolyline()
 
     # Sehr kurze Linien. Sie werden als gleich anerkannt, wenn diese unter die Toleranzschwelle fallen
-    if distance_area.measureLine(a1, c1) < tolerance and \
-        distance_area.measureLine(b1, d1) < tolerance:
+    if distance_area.measureLine(a1, c1) < tolerance and distance_area.measureLine(b1, d1) < tolerance:
         # 1:1 Verlauf prüfen
         # Abgleich in Meter
         return True
 
-    if distance_area.measureLine(a1, d1) < tolerance and \
-        distance_area.measureLine(b1, c1) < tolerance:
+    if distance_area.measureLine(a1, d1) < tolerance and distance_area.measureLine(b1, c1) < tolerance:
         # 1:1 Verlauf prüfen, nur umgekehrte Punktfolge..
         # Abgleich in Meter
         return True
@@ -302,28 +311,29 @@ def is_line_geometry_equal_v2(geometry_0, geometry_1, distance_area: QgsDistance
     return False
 
 
-def is_line_geometry_equal_v3(geometry_0: QgsGeometry,
-                              geometry_1: QgsGeometry,
-                              compare_tolerance: float = EPSILON) -> bool:
-    """ checks if given geometries share all points and are so equal to each other (needs to be in same EPSG)
+def is_line_geometry_equal_v3(
+    geometry_0: QgsGeometry, geometry_1: QgsGeometry, compare_tolerance: float = EPSILON
+) -> bool:
+    """checks if given geometries share all points and are so equal to each other (needs to be in same EPSG)
 
-        :param geometry_0: first geometry for check
-        :type geometry_0: QgsGeometry
-        :param geometry_1: second geometry for check
-        :type geometry_1: QgsGeometry
-        :param compare_tolerance: float as tolerance for compare
-        :type compare_tolerance: float
+    :param geometry_0: first geometry for check
+    :type geometry_0: QgsGeometry
+    :param geometry_1: second geometry for check
+    :type geometry_1: QgsGeometry
+    :param compare_tolerance: float as tolerance for compare
+    :type compare_tolerance: float
 
-        :return: is polyline equal
-        :rtype: bool
+    :return: is polyline equal
+    :rtype: bool
     """
-    def point_in_list(point: QgsPointXY, point_list: List[QgsPointXY]) -> bool:
-        """ checks if given point is in given list of points included
 
-            :param point: point to check if included in list
-            :type point: QgsPointXY
-            :param point_list: list of points to check for
-            :type point_list: List[QgsPointXY]
+    def point_in_list(point: QgsPointXY, point_list: List[QgsPointXY]) -> bool:
+        """checks if given point is in given list of points included
+
+        :param point: point to check if included in list
+        :type point: QgsPointXY
+        :param point_list: list of points to check for
+        :type point_list: List[QgsPointXY]
         """
         return any(map(lambda p: p.compare(point, compare_tolerance), point_list))
 
@@ -337,20 +347,20 @@ def is_line_geometry_equal_v3(geometry_0: QgsGeometry,
 
 
 def is_feat_geometry_valid(feature: QgsFeature) -> bool:
-    """ Checks features geometry validness
+    """Checks features geometry validness
 
-        :param feature: feature
-        :return: True = is valid
+    :param feature: feature
+    :return: True = is valid
     """
 
     return is_geometry_valid(feature.geometry())
 
 
 def is_geometry_valid(geometry: QgsGeometry) -> bool:
-    """ Checks geometry validness
+    """Checks geometry validness
 
-        :param geometry: geometry
-        :return: True = is valid
+    :param geometry: geometry
+    :return: True = is valid
     """
 
     if geometry.wkbType() in [QgsWkbTypes.LineString, QgsWkbTypes.MultiLineString]:
@@ -369,29 +379,33 @@ def is_geometry_valid(geometry: QgsGeometry) -> bool:
 
 
 def is_line_geometry_valid(geometry: QgsGeometry) -> bool:
-    """ Checks line geometry validness
+    """Checks line geometry validness
 
-        .. code-block:: python
+    .. code-block:: python
 
-            # valid line geometry
-            geom_1 = QgsGeometry.fromWkt('LineString (-0.60004549644407645 0.30430419253580521,'
-                                                      '-0.60004291632156226 0.30430480288736772,'
-                                                      '-0.60004317525858875 0.30430365616625027)')
+        # valid line geometry
+        geom_1 = QgsGeometry.fromWkt(
+            "LineString (-0.60004549644407645 0.30430419253580521,"
+            "-0.60004291632156226 0.30430480288736772,"
+            "-0.60004317525858875 0.30430365616625027)"
+        )
 
-            # invalid line geometry 1, start end and equal
-            geom_2 = QgsGeometry.fromWkt('LineString (-0.60004549644407645 0.30430419253580521,'
-                                                      '-0.60004291632156226 0.30430480288736772,'
-                                                      '-0.60004549644407645 0.30430419253580521)')
+        # invalid line geometry 1, start end and equal
+        geom_2 = QgsGeometry.fromWkt(
+            "LineString (-0.60004549644407645 0.30430419253580521,"
+            "-0.60004291632156226 0.30430480288736772,"
+            "-0.60004549644407645 0.30430419253580521)"
+        )
 
-            # invalid line geometry 2, only one vertex
-            geom_3 = QgsGeometry.fromWkt('LineString (-0.60004549644407645 0.30430419253580521)')
+        # invalid line geometry 2, only one vertex
+        geom_3 = QgsGeometry.fromWkt("LineString (-0.60004549644407645 0.30430419253580521)")
 
-            print("geom_1", is_line_geometry_valid(geom_1))  # True
-            print("geom_2", is_line_geometry_valid(geom_2))  # False
-            print("geom_3", is_line_geometry_valid(geom_3))  # False
+        print("geom_1", is_line_geometry_valid(geom_1))  # True
+        print("geom_2", is_line_geometry_valid(geom_2))  # False
+        print("geom_3", is_line_geometry_valid(geom_3))  # False
 
-        :param geometry: geometry
-        :return: True = is valid
+    :param geometry: geometry
+    :return: True = is valid
     """
     if geometry.wkbType() not in [QgsWkbTypes.LineString, QgsWkbTypes.MultiLineString]:
         return False
@@ -408,7 +422,6 @@ def is_line_geometry_valid(geometry: QgsGeometry) -> bool:
     # one special check for line string to prevent some error cases
     lines = geometry.asMultiPolyline() if geometry.isMultipart() else [geometry.asPolyline()]
     for line in lines:
-
         if not line:
             continue
 
@@ -424,8 +437,9 @@ def is_line_geometry_valid(geometry: QgsGeometry) -> bool:
     return valid and wkt_valid
 
 
-def get_opposite_point_from_c(a: Union[QgsPoint, QgsPointXY], b: Union[QgsPoint, QgsPointXY],
-                              c: Union[QgsPoint, QgsPointXY]):
+def get_opposite_point_from_c(
+    a: Union[QgsPoint, QgsPointXY], b: Union[QgsPoint, QgsPointXY], c: Union[QgsPoint, QgsPointXY]
+):
     """
     finds opposite point from c in a triangle.
     """
@@ -470,12 +484,12 @@ def get_opposite_point_from_c(a: Union[QgsPoint, QgsPointXY], b: Union[QgsPoint,
 
 
 def get_point_index(point: QgsPointXY, line: List[QgsPointXY], epsilon: float = EPSILON) -> int:
-    """ gets index if point in list
+    """gets index if point in list
 
-        :param point: point
-        :param line: point list
-        :param epsilon: tolerance for comparing points, defaults to _constants.EPSILON
-        :return: index = point is on line-vertex, otherwise raises ValueError exception
+    :param point: point
+    :param line: point list
+    :param epsilon: tolerance for comparing points, defaults to _constants.EPSILON
+    :return: index = point is on line-vertex, otherwise raises ValueError exception
     """
     for i, p in enumerate(line):
         if p.compare(point, epsilon):
@@ -484,16 +498,15 @@ def get_point_index(point: QgsPointXY, line: List[QgsPointXY], epsilon: float = 
 
 
 def remove_duplicated_points(points: List[QgsPointXY], epsilon: float = EPSILON) -> List[QgsPointXY]:
-    """ remove duplicated points.
+    """remove duplicated points.
 
-        :param points: point list where to remove duplicated points
-        :param epsilon: tolerance for comparing points, defaults to _constants.EPSILON
-        :return: Neue Liste mit ggf. weniger doppelten Punkten
+    :param points: point list where to remove duplicated points
+    :param epsilon: tolerance for comparing points, defaults to _constants.EPSILON
+    :return: Neue Liste mit ggf. weniger doppelten Punkten
     """
 
     new_points = []
     for p in points:
-
         if is_point_in_polylist(p, new_points, epsilon):
             continue
 
@@ -502,16 +515,16 @@ def remove_duplicated_points(points: List[QgsPointXY], epsilon: float = EPSILON)
     return new_points
 
 
-def simplify_line_geometry(geometry: QgsGeometry, epsilon: float,
-                           ignore_simplify: Optional[List[QgsPointXY]] = None,
-                           precision: int = 17) -> QgsGeometry:
-    """ Simplifies line geometry by given epsilon and returns the new line geometry.
+def simplify_line_geometry(
+    geometry: QgsGeometry, epsilon: float, ignore_simplify: Optional[List[QgsPointXY]] = None, precision: int = 17
+) -> QgsGeometry:
+    """Simplifies line geometry by given epsilon and returns the new line geometry.
 
-        :param geometry: source map units from coordinate reference system
-        :param epsilon: destination map units from coordinate reference system
-        :param ignore_simplify: value to convert
-        :param precision: value to convert
-        :return: new geometry
+    :param geometry: source map units from coordinate reference system
+    :param epsilon: destination map units from coordinate reference system
+    :param ignore_simplify: value to convert
+    :param precision: value to convert
+    :return: new geometry
     """
     # get poly line from geometry
     poly_line = get_polyline(geometry)
@@ -522,7 +535,6 @@ def simplify_line_geometry(geometry: QgsGeometry, epsilon: float,
     indices = [0, len(poly_line) - 1]
     points_on_poly = []
     for i, point in enumerate(poly_line):
-
         if i == 0 or i == len(poly_line) - 1:
             continue
 
@@ -537,7 +549,7 @@ def simplify_line_geometry(geometry: QgsGeometry, epsilon: float,
             break
 
         next_index = indices[i + 1]
-        points = poly_line[index:next_index + 1]
+        points = poly_line[index : next_index + 1]
         simplify = QgsGeometry.fromPolylineXY(points)
         simplify = simplify.simplify(epsilon)
         new_poly_line.extend(simplify.asPolyline())
@@ -552,15 +564,15 @@ def simplify_line_geometry(geometry: QgsGeometry, epsilon: float,
 
 
 def remove_duplicated_ranges(poly_line: List[QgsPointXY]) -> List[QgsPointXY]:
-    """ Returns a new poly line.
-        Duplicated ranges between points will be skipped.
+    """Returns a new poly line.
+    Duplicated ranges between points will be skipped.
 
-        Example:
-            polyline = [1, 2, 3, 4, 10, 11, 4, 5, 6, 6, 7, 9, 7]
-            out = [1, 2, 3, 4, 5, 6, 7]
-            duplicates and spaces between duplicates ignored
+    Example:
+        polyline = [1, 2, 3, 4, 10, 11, 4, 5, 6, 6, 7, 9, 7]
+        out = [1, 2, 3, 4, 5, 6, 7]
+        duplicates and spaces between duplicates ignored
 
-        :param poly_line: list of points, likely in dijkstra
+    :param poly_line: list of points, likely in dijkstra
     """
     polyline_new = []
     skip = []
@@ -587,17 +599,16 @@ def remove_duplicated_ranges(poly_line: List[QgsPointXY]) -> List[QgsPointXY]:
     return polyline_new
 
 
-def reorder_points_in_poly_lines(poly_lines, start_point,
-                                 epsilon: float = EPSILON):
-    """ Reverse or keep ordner in given pre-sorted polylines
-        to become a ordered group of poly lines and connected like train coaches.
+def reorder_points_in_poly_lines(poly_lines, start_point, epsilon: float = EPSILON):
+    """Reverse or keep ordner in given pre-sorted polylines
+    to become a ordered group of poly lines and connected like train coaches.
 
-        :raises ValueError: missing point in a poly list
-        :raises ValueError: poly lines not connected with given epsilon
+    :raises ValueError: missing point in a poly list
+    :raises ValueError: poly lines not connected with given epsilon
 
-        :param poly_lines: pre-sorted list of poly lines
-        :param start_point: start point for firs poly line in lines
-        :param epsilon: tolerance for comparing points, defaults to _constants.EPSILON
+    :param poly_lines: pre-sorted list of poly lines
+    :param start_point: start point for firs poly line in lines
+    :param epsilon: tolerance for comparing points, defaults to _constants.EPSILON
     """
     if not poly_lines:
         return poly_lines
@@ -626,15 +637,15 @@ def reorder_points_in_poly_lines(poly_lines, start_point,
     return new_poly_lines
 
 
-def get_line_features_on_points(point: QgsPointXY, layer: QgsVectorLayer,
-                                include_end_points: bool = False,
-                                epsilon: float = EPSILON) -> List[QgsFeature]:
-    """ Returns a list of features, which geometry intersects with given point on layer.
+def get_line_features_on_points(
+    point: QgsPointXY, layer: QgsVectorLayer, include_end_points: bool = False, epsilon: float = EPSILON
+) -> List[QgsFeature]:
+    """Returns a list of features, which geometry intersects with given point on layer.
 
-        :param layer: point to intersect with
-        :param point: point to intersect with
-        :param include_end_points: include features
-        :param epsilon: epsilon
+    :param layer: point to intersect with
+    :param point: point to intersect with
+    :param include_end_points: include features
+    :param epsilon: epsilon
 
     """
 
@@ -653,7 +664,7 @@ def get_line_features_on_points(point: QgsPointXY, layer: QgsVectorLayer,
     for feature in filtered_features:
         line = feature.geometry().asPolyline()
         # if point is on feature append in list
-        if (is_point_on_line(point, line)):
+        if is_point_on_line(point, line):
             # skip features where point would be start or end point
             if ((point.compare(line[0], epsilon)) or (point.compare(line[-1], epsilon))) and not include_end_points:
                 # prevention for resulting point trenches

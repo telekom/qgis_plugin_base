@@ -4,7 +4,6 @@
 """Generate page rectangles covering a collection of geometries."""
 
 import math
-
 from bisect import bisect_right
 from dataclasses import dataclass
 from itertools import pairwise
@@ -17,50 +16,50 @@ from .geometry import is_geometry_valid
 
 
 class PlotRectanglesFromGeometries(QObject):
-    """ Creates rectangles containing all given geometries with an overlap as a fraction of template size.
+    """Creates rectangles containing all given geometries with an overlap as a fraction of template size.
 
-        Geometries fitting into the reduced plot area (plot size minus overlap) are kept in one rectangle.
-        Otherwise each part of a multipart geometry is handled separately; parts still too big are split with
-        a grid, so they are contained in the union of the rectangles.
-        Null, empty or invalid geometries are ignored.
+    Geometries fitting into the reduced plot area (plot size minus overlap) are kept in one rectangle.
+    Otherwise each part of a multipart geometry is handled separately; parts still too big are split with
+    a grid, so they are contained in the union of the rectangles.
+    Null, empty or invalid geometries are ignored.
 
-        **Algorithm (greedy sweep, left to right):**
+    **Algorithm (greedy sweep, left to right):**
 
-        The geometries are converted into bounding boxes (positions), each fitting into the reduced plot area
-        (``width_overlap`` x ``height_overlap``). The positions are sorted by ``xmin``. Then per rectangle:
+    The geometries are converted into bounding boxes (positions), each fitting into the reduced plot area
+    (``width_overlap`` x ``height_overlap``). The positions are sorted by ``xmin``. Then per rectangle:
 
-        1. Horizontal: the leftmost unassigned position is the start. Only the vertical strip
-           ``[xmin, xmin + width_overlap]`` is searched.
-        2. Vertical: within the strip, the lowest ``ymin`` of the positions lying within ``height_overlap``
-           above/below the start defines the bottom of the area.
-        3. All positions completely inside ``[xmin, xmin + width_overlap] x [ymin, ymin + height_overlap]``
-           form a group.
-        4. The template covering the most positions is selected; on equal coverage the first template wins.
-           A rectangle with its full size is centered on the extent of the group, so each side keeps
-           a margin of at least ``overlap / 2`` of the rectangle size.
-        5. The grouped positions are marked as assigned; continue with step 1.
+    1. Horizontal: the leftmost unassigned position is the start. Only the vertical strip
+       ``[xmin, xmin + width_overlap]`` is searched.
+    2. Vertical: within the strip, the lowest ``ymin`` of the positions lying within ``height_overlap``
+       above/below the start defines the bottom of the area.
+    3. All positions completely inside ``[xmin, xmin + width_overlap] x [ymin, ymin + height_overlap]``
+       form a group.
+    4. The template covering the most positions is selected; on equal coverage the first template wins.
+       A rectangle with its full size is centered on the extent of the group, so each side keeps
+       a margin of at least ``overlap / 2`` of the rectangle size.
+    5. The grouped positions are marked as assigned; continue with step 1.
 
-        Resulting behavior:
+    Resulting behavior:
 
-        - Rectangles follow the data (no fixed grid): strips go from left to right, rectangles within a strip
-          mostly from bottom to top. Empty areas are skipped, so no rectangles are created there.
-        - ``overlap`` guarantees a minimum margin around the content; the actual overlap between neighboring
-          rectangles depends on the data and may be larger or smaller.
-        - Greedy approach: decisions are not revised, so the minimum number of rectangles is not guaranteed.
+    - Rectangles follow the data (no fixed grid): strips go from left to right, rectangles within a strip
+      mostly from bottom to top. Empty areas are skipped, so no rectangles are created there.
+    - ``overlap`` guarantees a minimum margin around the content; the actual overlap between neighboring
+      rectangles depends on the data and may be larger or smaller.
+    - Greedy approach: decisions are not revised, so the minimum number of rectangles is not guaranteed.
 
-        .. code-block:: python
+    .. code-block:: python
 
-            plot_rectangles = PlotRectanglesFromGeometries(geometries, [landscape_rectangle, portrait_rectangle])
-            plot_rectangles.progressChanged.connect(...)
-            rectangles = plot_rectangles.run()
-            used_templates = plot_rectangles.rectangle_template_indices
+        plot_rectangles = PlotRectanglesFromGeometries(geometries, [landscape_rectangle, portrait_rectangle])
+        plot_rectangles.progressChanged.connect(...)
+        rectangles = plot_rectangles.run()
+        used_templates = plot_rectangles.rectangle_template_indices
 
-        :param geometries: geometries to cover; all geometries must be in the same
-                           coordinate reference system as the rectangle
-        :param templates: template rectangles; only their sizes (size of one plot) are used, not their positions.
-                          The order defines priority when templates cover the same number of positions.
-        :param overlap: fraction of the template size, range from 0 to 0.9 (0=no overlap)
-        :param parent: optional QObject parent
+    :param geometries: geometries to cover; all geometries must be in the same
+                       coordinate reference system as the rectangle
+    :param templates: template rectangles; only their sizes (size of one plot) are used, not their positions.
+                      The order defines priority when templates cover the same number of positions.
+    :param overlap: fraction of the template size, range from 0 to 0.9 (0=no overlap)
+    :param parent: optional QObject parent
     """
 
     # pyqtSignal(current step, max steps, text)
@@ -68,8 +67,13 @@ class PlotRectanglesFromGeometries(QObject):
     # pyqtSignal(current step, max steps, text)
     subProgressChanged = pyqtSignal(int, int, str, name="subProgressChanged")
 
-    def __init__(self, geometries: List[QgsGeometry], templates: List[QgsRectangle], overlap: float = 0.075,
-                 parent: Optional[QObject] = None):
+    def __init__(
+        self,
+        geometries: List[QgsGeometry],
+        templates: List[QgsRectangle],
+        overlap: float = 0.075,
+        parent: Optional[QObject] = None,
+    ):
         """Initialize the input geometries, page templates, and overlap fraction."""
 
         super().__init__(parent)
@@ -92,8 +96,8 @@ class PlotRectanglesFromGeometries(QObject):
         self.__rectangle_template_indices: List[int] = []
 
     def run(self) -> List[QgsRectangle]:
-        """ Runs rectangle calculation and returns the rectangles.
-            Already calculated positions and rectangles will be cleared.
+        """Runs rectangle calculation and returns the rectangles.
+        Already calculated positions and rectangles will be cleared.
         """
         self.positions.clear()
         self.__rectangles.clear()
@@ -144,28 +148,40 @@ class PlotRectanglesFromGeometries(QObject):
                 ymin = None
                 for i in strip:
                     pos = ordered[i]
-                    if (pos.xmax - xmin <= width_overlap
-                            and pos.ymax - pos.ymin <= height_overlap
-                            and abs(pos.ymin - start.ymin) <= height_overlap
-                            and abs(pos.ymax - start.ymin) <= height_overlap
-                            and (ymin is None or pos.ymin < ymin)):
+                    if (
+                        pos.xmax - xmin <= width_overlap
+                        and pos.ymax - pos.ymin <= height_overlap
+                        and abs(pos.ymin - start.ymin) <= height_overlap
+                        and abs(pos.ymax - start.ymin) <= height_overlap
+                        and (ymin is None or pos.ymin < ymin)
+                    ):
                         ymin = pos.ymin
 
                 if ymin is None:
                     continue
 
-                group = [i for i in strip
-                         if ordered[i].xmax <= xmin + width_overlap
-                         and ymin <= ordered[i].ymin and ordered[i].ymax <= ymin + height_overlap]
+                group = [
+                    i
+                    for i in strip
+                    if ordered[i].xmax <= xmin + width_overlap
+                    and ymin <= ordered[i].ymin
+                    and ordered[i].ymax <= ymin + height_overlap
+                ]
                 if group and (best_candidate is None or len(group) > len(best_candidate[1])):
                     best_candidate = (template_index, group)
 
             if best_candidate is None:
                 # Prepared positions must fit at least one template. Keep a defensive
                 # singleton fallback so a grouping edge case cannot silently drop one.
-                template_index = next((i for i, template in enumerate(self.templates)
-                                       if start.xmax - start.xmin <= template.width() * (1 - self.overlap)
-                                       and start.ymax - start.ymin <= template.height() * (1 - self.overlap)), None)
+                template_index = next(
+                    (
+                        i
+                        for i, template in enumerate(self.templates)
+                        if start.xmax - start.xmin <= template.width() * (1 - self.overlap)
+                        and start.ymax - start.ymin <= template.height() * (1 - self.overlap)
+                    ),
+                    None,
+                )
                 if template_index is None:
                     raise RuntimeError(f"No template can fit position {start}")
                 best_candidate = (template_index, [start_index])
@@ -184,8 +200,11 @@ class PlotRectanglesFromGeometries(QObject):
             template = self.templates[template_index]
             half_width = template.width() / 2
             half_height = template.height() / 2
-            self.__rectangles.append(QgsRectangle(center_x - half_width, center_y - half_height,
-                                                  center_x + half_width, center_y + half_height))
+            self.__rectangles.append(
+                QgsRectangle(
+                    center_x - half_width, center_y - half_height, center_x + half_width, center_y + half_height
+                )
+            )
             self.__rectangle_template_indices.append(template_index)
 
             for i in group:
@@ -196,7 +215,7 @@ class PlotRectanglesFromGeometries(QObject):
         self.subProgressChanged.emit(position_count, position_count, "")
 
     def add_geometry(self, geometry: QgsGeometry):
-        """ Adds the positions of the geometry. Null, empty or invalid geometries are ignored. """
+        """Adds the positions of the geometry. Null, empty or invalid geometries are ignored."""
         if geometry is None or geometry.isNull() or geometry.isEmpty() or not is_geometry_valid(geometry):
             return
 
@@ -213,12 +232,14 @@ class PlotRectanglesFromGeometries(QObject):
 
     def __fits(self, bb: QgsRectangle) -> bool:
         """Return whether a bounding box fits within any template's usable area."""
-        return any(bb.width() <= template.width() * (1 - self.overlap)
-                   and bb.height() <= template.height() * (1 - self.overlap)
-                   for template in self.templates)
+        return any(
+            bb.width() <= template.width() * (1 - self.overlap)
+            and bb.height() <= template.height() * (1 - self.overlap)
+            for template in self.templates
+        )
 
     def __add_grid_cells(self, geometry: QgsGeometry):
-        """ Splits the geometry into grid cells, each fitting into the reduced plot area. """
+        """Splits the geometry into grid cells, each fitting into the reduced plot area."""
         # Cells are half the smallest usable page dimensions, so an intersection's
         # bounding box fits a page with margin for rounding errors at cell boundaries.
         cell_width = min(template.width() * (1 - self.overlap) for template in self.templates) / 2
@@ -235,8 +256,11 @@ class PlotRectanglesFromGeometries(QObject):
         # Grid tuple: world-coordinate origin, cell dimensions, then grid dimensions.
         grid = (bb.xMinimum(), bb.yMinimum(), cell_width, cell_height, columns, rows)
         line_cells = self.__line_grid_cells(geometry, grid)
-        cell_indices = (sorted(line_cells) if line_cells is not None else
-                        ((column, row) for column in range(columns) for row in range(rows)))
+        cell_indices = (
+            sorted(line_cells)
+            if line_cells is not None
+            else ((column, row) for column in range(columns) for row in range(rows))
+        )
         for column, row in cell_indices:
             x = bb.xMinimum() + column * cell_width
             y = bb.yMinimum() + row * cell_height
@@ -251,8 +275,9 @@ class PlotRectanglesFromGeometries(QObject):
             self.__add_rectangle(intersection.boundingBox())
 
     @staticmethod
-    def __line_grid_cells(geometry: QgsGeometry, grid: Tuple[float, float, float, float, int, int]
-                          ) -> Optional[Set[Tuple[int, int]]]:
+    def __line_grid_cells(
+        geometry: QgsGeometry, grid: Tuple[float, float, float, float, int, int]
+    ) -> Optional[Set[Tuple[int, int]]]:
         """Return grid cells crossed by a linear geometry, or None for other geometry types."""
         if geometry.type() != QgsWkbTypes.LineGeometry:
             return None
@@ -271,8 +296,7 @@ class PlotRectanglesFromGeometries(QObject):
         return cells
 
     @staticmethod
-    def __segment_grid_cells(start, end, grid: Tuple[float, float, float, float, int, int]
-                             ) -> Set[Tuple[int, int]]:
+    def __segment_grid_cells(start, end, grid: Tuple[float, float, float, float, int, int]) -> Set[Tuple[int, int]]:
         """Traverse one segment through the grid using a 2D digital differential analyzer."""
         # Convert world coordinates into grid coordinates, where one unit is one cell.
         # Clamp indices because a point on the bounding-box maximum belongs to the last cell.
@@ -296,10 +320,20 @@ class PlotRectanglesFromGeometries(QObject):
 
         # Segment parameter (0 at start, 1 at end) where the next cell boundary is met.
         # The boundary is the far edge when moving forward and the near edge when moving back.
-        max_x = ((grid[0] + (column + 1) * grid[2] - start.x()) / dx if step_x > 0 else
-                 (grid[0] + column * grid[2] - start.x()) / dx if step_x < 0 else math.inf)
-        max_y = ((grid[1] + (row + 1) * grid[3] - start.y()) / dy if step_y > 0 else
-                 (grid[1] + row * grid[3] - start.y()) / dy if step_y < 0 else math.inf)
+        max_x = (
+            (grid[0] + (column + 1) * grid[2] - start.x()) / dx
+            if step_x > 0
+            else (grid[0] + column * grid[2] - start.x()) / dx
+            if step_x < 0
+            else math.inf
+        )
+        max_y = (
+            (grid[1] + (row + 1) * grid[3] - start.y()) / dy
+            if step_y > 0
+            else (grid[1] + row * grid[3] - start.y()) / dy
+            if step_y < 0
+            else math.inf
+        )
 
         # Advance through whichever boundary is reached first. If both are reached
         # together, the segment passes through a corner and moves diagonally.
@@ -339,7 +373,7 @@ class PlotRectanglesFromGeometries(QObject):
         return self.__overlap
 
     @property
-    def positions(self) -> List['_Position']:
+    def positions(self) -> List["_Position"]:
         """Intermediate bounding boxes generated from input geometries."""
         return self.__positions
 
@@ -350,7 +384,7 @@ class PlotRectanglesFromGeometries(QObject):
 
     @property
     def rectangle_template_indices(self) -> List[int]:
-        """ Index of the selected template for each rectangle, in rectangle order. """
+        """Index of the selected template for each rectangle, in rectangle order."""
         return self.__rectangle_template_indices
 
 

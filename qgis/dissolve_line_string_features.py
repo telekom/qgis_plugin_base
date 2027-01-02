@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-""" Group line features by matching attributes and connected geometries. """
+"""Group line features by matching attributes and connected geometries."""
 
 from typing import Dict, List, Optional
 
@@ -15,15 +15,15 @@ from .spatial_line_ends_to_point_v2 import LineEndsToPointSpatialIndexV2
 
 
 class DissolveLineStringFeatures(QObject):
-    """ Group line features that share attributes and connected geometries.
+    """Group line features that share attributes and connected geometries.
 
-        Only single-part LineString geometries are supported.
+    Only single-part LineString geometries are supported.
 
-        .. code-block:: python
+    .. code-block:: python
 
-            dissolver = DissolveLineStringFeatures(features)
-            dissolver.init()
-            grouped_features = dissolver.run()
+        dissolver = DissolveLineStringFeatures(features)
+        dissolver.init()
+        grouped_features = dissolver.run()
     """
 
     # pyqtSignal(current step, max steps, text)
@@ -38,12 +38,12 @@ class DissolveLineStringFeatures(QObject):
         cut_at_multiple_connection_points: bool = False,
         parent: Optional[QObject] = None,
     ):
-        """ Initialize the dissolve operation.
+        """Initialize the dissolve operation.
 
-            :param features: Features to group by their attributes and geometries.
-            :param ignore_attribute_names: Attribute names excluded from comparisons, such as a GeoPackage ``fid``.
-            :param cut_at_multiple_connection_points: Split groups at points with more than two line connections.
-            :param parent: Optional QObject parent.
+        :param features: Features to group by their attributes and geometries.
+        :param ignore_attribute_names: Attribute names excluded from comparisons, such as a GeoPackage ``fid``.
+        :param cut_at_multiple_connection_points: Split groups at points with more than two line connections.
+        :param parent: Optional QObject parent.
         """
         super().__init__(parent)
 
@@ -65,12 +65,12 @@ class DissolveLineStringFeatures(QObject):
         self.__grouped_features_by_geometries: List[List[QgsFeature]] = []
 
     def init(self):
-        """ Initialize the spatial index and validate the feature fields.
+        """Initialize the spatial index and validate the feature fields.
 
-            No progress signal is emitted during initialization.
+        No progress signal is emitted during initialization.
 
-            :raises RuntimeError: If initialization has already been completed.
-            :raises ValueError: If the features do not have matching attribute names.
+        :raises RuntimeError: If initialization has already been completed.
+        :raises ValueError: If the features do not have matching attribute names.
         """
 
         if self.__init_called:
@@ -87,18 +87,19 @@ class DissolveLineStringFeatures(QObject):
         set_attribute_names = set(self.__features[0].fields().names())
         if not all(map(lambda feature: set(feature.fields().names()) == set_attribute_names, self.__features)):
             raise ValueError("Provided feature list is incompatible. Not all features have the same attribute names.")
-        self.__attribute_names: List[str] = [name for name in self.__features[0].fields().names()
-                                             if name not in self.__ignore_attribute_names]
+        self.__attribute_names: List[str] = [
+            name for name in self.__features[0].fields().names() if name not in self.__ignore_attribute_names
+        ]
 
         self.__init_called = True
 
     def run(self) -> List[List[QgsFeature]]:
-        """ Group features by attributes and connected geometries.
+        """Group features by attributes and connected geometries.
 
-            Non-mergeable features are not included in the returned list.
+        Non-mergeable features are not included in the returned list.
 
-            :return: Groups containing features that can be merged.
-            :raises RuntimeError: If initialization has not been completed.
+        :return: Groups containing features that can be merged.
+        :raises RuntimeError: If initialization has not been completed.
         """
 
         if not self.__init_called:
@@ -115,7 +116,7 @@ class DissolveLineStringFeatures(QObject):
         return self.__grouped_features_by_geometries
 
     def __group_features_by_attributes(self):
-        """ Group features whose selected attributes are equal. """
+        """Group features whose selected attributes are equal."""
 
         # copy the feature list to a shallow list
         features = self.__features.copy()
@@ -127,7 +128,6 @@ class DissolveLineStringFeatures(QObject):
             return
 
         while features:
-
             # pop the last feature to reduce the list size
             main_feature = features.pop()
             self.__grouped_features_by_attributes.append([main_feature])
@@ -135,8 +135,7 @@ class DissolveLineStringFeatures(QObject):
 
             self.subProgressChanged.emit(max_progress - len(features), max_progress, "")
 
-            for other_feature in filter(lambda f: self.__compare_feature_attributes(main_feature, f),
-                                        features.copy()):
+            for other_feature in filter(lambda f: self.__compare_feature_attributes(main_feature, f), features.copy()):
                 # attributes are equal, remove from the feature list
                 features.remove(other_feature)
                 # add the feature to the grouped list
@@ -145,7 +144,7 @@ class DissolveLineStringFeatures(QObject):
                 self.subProgressChanged.emit(max_progress - len(features), max_progress, "")
 
     def __group_features_by_geometries(self):
-        """ Group attribute-matched features by connected geometries. """
+        """Group attribute-matched features by connected geometries."""
 
         # all elements and its element length
         max_loops = len(self.__grouped_features_by_attributes) + sum(map(len, self.__grouped_features_by_attributes))
@@ -153,28 +152,28 @@ class DissolveLineStringFeatures(QObject):
 
         # read the points from the line spatial index
         if self.__cut_at_multiple_connection_points:
-            connection_points = [point_str for point_str, count in self.__spatial.get_mapped_point_counts().items()
-                                 if count > 2]
+            connection_points = [
+                point_str for point_str, count in self.__spatial.get_mapped_point_counts().items() if count > 2
+            ]
         else:
             connection_points = []
 
         for i, feature_group in enumerate(self.__grouped_features_by_attributes):
-
             self.subProgressChanged.emit(current_loop_value, max_loops, "")
 
             if len(feature_group) < 2:
                 # nothing to merge, skip this
 
-                current_loop_value += (1 + len(feature_group))
+                current_loop_value += 1 + len(feature_group)
 
                 continue
 
             def __sub_progress(current_value: int, max_value: int, message: str):
-                """ Forward nested progress using the overall progress range.
+                """Forward nested progress using the overall progress range.
 
-                    :param current_value: Current progress within this feature group.
-                    :param max_value: Maximum progress within this feature group.
-                    :param message: Progress message from the nested grouper.
+                :param current_value: Current progress within this feature group.
+                :param max_value: Maximum progress within this feature group.
+                :param message: Progress message from the nested grouper.
                 """
                 self.subProgressChanged.emit(current_loop_value + current_value, max_loops, "")
 
@@ -202,20 +201,20 @@ class DissolveLineStringFeatures(QObject):
             # add only lists with at least 2 elements in it
             self.__grouped_features_by_geometries.extend(groups)
 
-            current_loop_value += (1 + len(feature_group))
+            current_loop_value += 1 + len(feature_group)
 
         # current_loop_value should be equal to max_loops
         if current_loop_value != max_loops:
             raise ValueError(
-                f"Unkown error. "
-                f"Progress result unexpected {current_loop_value=} is not equal to {max_loops}")
+                f"Unkown error. Progress result unexpected {current_loop_value=} is not equal to {max_loops}"
+            )
         self.subProgressChanged.emit(current_loop_value, max_loops, "")
 
     def __compare_feature_attributes(self, feature_a: QgsFeature, feature_b: QgsFeature) -> bool:
-        """ Return whether the compared attributes are equal.
+        """Return whether the compared attributes are equal.
 
-            :param feature_a: First feature to compare.
-            :param feature_b: Second feature to compare.
+        :param feature_a: First feature to compare.
+        :param feature_b: Second feature to compare.
         """
 
         if not self.__attribute_names:
@@ -224,14 +223,15 @@ class DissolveLineStringFeatures(QObject):
 
         return all(map(lambda name: feature_a[name] == feature_b[name], self.__attribute_names))
 
-    def __split_feature_groups_by_points(self, features: List[QgsFeature],
-                                         connection_points: List[str]) -> List[List[QgsFeature]]:
-        """ Split a sorted connected feature group at selected connection points.
+    def __split_feature_groups_by_points(
+        self, features: List[QgsFeature], connection_points: List[str]
+    ) -> List[List[QgsFeature]]:
+        """Split a sorted connected feature group at selected connection points.
 
-            The input features and their geometries must already be sorted.
+        The input features and their geometries must already be sorted.
 
-            :param features: List of sorted features with connected geometries.
-            :param connection_points: Point strings at which to split the group.
+        :param features: List of sorted features with connected geometries.
+        :param connection_points: Point strings at which to split the group.
         """
 
         # new feature group
@@ -260,23 +260,18 @@ class DissolveLineStringFeatures(QObject):
                 # ignore the first vertex, already present as the last from the current list
                 possible_poly_line.extend(feature.geometry().asPolyline()[1:])
 
-            self.fid_to_possible_poly_line.update({
-                feature.id(): possible_poly_line
-                for feature in group
-            })
+            self.fid_to_possible_poly_line.update({feature.id(): possible_poly_line for feature in group})
 
         return new_groups
 
     @classmethod
-    def get_features_from_layer(
-        cls, layer: QgsVectorLayer, request: QgsFeatureRequest
-    ) -> List[QgsFeature]:
-        """ Fetch features from a layer using a feature request.
+    def get_features_from_layer(cls, layer: QgsVectorLayer, request: QgsFeatureRequest) -> List[QgsFeature]:
+        """Fetch features from a layer using a feature request.
 
-            :param layer: Layer from which to fetch features.
-            :param request: Request that filters the fetched features.
+        :param layer: Layer from which to fetch features.
+        :param request: Request that filters the fetched features.
 
-            :return: Features matching the request.
+        :return: Features matching the request.
         """
         return list(layer.getFeatures(request))
 
@@ -284,12 +279,12 @@ class DissolveLineStringFeatures(QObject):
     def get_request_from_attribute_names(
         cls, attribute_names: List[str], source_fields: QgsFields
     ) -> QgsFeatureRequest:
-        """ Create a feature request for selected attribute names.
+        """Create a feature request for selected attribute names.
 
-            :param attribute_names: Attribute names to fetch.
-            :param source_fields: Available fields, such as ``layer.dataProvider().fields()``.
+        :param attribute_names: Attribute names to fetch.
+        :param source_fields: Available fields, such as ``layer.dataProvider().fields()``.
 
-            :return: Feature request limited to the selected attributes.
+        :return: Feature request limited to the selected attributes.
         """
         req = QgsFeatureRequest()
         req = req.setSubsetOfAttributes(attribute_names, source_fields)

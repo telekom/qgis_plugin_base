@@ -2,38 +2,33 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
+from typing import List, Optional, Tuple
+
 import processing
-
-from qgis.core import (QgsFeatureRequest, QgsProject, QgsVectorLayer,
-                       QgsPointXY, QgsDistanceArea, QgsTracer)
-from qgis.analysis import (QgsVectorLayerDirector, QgsNetworkDistanceStrategy,
-                           QgsGraphBuilder, QgsGraphAnalyzer)
-
+from qgis.analysis import QgsGraphAnalyzer, QgsGraphBuilder, QgsNetworkDistanceStrategy, QgsVectorLayerDirector
+from qgis.core import QgsDistanceArea, QgsFeatureRequest, QgsPointXY, QgsProject, QgsTracer, QgsVectorLayer
 from qgis.PyQt.QtCore import QVariant
 from qgis.PyQt.QtWidgets import QProgressBar
 
-from typing import List, Tuple, Optional
-
-from .geometry_sort_line import sort_lines_features
-from .layer_features import get_feature_ids_spatial_poly, get_feature_ids_containing
-from .geometry import (get_transform, get_polyline, is_point_in_polylist,
-                       remove_duplicated_points)
 from ..constants import EPSILON, EPSILON_METRES
+from .geometry import get_polyline, get_transform, is_point_in_polylist, remove_duplicated_points
+from .geometry_sort_line import sort_lines_features
+from .layer_features import get_feature_ids_containing, get_feature_ids_spatial_poly
 
 
 class PathFinderMethods:
     """
-        FIRST_MATCH: Tests path finding step by step and use first result without error.
+    FIRST_MATCH: Tests path finding step by step and use first result without error.
 
-        PROCESSING: Use qgis processing module shortestpathpointtopoint (only on cut lines).
+    PROCESSING: Use qgis processing module shortestpathpointtopoint (only on cut lines).
 
-        DIJKSTRA: Use classic dijkstra vector director (only on cut lines).
+    DIJKSTRA: Use classic dijkstra vector director (only on cut lines).
 
-        SHORTEST_PATH: Use shortest tree algorithm (only on cut lines).
+    SHORTEST_PATH: Use shortest tree algorithm (only on cut lines).
 
-        TRACER: Use QgsTracer class (on all vertices, no line end needed).
-                Warning: This can cause unexpected behaviour,
-                         when you don't want to get paths starting/ending on a vertex and not on an end-/startpoint.
+    TRACER: Use QgsTracer class (on all vertices, no line end needed).
+            Warning: This can cause unexpected behaviour,
+                     when you don't want to get paths starting/ending on a vertex and not on an end-/startpoint.
     """
 
     #
@@ -47,34 +42,34 @@ class PathFinderMethods:
 class PathFinder:
     """
 
-        .. code-block:: python
-            :linenos:
+    .. code-block:: python
+        :linenos:
 
-            from <plugin>.submodules.core.qgis.tools.path_finder import PathFinder
-            from <plugin>.submodules.core.qgis.spatial.functions import get_feature_ids_containing
+        from <plugin>.submodules.core.qgis.tools.path_finder import PathFinder
+        from <plugin>.submodules.core.qgis.spatial.functions import get_feature_ids_containing
 
-            # choose your layer
-            line_layer = QgsProject.instance().mapLayersByName("line_layer")[0]
+        # choose your layer
+        line_layer = QgsProject.instance().mapLayersByName("line_layer")[0]
 
-            # define your points
-            start = QgsPointXY(898443.0870717462, 7082558.636087883)
-            end = QgsPointXY(898572.6998322988, 7082658.119421324)
+        # define your points
+        start = QgsPointXY(898443.0870717462, 7082558.636087883)
+        end = QgsPointXY(898572.6998322988, 7082658.119421324)
 
-            # find the path with tracer
-            poly = PathFinder.get_polyline_tracer(
-                line_layer,
-                start,
-                end)
+        # find the path with tracer
+        poly = PathFinder.get_polyline_tracer(
+            line_layer,
+            start,
+            end)
 
-            # find underlying features and select them
-            fids = get_feature_ids_containing(line_layer, poly)
-            line_layer.selectByIds(fids)
+        # find underlying features and select them
+        fids = get_feature_ids_containing(line_layer, poly)
+        line_layer.selectByIds(fids)
 
-            # add found poly line to project as memory layer
-            layer = QgsVectorLayer("LineString?crs=epsg:3857", "test", "memory")
-            f = QgsFeature()
-            f.setGeometry(QgsGeometry.fromPolylineXY(poly))
-            QgsProject.instance().addMapLayer(layer)
+        # add found poly line to project as memory layer
+        layer = QgsVectorLayer("LineString?crs=epsg:3857", "test", "memory")
+        f = QgsFeature()
+        f.setGeometry(QgsGeometry.fromPolylineXY(poly))
+        QgsProject.instance().addMapLayer(layer)
 
     """
 
@@ -82,30 +77,35 @@ class PathFinder:
         pass
 
     @classmethod
-    def get_feature_route(cls, layer: QgsVectorLayer, points: List[QgsPointXY],
-                          progressbar: Optional[QProgressBar] = None,
-                          sub_layer=None, method: int = PathFinderMethods.FIRST_MATCH,
-                          epsilon: float = EPSILON) -> List[int]:
-        """ get ordered feature-id path between points
+    def get_feature_route(
+        cls,
+        layer: QgsVectorLayer,
+        points: List[QgsPointXY],
+        progressbar: Optional[QProgressBar] = None,
+        sub_layer=None,
+        method: int = PathFinderMethods.FIRST_MATCH,
+        epsilon: float = EPSILON,
+    ) -> List[int]:
+        """get ordered feature-id path between points
 
-            :param layer: vector layer (single line geometry) recommended
-            :param points: point list where to find the path over
-            :param progressbar: expected at 0 QProgressBar (like), at 1 free progress space, defaults to [None, None]
-            :param sub_layer: None or vector layer, defaults to None
-            :param method: path find method (PathFinderMethods)
-            :param epsilon: Epsilon/Tolerance to remove duplicated coordinates,
-                            allow small inaccuracies to the feature sorting
-                            and the spatial-based feature query.
-                            Provide a useful value relating the CRS from the given layer/sub layer.
+        :param layer: vector layer (single line geometry) recommended
+        :param points: point list where to find the path over
+        :param progressbar: expected at 0 QProgressBar (like), at 1 free progress space, defaults to [None, None]
+        :param sub_layer: None or vector layer, defaults to None
+        :param method: path find method (PathFinderMethods)
+        :param epsilon: Epsilon/Tolerance to remove duplicated coordinates,
+                        allow small inaccuracies to the feature sorting
+                        and the spatial-based feature query.
+                        Provide a useful value relating the CRS from the given layer/sub layer.
 
-            :return: sorted list of features ordered form start to end
+        :return: sorted list of features ordered form start to end
 
-            .. code-block:: python
-                :linenos:
+        .. code-block:: python
+            :linenos:
 
-                feature_id_route = PathFinder.get_feature_route(source_layer,
-                                                              [start_point_xy, end_point_xy],
-                                                              sub_layer=reduced_sub_layer)
+            feature_id_route = PathFinder.get_feature_route(
+                source_layer, [start_point_xy, end_point_xy], sub_layer=reduced_sub_layer
+            )
         """
         if progressbar is not None:
             progressbar.setValue(0)
@@ -116,7 +116,6 @@ class PathFinder:
         # collect the poly lines and create new huge new poly line
         poly_line = []
         for i in range(len(points) - 1):
-
             if progressbar is not None:
                 progressbar.setValue(progressbar.value() + 1)
 
@@ -155,30 +154,35 @@ class PathFinder:
         return return_fids
 
     @classmethod
-    def get_containing_feature_route(cls, layer: QgsVectorLayer, points: List[QgsPointXY],
-                                     progressbar: Optional[QProgressBar] = None,
-                                     sub_layer=None, method: int = PathFinderMethods.FIRST_MATCH,
-                                     epsilon: float = EPSILON) -> List[int]:
-        """ get ordered feature-id path between points.
-            found poly line must only be on the found features.
+    def get_containing_feature_route(
+        cls,
+        layer: QgsVectorLayer,
+        points: List[QgsPointXY],
+        progressbar: Optional[QProgressBar] = None,
+        sub_layer=None,
+        method: int = PathFinderMethods.FIRST_MATCH,
+        epsilon: float = EPSILON,
+    ) -> List[int]:
+        """get ordered feature-id path between points.
+        found poly line must only be on the found features.
 
-            :param layer: vector layer (single line geometry) recommended
-            :param points: point list where to find the path over
-            :param progressbar: expected at 0 QProgressBar (like), at 1 free progress space, defaults to [None, None]
-            :param sub_layer: None or vector layer, defaults to None
-            :param method: path find method
-            :param epsilon: Epsilon/Tolerance to allow small inaccuracies to the feature sorting
-                            and the spatial-based feature query.
-                            Provide a useful value relating the CRS from the given layer/sub layer.
+        :param layer: vector layer (single line geometry) recommended
+        :param points: point list where to find the path over
+        :param progressbar: expected at 0 QProgressBar (like), at 1 free progress space, defaults to [None, None]
+        :param sub_layer: None or vector layer, defaults to None
+        :param method: path find method
+        :param epsilon: Epsilon/Tolerance to allow small inaccuracies to the feature sorting
+                        and the spatial-based feature query.
+                        Provide a useful value relating the CRS from the given layer/sub layer.
 
-            :return: sorted list of features ordered form start to end
+        :return: sorted list of features ordered form start to end
 
-            .. code-block:: python
-                :linenos:
+        .. code-block:: python
+            :linenos:
 
-                feature_id_route = PathFinder.get_feature_route(source_layer,
-                                                              [start_point_xy, end_point_xy],
-                                                              sub_layer=reduced_sub_layer)
+            feature_id_route = PathFinder.get_feature_route(
+                source_layer, [start_point_xy, end_point_xy], sub_layer=reduced_sub_layer
+            )
         """
         if progressbar is not None:
             progressbar.setValue(0)
@@ -189,7 +193,6 @@ class PathFinder:
         # collect the poly lines and create new huge new poly line
         poly_line = []
         for i in range(len(points) - 1):
-
             if progressbar is not None:
                 progressbar.setValue(progressbar.value() + 1)
 
@@ -226,29 +229,35 @@ class PathFinder:
         return route_fids
 
     @classmethod
-    def get_fid_route(cls, origin_layer: QgsVectorLayer, start: QgsPointXY, end: QgsPointXY, sub_layer: Optional[QgsVectorLayer] = None,
-                      check_gaps=False, last_pt_tolerance=EPSILON_METRES,
-                      method: int = PathFinderMethods.FIRST_MATCH,
-                      epsilon: float = EPSILON) -> Tuple[List[int], List[QgsPointXY]]:
-        """ finds feature-id sorted by path and return them
+    def get_fid_route(
+        cls,
+        origin_layer: QgsVectorLayer,
+        start: QgsPointXY,
+        end: QgsPointXY,
+        sub_layer: Optional[QgsVectorLayer] = None,
+        check_gaps=False,
+        last_pt_tolerance=EPSILON_METRES,
+        method: int = PathFinderMethods.FIRST_MATCH,
+        epsilon: float = EPSILON,
+    ) -> Tuple[List[int], List[QgsPointXY]]:
+        """finds feature-id sorted by path and return them
 
-            :param origin_layer: vector layer (line geometry) to find features on
-            :param start: start point
-            :param end: end point
-            :param sub_layer: vector layer (line geometry) to route on, defaults to None
-            :param check_gaps: check for gaps on route, defaults to False
-            :param last_pt_tolerance: last point tolerance in metres
-            :param method: find method
-            :param epsilon: Epsilon/Tolerance, to allow small inaccuracies to the spatial-based feature query.
-                            Provide a useful value relating the CRS from the given layer/sub layer.
+        :param origin_layer: vector layer (line geometry) to find features on
+        :param start: start point
+        :param end: end point
+        :param sub_layer: vector layer (line geometry) to route on, defaults to None
+        :param check_gaps: check for gaps on route, defaults to False
+        :param last_pt_tolerance: last point tolerance in metres
+        :param method: find method
+        :param epsilon: Epsilon/Tolerance, to allow small inaccuracies to the spatial-based feature query.
+                        Provide a useful value relating the CRS from the given layer/sub layer.
 
-            :return: Returns the ordered list of feature id at 0 and polyline path at 1.
+        :return: Returns the ordered list of feature id at 0 and polyline path at 1.
 
-            .. code-block:: python
-                :linenos:
+        .. code-block:: python
+            :linenos:
 
-                feature_id_route = PathFinder.get_fid_route(source_layer, start_point_xy,
-                                                          end_point_xy, reduced_sub_layer)
+            feature_id_route = PathFinder.get_fid_route(source_layer, start_point_xy, end_point_xy, reduced_sub_layer)
         """
 
         route_layer = origin_layer if sub_layer is None else sub_layer
@@ -265,29 +274,35 @@ class PathFinder:
         return feat_ids, points
 
     @classmethod
-    def get_containing_fid_route(cls, origin_layer: QgsVectorLayer, start: QgsPointXY, end: QgsPointXY, sub_layer,
-                                 check_gaps=False, last_pt_tolerance=EPSILON_METRES,
-                                 method: int = PathFinderMethods.FIRST_MATCH,
-                                 epsilon: float = EPSILON) -> Tuple[List[int], List[QgsPointXY]]:
-        """ finds feature-id sorted by path and return them
+    def get_containing_fid_route(
+        cls,
+        origin_layer: QgsVectorLayer,
+        start: QgsPointXY,
+        end: QgsPointXY,
+        sub_layer,
+        check_gaps=False,
+        last_pt_tolerance=EPSILON_METRES,
+        method: int = PathFinderMethods.FIRST_MATCH,
+        epsilon: float = EPSILON,
+    ) -> Tuple[List[int], List[QgsPointXY]]:
+        """finds feature-id sorted by path and return them
 
-            :param origin_layer: vector layer (line geometry) to find features on
-            :param start: start point
-            :param end: end point
-            :param sub_layer: vector layer (line geometry) to route on, defaults to None
-            :param check_gaps: check for gaps on route, defaults to False
-            :param last_pt_tolerance: last point tolerance in metres
-            :param method: find method
-            :param epsilon: Epsilon/Tolerance, to allow small inaccuracies to the spatial-based feature query.
-                            Provide a useful value relating the CRS from the given layer/sub layer.
+        :param origin_layer: vector layer (line geometry) to find features on
+        :param start: start point
+        :param end: end point
+        :param sub_layer: vector layer (line geometry) to route on, defaults to None
+        :param check_gaps: check for gaps on route, defaults to False
+        :param last_pt_tolerance: last point tolerance in metres
+        :param method: find method
+        :param epsilon: Epsilon/Tolerance, to allow small inaccuracies to the spatial-based feature query.
+                        Provide a useful value relating the CRS from the given layer/sub layer.
 
-            :return: Returns the ordered list of feature id at 0 and polyline path at 1.
+        :return: Returns the ordered list of feature id at 0 and polyline path at 1.
 
-            .. code-block:: python
-                :linenos:
+        .. code-block:: python
+            :linenos:
 
-                feature_id_route = PathFinder.get_fid_route(source_layer, start_point_xy,
-                                                          end_point_xy, reduced_sub_layer)
+            feature_id_route = PathFinder.get_fid_route(source_layer, start_point_xy, end_point_xy, reduced_sub_layer)
         """
 
         route_layer = origin_layer if sub_layer is None else sub_layer
@@ -304,24 +319,29 @@ class PathFinder:
         return feat_ids, points
 
     @classmethod
-    def get_polyline(cls, network_layer: QgsVectorLayer, start: QgsPointXY,
-                     end: QgsPointXY, method: int = PathFinderMethods.FIRST_MATCH) -> List[QgsPointXY]:
-        """ gets polyline list of QgsPointXY's from start to end point.
-            You can choose between three methods:
-                0 for prioritizing processing and then dijkstra director,
-                1 for using only processing method (slow, high accuracy)
-                2 for using only old dijkstra director (fast, medium accuracy)
-                3 for using only sourceTree (fast, unknown accuracy)
-                4 for using QgsTracer class with shortestPath
+    def get_polyline(
+        cls,
+        network_layer: QgsVectorLayer,
+        start: QgsPointXY,
+        end: QgsPointXY,
+        method: int = PathFinderMethods.FIRST_MATCH,
+    ) -> List[QgsPointXY]:
+        """gets polyline list of QgsPointXY's from start to end point.
+        You can choose between three methods:
+            0 for prioritizing processing and then dijkstra director,
+            1 for using only processing method (slow, high accuracy)
+            2 for using only old dijkstra director (fast, medium accuracy)
+            3 for using only sourceTree (fast, unknown accuracy)
+            4 for using QgsTracer class with shortestPath
 
-            Please use option values from PathFinderMethods class
+        Please use option values from PathFinderMethods class
 
-            :param network_layer: vector layer (LineGeometry)
-            :param start: start point on path
-            :param end: endpoint on path
-            :param method: path find method
+        :param network_layer: vector layer (LineGeometry)
+        :param start: start point on path
+        :param end: endpoint on path
+        :param method: path find method
 
-            :return: Returns list of QgsPointXY ordered form start to end
+        :return: Returns list of QgsPointXY ordered form start to end
         """
         if not isinstance(network_layer, QgsVectorLayer):
             raise TypeError
@@ -352,7 +372,6 @@ class PathFinder:
                 polyline = []
 
         if polyline:
-
             if polyline[0].distance(start) <= EPSILON:
                 # Startpunkt kann ersetzt werden
                 polyline[0] = start
@@ -370,25 +389,26 @@ class PathFinder:
         return polyline
 
     @classmethod
-    def get_polyline_director(cls, network_layer: QgsVectorLayer,
-                              start: QgsPointXY, end: QgsPointXY) -> List[QgsPointXY]:
-        """ gets polyline list of QgsPointXY's from start to end point
-            by using qgis QgsVectorLayerDirector the python way.
+    def get_polyline_director(
+        cls, network_layer: QgsVectorLayer, start: QgsPointXY, end: QgsPointXY
+    ) -> List[QgsPointXY]:
+        """gets polyline list of QgsPointXY's from start to end point
+        by using qgis QgsVectorLayerDirector the python way.
 
-            :param network_layer: vector layer (LineGeometry)
-            :param start: start point on path
-            :param end: endpoint on path
+        :param network_layer: vector layer (LineGeometry)
+        :param start: start point on path
+        :param end: endpoint on path
 
-            :return: Returns list of QgsPointXY ordered form start to end
+        :return: Returns list of QgsPointXY ordered form start to end
         """
         # https://docs.qgis.org/3.4/de/docs/pyqgis_developer_cookbook/network_analysis.html
         director = QgsVectorLayerDirector(
             network_layer,  # feature source representing network
             -1,  # field containing direction value
-            '',  # value for direct one-way road
-            '',  # value for reversed one-way road
-            '',  # value for two-way (bidirectional) road
-            QgsVectorLayerDirector.DirectionBoth
+            "",  # value for direct one-way road
+            "",  # value for reversed one-way road
+            "",  # value for two-way (bidirectional) road
+            QgsVectorLayerDirector.DirectionBoth,
         )
         strategy = QgsNetworkDistanceStrategy()  # Strategy ohne weitere Eigenschaften
         director.addStrategy(strategy)
@@ -427,35 +447,37 @@ class PathFinder:
         return new_points
 
     @classmethod
-    def get_polyline_processing(cls, network_layer: QgsVectorLayer,
-                                start: QgsPointXY, end: QgsPointXY) -> List[QgsPointXY]:
-        """ gets polyline list of QgsPointXY's from start to end point
-            by using qgis processing plugin.
+    def get_polyline_processing(
+        cls, network_layer: QgsVectorLayer, start: QgsPointXY, end: QgsPointXY
+    ) -> List[QgsPointXY]:
+        """gets polyline list of QgsPointXY's from start to end point
+        by using qgis processing plugin.
 
-            :param network_layer: vector layer (LineGeometry)
-            :param start: start point on path
-            :param end: endpoint on path
+        :param network_layer: vector layer (LineGeometry)
+        :param start: start point on path
+        :param end: endpoint on path
 
-            :return: Returns list of QgsPointXY ordered form start to end
+        :return: Returns list of QgsPointXY ordered form start to end
         """
-        params = {'DEFAULT_DIRECTION': QgsVectorLayerDirector.DirectionBoth,
-                  'DEFAULT_SPEED': 50,
-                  'DIRECTION_FIELD': None,
-                  'START_POINT': f"{round(start.x(), 6)}, {round(start.y(), 6)} "
-                                 f"[{network_layer.dataProvider().crs().authid()}]",
-                  'END_POINT': f"{round(end.x(), 6)}, {round(end.y(), 6)} ["
-                               f"{network_layer.dataProvider().crs().authid()}]",
-                  'INPUT': network_layer,
-                  'OUTPUT': 'TEMPORARY_OUTPUT',
-                  'SPEED_FIELD': None,
-                  'STRATEGY': 0,
-                  'TOLERANCE': 0,
-                  'VALUE_BACKWARD': '',
-                  'VALUE_BOTH': '',
-                  'VALUE_FORWARD': ''}
+        params = {
+            "DEFAULT_DIRECTION": QgsVectorLayerDirector.DirectionBoth,
+            "DEFAULT_SPEED": 50,
+            "DIRECTION_FIELD": None,
+            "START_POINT": f"{round(start.x(), 6)}, {round(start.y(), 6)} "
+            f"[{network_layer.dataProvider().crs().authid()}]",
+            "END_POINT": f"{round(end.x(), 6)}, {round(end.y(), 6)} [{network_layer.dataProvider().crs().authid()}]",
+            "INPUT": network_layer,
+            "OUTPUT": "TEMPORARY_OUTPUT",
+            "SPEED_FIELD": None,
+            "STRATEGY": 0,
+            "TOLERANCE": 0,
+            "VALUE_BACKWARD": "",
+            "VALUE_BOTH": "",
+            "VALUE_FORWARD": "",
+        }
 
         try:
-            output_layer = processing.run("native:shortestpathpointtopoint", params)['OUTPUT']
+            output_layer = processing.run("native:shortestpathpointtopoint", params)["OUTPUT"]
 
             f = output_layer.getFeature(1)
             if not f.isValid():
@@ -484,16 +506,16 @@ class PathFinder:
 
     @classmethod
     def get_polyline_tracer(cls, network_layer, start_point, end_point):
-        """ gets polyline list of QgsPointXY's from start to end point
-            by using qgis QgsTracer class.
+        """gets polyline list of QgsPointXY's from start to end point
+        by using qgis QgsTracer class.
 
-            This method expects
+        This method expects
 
-            :param network_layer: vector layer (LineGeometry)
-            :type network_layer: QgsVectorLayer
+        :param network_layer: vector layer (LineGeometry)
+        :type network_layer: QgsVectorLayer
 
-            :param start_point: start point on path
-            :param end_point: end point on path
+        :param start_point: start point on path
+        :param end_point: end point on path
         """
         tracer = QgsTracer()
         tracer.setLayers([network_layer])
@@ -505,24 +527,24 @@ class PathFinder:
 
     @classmethod
     def get_polyline_shortest_tree(cls, network_layer, start_point, end_point):
-        """ gets polyline list of QgsPointXY's from start to end point
-            by using qgis QgsVectorLayerDirector the python way.
+        """gets polyline list of QgsPointXY's from start to end point
+        by using qgis QgsVectorLayerDirector the python way.
 
-            :param network_layer: vector layer (LineGeometry)
-            :type network_layer: QgsVectorLayer
+        :param network_layer: vector layer (LineGeometry)
+        :type network_layer: QgsVectorLayer
 
-            :param start_point: start point on path
-            :param end_point: end point on path
+        :param start_point: start point on path
+        :param end_point: end point on path
         """
 
         builder = QgsGraphBuilder(network_layer.sourceCrs())
         director = QgsVectorLayerDirector(
             network_layer,  # feature source representing network
             -1,  # field containing direction value
-            '',  # value for direct one-way road
-            '',  # value for reversed one-way road
-            '',  # value for two-way (bidirectional) road
-            QgsVectorLayerDirector.DirectionBoth
+            "",  # value for direct one-way road
+            "",  # value for reversed one-way road
+            "",  # value for two-way (bidirectional) road
+            QgsVectorLayerDirector.DirectionBoth,
         )
 
         points = director.makeGraph(builder, [start_point, end_point])
@@ -552,28 +574,32 @@ class PathFinder:
         return route
 
     @classmethod
-    def check_route_gaps(cls, layer: QgsVectorLayer, start_point: QgsPointXY,
-                             end_point: QgsPointXY, route: Optional[List[int]] = None,
-                             vertex_tolerance: float = EPSILON,
-                             last_pt_tolerance: float = EPSILON_METRES):
-        """ checks, whether the route can be ordered from start point to endpoint on given layer.
-            It can consider using vertex tolerance for route points and last point-check.
-            It orders route-list and returns it
+    def check_route_gaps(
+        cls,
+        layer: QgsVectorLayer,
+        start_point: QgsPointXY,
+        end_point: QgsPointXY,
+        route: Optional[List[int]] = None,
+        vertex_tolerance: float = EPSILON,
+        last_pt_tolerance: float = EPSILON_METRES,
+    ):
+        """checks, whether the route can be ordered from start point to endpoint on given layer.
+        It can consider using vertex tolerance for route points and last point-check.
+        It orders route-list and returns it
 
-            :param layer: vector layer with line geometries
-            :param start_point: first point on route
-            :param end_point: last point on route
-            :param route: feature id list starting with first feature
-            :param vertex_tolerance: point tolerance to find connected segment
-            :param last_pt_tolerance: last point tolerance in metres
+        :param layer: vector layer with line geometries
+        :param start_point: first point on route
+        :param end_point: last point on route
+        :param route: feature id list starting with first feature
+        :param vertex_tolerance: point tolerance to find connected segment
+        :param last_pt_tolerance: last point tolerance in metres
         """
         if not route:
             return False, route, True
 
         obj_distance = QgsDistanceArea()
         crs = layer.dataProvider().crs()
-        obj_distance.setSourceCrs(crs,
-                                  QgsProject.instance().transformContext())
+        obj_distance.setSourceCrs(crs, QgsProject.instance().transformContext())
         obj_distance.setEllipsoid(crs.ellipsoidAcronym())
 
         features = [layer.getFeature(fid) for fid in route]
@@ -615,8 +641,10 @@ class PathFinder:
         route_found = len(found) == len(route)
         if found:  # Es muss natürlich was da sein...
             last_line = get_polyline(layer.getFeature(found[-1]).geometry())
-            if get_dist(end_point, last_line[0]) > last_pt_tolerance \
-                and get_dist(end_point, last_line[-1]) > last_pt_tolerance:
+            if (
+                get_dist(end_point, last_line[0]) > last_pt_tolerance
+                and get_dist(end_point, last_line[-1]) > last_pt_tolerance
+            ):
                 route_found = False  # grenzt doch nicht an...
                 spaces_found = True  # grenzt doch nicht an...
 

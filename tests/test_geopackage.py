@@ -2,33 +2,35 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-import tempfile
-from pathlib import Path
 import os
 import sqlite3
+import tempfile
+from pathlib import Path
 
 import pytest
 from qgis.core import QgsVectorLayer
 
+from ..qgis.geopackage import GeoPackage
 from .constants import TEMP_TEST_RESULTS
 from .fixtures import plugin_qgis_new_project
-from ..qgis.geopackage import GeoPackage
 
 ROOT_DIR = Path(__file__).parent
 
 
-@pytest.mark.parametrize("method,args", [
-    ("fetchone", ("SELECT missing FROM test_table", [])),
-    ("fetchmany", ("SELECT missing FROM test_table", [])),
-    ("fetchall", ("SELECT missing FROM test_table", [])),
-])
-def test_geopackage_closes_real_connection_on_query_failure(
-        tmp_path: Path, method: str, args: tuple):
-    """ Close the real SQLite connection after an execute failure.
+@pytest.mark.parametrize(
+    "method,args",
+    [
+        ("fetchone", ("SELECT missing FROM test_table", [])),
+        ("fetchmany", ("SELECT missing FROM test_table", [])),
+        ("fetchall", ("SELECT missing FROM test_table", [])),
+    ],
+)
+def test_geopackage_closes_real_connection_on_query_failure(tmp_path: Path, method: str, args: tuple):
+    """Close the real SQLite connection after an execute failure.
 
-        :param tmp_path: temporary directory for the GeoPackage file
-        :param method: GeoPackage fetch method under test
-        :param args: query and optional arguments
+    :param tmp_path: temporary directory for the GeoPackage file
+    :param method: GeoPackage fetch method under test
+    :param args: query and optional arguments
     """
     gpkg_path = tmp_path / "failed-query.gpkg"
     connection = sqlite3.connect(gpkg_path)
@@ -68,8 +70,7 @@ def test_geopackage_only_layers(plugin_qgis_new_project):
 
     with tempfile.TemporaryDirectory(prefix=TEMP_TEST_RESULTS, dir=ROOT_DIR) as tempdir:
         gpkg_test = Path(tempdir) / "test.gpkg"
-        params = {'LAYERS': [layer_1, layer_2], 'OUTPUT': gpkg_test.as_posix(), 'OVERWRITE': True,
-                  'SAVE_STYLES': False}
+        params = {"LAYERS": [layer_1, layer_2], "OUTPUT": gpkg_test.as_posix(), "OVERWRITE": True, "SAVE_STYLES": False}
         processing.run("native:package", params)
 
         assert gpkg_test.is_file()
@@ -101,8 +102,12 @@ def test_geopackage_with_layers_and_table(plugin_qgis_new_project):
 
     with tempfile.TemporaryDirectory(prefix=TEMP_TEST_RESULTS, dir=ROOT_DIR) as tempdir:
         gpkg_test = Path(tempdir) / "test.gpkg"
-        params = {'LAYERS': [layer_1, layer_2, layer_3], 'OUTPUT': gpkg_test.as_posix(), 'OVERWRITE': True,
-                  'SAVE_STYLES': False}
+        params = {
+            "LAYERS": [layer_1, layer_2, layer_3],
+            "OUTPUT": gpkg_test.as_posix(),
+            "OVERWRITE": True,
+            "SAVE_STYLES": False,
+        }
         processing.run("native:package", params)
 
         assert gpkg_test.is_file()

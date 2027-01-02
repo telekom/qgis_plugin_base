@@ -3,9 +3,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 import os
+from pathlib import Path
 
 from qgis.core import QgsApplication, QgsProject
-from pathlib import Path
 
 from ..qgis.qgis_env import activate_processing, setup_qgis
 
@@ -13,14 +13,14 @@ from ..qgis.qgis_env import activate_processing, setup_qgis
 def new_qgis_project():
     """
 
-        1. Starts a QgsApplication, if not active yet
-        2. Activates the processing plugin and loads the processing algorithms
-        3. Create an empty QgsProject
-        4. <time for the test>
-        5. Clear the QgsProject
+    1. Starts a QgsApplication, if not active yet
+    2. Activates the processing plugin and loads the processing algorithms
+    3. Create an empty QgsProject
+    4. <time for the test>
+    5. Clear the QgsProject
 
-        Uses the OS environment variable "QGIS_PYTEST_AUTHENTICATION_CONFIG_DIR"
-        to load QGIS XML authentication files. The OS variable is optional to load configs from.
+    Uses the OS environment variable "QGIS_PYTEST_AUTHENTICATION_CONFIG_DIR"
+    to load QGIS XML authentication files. The OS variable is optional to load configs from.
 
     """
 

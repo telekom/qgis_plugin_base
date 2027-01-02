@@ -4,6 +4,6 @@
 
 from typing import TypeVar
 
-UIMB = TypeVar("UIMB", bound='UiModuleBase')
-MB = TypeVar("MB", bound='ModuleBase')
-PLUGIN = TypeVar("PLUGIN", bound='Plugin')
+UIMB = TypeVar("UIMB", bound="UiModuleBase")
+MB = TypeVar("MB", bound="ModuleBase")
+PLUGIN = TypeVar("PLUGIN", bound="Plugin")

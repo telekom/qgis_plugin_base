@@ -3,8 +3,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 import math
-import pytest
 
+import pytest
 from qgis.core import QgsGeometry, QgsPointXY, QgsRectangle
 
 from ..fixtures import plugin_qgis_new_project
@@ -40,7 +40,7 @@ def _rectangles_of_line(plot, line_index):
     return [rectangle for rectangle, index in zip(plot.rectangles, plot.rectangle_line_indices) if index == line_index]
 
 
-@pytest.mark.parametrize('overlap', [0.075, 0.3, 0.9])
+@pytest.mark.parametrize("overlap", [0.075, 0.3, 0.9])
 def test_all_lines_contained(plugin_qgis_new_project, overlap):
     from ...qgis.plot_rectangles_from_lines import PlotRectanglesFromLines
 
@@ -57,7 +57,7 @@ def test_all_lines_contained(plugin_qgis_new_project, overlap):
         assert rectangle.height() == pytest.approx(PLOT_RECTANGLE.height())
 
 
-@pytest.mark.parametrize('overlap', [0.0, 0.075, 0.3, 0.9])
+@pytest.mark.parametrize("overlap", [0.0, 0.075, 0.3, 0.9])
 def test_consecutive_rectangles_overlap(plugin_qgis_new_project, overlap):
     from ...qgis.plot_rectangles_from_lines import PlotRectanglesFromLines
 
@@ -68,12 +68,15 @@ def test_consecutive_rectangles_overlap(plugin_qgis_new_project, overlap):
             assert previous.intersects(current)
 
 
-@pytest.mark.parametrize('duplicate', [
-    _line((0, 0), (1000, 0)),
-    _line((1000, 0), (0, 0)),
-    _line((200, 0), (700, 0)),
-    _line((0, 0), (500, 0), (0, 0), (1000, 0)),
-])
+@pytest.mark.parametrize(
+    "duplicate",
+    [
+        _line((0, 0), (1000, 0)),
+        _line((1000, 0), (0, 0)),
+        _line((200, 0), (700, 0)),
+        _line((0, 0), (500, 0), (0, 0), (1000, 0)),
+    ],
+)
 def test_covered_lines_create_no_rectangles(plugin_qgis_new_project, duplicate):
     from ...qgis.plot_rectangles_from_lines import PlotRectanglesFromLines
 
@@ -138,17 +141,20 @@ def test_straight_line_count(plugin_qgis_new_project):
     assert len(rectangles) == math.ceil(1000 / (PLOT_RECTANGLE.width() * (1 - overlap)))
 
 
-@pytest.mark.parametrize('line, axis, direction', [
-    (_line((0, 0), (1000, 0)), 'x', 1),
-    (_line((1000, 0), (0, 0)), 'x', -1),
-    (_line((0, 0), (0, 1000)), 'y', 1),
-    (_line((0, 1000), (0, 0)), 'y', -1),
-])
+@pytest.mark.parametrize(
+    "line, axis, direction",
+    [
+        (_line((0, 0), (1000, 0)), "x", 1),
+        (_line((1000, 0), (0, 0)), "x", -1),
+        (_line((0, 0), (0, 1000)), "y", 1),
+        (_line((0, 1000), (0, 0)), "y", -1),
+    ],
+)
 def test_rectangles_follow_line_direction(plugin_qgis_new_project, line, axis, direction):
     from ...qgis.plot_rectangles_from_lines import PlotRectanglesFromLines
 
     rectangles = PlotRectanglesFromLines([line], TEMPLATES).run()
-    centers = [rectangle.center().x() if axis == 'x' else rectangle.center().y() for rectangle in rectangles]
+    centers = [rectangle.center().x() if axis == "x" else rectangle.center().y() for rectangle in rectangles]
 
     assert len(centers) > 1
     assert all((b - a) * direction > 0 for a, b in zip(centers, centers[1:]))
@@ -165,9 +171,14 @@ def test_rectangles_follow_line_vertices(plugin_qgis_new_project):
     assert QgsGeometry.fromRect(rectangles[-1]).contains(QgsGeometry.fromPointXY(line[-1]))
 
     # first index of a rectangle containing each vertex must be increasing
-    first_indices = [next(i for i, rectangle in enumerate(rectangles)
-                          if QgsGeometry.fromRect(rectangle).contains(QgsGeometry.fromPointXY(point)))
-                     for point in line]
+    first_indices = [
+        next(
+            i
+            for i, rectangle in enumerate(rectangles)
+            if QgsGeometry.fromRect(rectangle).contains(QgsGeometry.fromPointXY(point))
+        )
+        for point in line
+    ]
     assert first_indices == sorted(first_indices)
 
 
@@ -254,7 +265,7 @@ def test_progress_signals(plugin_qgis_new_project):
     assert sub_progress == [(i, len(TEST_LINES)) for i in range(len(TEST_LINES) + 1)]
 
 
-@pytest.mark.parametrize('overlap', [-0.1, 0.95, 1.0])
+@pytest.mark.parametrize("overlap", [-0.1, 0.95, 1.0])
 def test_invalid_overlap(plugin_qgis_new_project, overlap):
     from ...qgis.plot_rectangles_from_lines import PlotRectanglesFromLines
 
@@ -262,7 +273,7 @@ def test_invalid_overlap(plugin_qgis_new_project, overlap):
         PlotRectanglesFromLines([], TEMPLATES, overlap=overlap)
 
 
-@pytest.mark.parametrize('templates', [[], [QgsRectangle(0, 0, 0, 10)], [PLOT_RECTANGLE, QgsRectangle(0, 0, 10, 0)]])
+@pytest.mark.parametrize("templates", [[], [QgsRectangle(0, 0, 0, 10)], [PLOT_RECTANGLE, QgsRectangle(0, 0, 10, 0)]])
 def test_invalid_templates(plugin_qgis_new_project, templates):
     from ...qgis.plot_rectangles_from_lines import PlotRectanglesFromLines
 
@@ -270,12 +281,15 @@ def test_invalid_templates(plugin_qgis_new_project, templates):
         PlotRectanglesFromLines([], templates)
 
 
-@pytest.mark.parametrize('line, expected_template_index', [
-    (_line((0, 0), (1000, 0)), 0),
-    (_line((0, 0), (0, 1000)), 1),
-    (_line((0, 0), (1000, 100)), 0),
-    (_line((0, 0), (100, 1000)), 1),
-])
+@pytest.mark.parametrize(
+    "line, expected_template_index",
+    [
+        (_line((0, 0), (1000, 0)), 0),
+        (_line((0, 0), (0, 1000)), 1),
+        (_line((0, 0), (1000, 100)), 0),
+        (_line((0, 0), (100, 1000)), 1),
+    ],
+)
 def test_best_template_for_line_direction(plugin_qgis_new_project, line, expected_template_index):
     from ...qgis.plot_rectangles_from_lines import PlotRectanglesFromLines
 

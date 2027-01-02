@@ -4,23 +4,22 @@
 
 from typing import List
 
-from qgis.core import (QgsPointXY, QgsCoordinateReferenceSystem,
-                       QgsGeometry)
+from qgis.core import QgsCoordinateReferenceSystem, QgsGeometry, QgsPointXY
 
-from .geometry import is_point_on_segment
 from .functions import get_distance_area
+from .geometry import is_point_on_segment
 
 
 class PolylineWrapper:
-    """ Eine (Poly-)Linie, die intern aus Segmenten besteht,
-        die jeweils nur zwei Punkte enthalten (also Geradenstücke sind).
+    """Eine (Poly-)Linie, die intern aus Segmenten besteht,
+    die jeweils nur zwei Punkte enthalten (also Geradenstücke sind).
 
-        .. code-block:: python
+    .. code-block:: python
 
-            # create a poly line from given poly line list (e.g. from QgsGeometry.asPolyline())
-            wrapper = PolylineWrapper.from_point_list(geometry.asPolyline())
+        # create a poly line from given poly line list (e.g. from QgsGeometry.asPolyline())
+        wrapper = PolylineWrapper.from_point_list(geometry.asPolyline())
 
-        :param segment_list: list of poly segments
+    :param segment_list: list of poly segments
     """
 
     def __init__(self, segment_list: List[List[QgsPointXY]]):
@@ -34,13 +33,13 @@ class PolylineWrapper:
         self.segment_list = segment_list
 
     def get_distance_on_line(self, point: QgsPointXY) -> float:
-        """ Gibt die Entfernung eines Punktes auf der Linie vom Linienanfang entlang der Linie zurück,
-            d.h. die Länge des Teilstücks vom Linienanfang bis zu dem übergebenen Punkt.
+        """Gibt die Entfernung eines Punktes auf der Linie vom Linienanfang entlang der Linie zurück,
+        d.h. die Länge des Teilstücks vom Linienanfang bis zu dem übergebenen Punkt.
 
-            :param point: point
+        :param point: point
 
-            :return: calculated distance along segments
-            :rtype: float
+        :return: calculated distance along segments
+        :rtype: float
 
         """
         distance: float = 0
@@ -54,23 +53,23 @@ class PolylineWrapper:
         raise AttributeError("Punkt " + str(point) + " liegt nicht auf Polylinie " + str(self.segment_list))
 
     def length(self) -> float:
-        """ Returns geometry length.
+        """Returns geometry length.
 
-            :return: length of geometry
-            :rtype: float
+        :return: length of geometry
+        :rtype: float
         """
         return self.get_distance_on_line(self.segment_list[-1][-1])
 
     def insert_point_in_line(self, distance: float) -> QgsPointXY:
-        """ Insert new point at given distance.
+        """Insert new point at given distance.
 
-            :param distance: distance from start, where to insert a new point
-            :type distance: float
+        :param distance: distance from start, where to insert a new point
+        :type distance: float
 
-            :return: inserted point
-            :rtype: QgsPointXY
+        :return: inserted point
+        :rtype: QgsPointXY
 
-            :raises AttributeError: Given distance higher then `length`
+        :raises AttributeError: Given distance higher then `length`
         """
         if distance == 0:
             return self.segment_list[0][0]
@@ -86,8 +85,10 @@ class PolylineWrapper:
                 continue
             else:
                 factor: float = distance / seg_length
-                new_pt: QgsPointXY = QgsPointXY(segment[0].x() + factor * (segment[1].x() - segment[0].x()),
-                                                segment[0].y() + factor * (segment[1].y() - segment[0].y()))
+                new_pt: QgsPointXY = QgsPointXY(
+                    segment[0].x() + factor * (segment[1].x() - segment[0].x()),
+                    segment[0].y() + factor * (segment[1].y() - segment[0].y()),
+                )
                 new_segment: List[QgsPointXY] = [new_pt, segment[1]]
                 segment[1] = new_pt
                 self.segment_list.insert(i + 1, new_segment)
@@ -95,20 +96,20 @@ class PolylineWrapper:
         raise AttributeError("übergebene Entfernung länger als Linie!")
 
     def as_point_list(self) -> List[QgsPointXY]:
-        """ Returns line segments as new poly line.
+        """Returns line segments as new poly line.
 
-            :return: list of points
-            :rtype: List[QgsPointXY]
+        :return: list of points
+        :rtype: List[QgsPointXY]
         """
         return [seg[0] for seg in self.segment_list] + [self.segment_list[-1][-1]]
 
     def get_points_from_meter_steps(self, step_meter: float, source_crs: QgsCoordinateReferenceSystem):
-        """ Returns a list with QgsPoints beginning from line start to end and the points at given meter step.
-            Startpoint not included.
-            Coordinates must be in a crs with meters.
+        """Returns a list with QgsPoints beginning from line start to end and the points at given meter step.
+        Startpoint not included.
+        Coordinates must be in a crs with meters.
 
-            :param step_meter: distance in meter to get points for each step
-            :param source_crs: needed for distance calculation in meters
+        :param step_meter: distance in meter to get points for each step
+        :param source_crs: needed for distance calculation in meters
         """
         if source_crs.isGeographic():
             raise ValueError(f"coordinate reference system {source_crs.authid()} must be a cartesian (metric) systen")
@@ -130,11 +131,11 @@ class PolylineWrapper:
         return points
 
     @classmethod
-    def from_point_list(cls, points: List[QgsPointXY]) -> 'PolylineWrapper':
-        """ Creates new `PolylineWrapper` object from given poly line.
+    def from_point_list(cls, points: List[QgsPointXY]) -> "PolylineWrapper":
+        """Creates new `PolylineWrapper` object from given poly line.
 
-            :param points: poly line
-            :type points: List[QgsPointXY]
+        :param points: poly line
+        :type points: List[QgsPointXY]
         """
         segment_list: List[List[QgsPointXY]] = []
         for i in range(0, len(points) - 1):

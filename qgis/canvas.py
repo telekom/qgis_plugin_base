@@ -2,26 +2,24 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-from qgis.core import (QgsPointXY, QgsFeature, QgsCoordinateReferenceSystem,
-                       QgsRectangle, QgsGeometry, QgsProject)
-from qgis.gui import QgsMapTool, QgsMapCanvas
-
-from qgis.PyQt.QtCore import QPoint, QVariantAnimation
-
 from typing import List, Optional
+
+from qgis.core import QgsCoordinateReferenceSystem, QgsFeature, QgsGeometry, QgsPointXY, QgsProject, QgsRectangle
+from qgis.gui import QgsMapCanvas, QgsMapTool
+from qgis.PyQt.QtCore import QPoint, QVariantAnimation
 
 from .geometry import transform_geometry
 
 
-def get_extent(target_crs: QgsCoordinateReferenceSystem,
-               canvas: Optional[QgsMapCanvas] = None) -> QgsRectangle:
-    """ returns extent in given target_crs from given canvas.
+def get_extent(target_crs: QgsCoordinateReferenceSystem, canvas: Optional[QgsMapCanvas] = None) -> QgsRectangle:
+    """returns extent in given target_crs from given canvas.
 
-        :param target_crs: target crs
-        :param canvas: canvas object, defaults to iface.mapCanvas()
+    :param target_crs: target crs
+    :param canvas: canvas object, defaults to iface.mapCanvas()
     """
     if canvas is None:
         from qgis.utils import iface
+
         canvas = iface.mapCanvas()
 
     geometry = QgsGeometry.fromRect(canvas.extent())
@@ -30,11 +28,11 @@ def get_extent(target_crs: QgsCoordinateReferenceSystem,
 
 
 def get_qpoint_xy(canvas: QgsMapCanvas, position_source) -> QgsPointXY:
-    """ converts point-object into QgsPointXY.
+    """converts point-object into QgsPointXY.
 
-        :param canvas: coordinate reference system for rectangle coordinates
-        :param position_source: QgsFeature, QgsPoint
-        :return: converted point
+    :param canvas: coordinate reference system for rectangle coordinates
+    :param position_source: QgsFeature, QgsPoint
+    :return: converted point
     """
     # wenn position_source = QgsFeature
     map_tool = QgsMapTool(canvas)
@@ -54,13 +52,13 @@ def get_qpoint_xy(canvas: QgsMapCanvas, position_source) -> QgsPointXY:
 
 
 def get_all_canvas_animations(canvas: QgsMapCanvas) -> List[QVariantAnimation]:
-    """ Returns all active canvas animations  (e.g. flashFeatureIds, flashGeometries). """
+    """Returns all active canvas animations  (e.g. flashFeatureIds, flashGeometries)."""
     animations = canvas.findChildren(QVariantAnimation)
     return animations
 
 
 def cancel_all_canvas_animations(canvas: QgsMapCanvas):
-    """ Cancel all active animations in the canvas (e.g. flashFeatureIds, flashGeometries). """
+    """Cancel all active animations in the canvas (e.g. flashFeatureIds, flashGeometries)."""
     for animation in get_all_canvas_animations(canvas):
         # set the progress of the current animation the maximum progress/duration to finish it
         animation.setCurrentTime(animation.totalDuration())

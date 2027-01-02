@@ -2,35 +2,34 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-from typing import Dict, List, Union, Tuple, Iterator, Optional
+from typing import Dict, Iterator, List, Optional, Tuple, Union
 
 from qgis.PyQt import sip
-from qgis.PyQt.QtWidgets import (QFrame, QWidget,
-                                 QTabWidget, QGridLayout)
 from qgis.PyQt.QtCore import Qt, pyqtSignal
 from qgis.PyQt.QtGui import QHideEvent
+from qgis.PyQt.QtWidgets import QFrame, QGridLayout, QTabWidget, QWidget
 
 from .base_class import UiModuleBase
-from .widgets import Widget, NoWheelTabBar
+from .widgets import NoWheelTabBar, Widget
 
 
 class TabModuleBase(UiModuleBase, QTabWidget):
-    """ Base class for a QTabWidget.
-        Do not use following methods from outside this class:
-            - `insertTab`
-            - `removeTab`
-        Use instead:
-            - `insert_module_tab`
+    """Base class for a QTabWidget.
+    Do not use following methods from outside this class:
+        - `insertTab`
+        - `removeTab`
+    Use instead:
+        - `insert_module_tab`
     """
 
     # True=visible, False=not visible
     widgetVisibilityChanged = pyqtSignal(bool, name="widgetVisibilityChanged")
 
     def __init__(self, **kwargs: dict):
-        """ Generic __init__ """
+        """Generic __init__"""
 
         UiModuleBase.__init__(self, **kwargs)
-        QTabWidget.__init__(self, kwargs.get('parent', None))
+        QTabWidget.__init__(self, kwargs.get("parent", None))
 
         # make tabs not scrollabe with re-implemented tab bar
         self.__tab_bar = NoWheelTabBar()
@@ -39,9 +38,9 @@ class TabModuleBase(UiModuleBase, QTabWidget):
         self.tab_object_names: Dict[str, List[str]] = {}
 
     def set_tab_text(self, index: int, text: str):
-        """ Updates the tab text.
-            Similar to the "QTabWidget.setTabText" method
-            but handles some additional data for the ModuleBase.
+        """Updates the tab text.
+        Similar to the "QTabWidget.setTabText" method
+        but handles some additional data for the ModuleBase.
         """
         # get the current tab text
         old_text = self.tabText(index)
@@ -58,19 +57,20 @@ class TabModuleBase(UiModuleBase, QTabWidget):
         # set the new tab name
         self.setTabText(index, text)
 
-    def insert_module_tab(self, index: int, tab_name: str, object_name: str,
-                          position: Optional[Tuple[int, int]] = None) -> Tuple[int, QFrame]:
-        """ Insert a new tab and prepare a are where a other module can be loaded in.
+    def insert_module_tab(
+        self, index: int, tab_name: str, object_name: str, position: Optional[Tuple[int, int]] = None
+    ) -> Tuple[int, QFrame]:
+        """Insert a new tab and prepare a are where a other module can be loaded in.
 
-            :param index: index
-            :param tab_name: tab name
-            :param object_name: New object name for place holder widget to set modules.
-                                This name will be available as new attribute on this object.
-                                Only chars and underscores -> regex `[A-Za-z_][A-Za-z_0-9]+`
-                                Minimum one char.
-            :param position: tuple(row, column) with position data in layout
+        :param index: index
+        :param tab_name: tab name
+        :param object_name: New object name for place holder widget to set modules.
+                            This name will be available as new attribute on this object.
+                            Only chars and underscores -> regex `[A-Za-z_][A-Za-z_0-9]+`
+                            Minimum one char.
+        :param position: tuple(row, column) with position data in layout
 
-            :returns: tab index as integer and created QFrame for ModuleBase
+        :returns: tab index as integer and created QFrame for ModuleBase
         """
 
         # check, if object_name is unique and valid
@@ -96,19 +96,19 @@ class TabModuleBase(UiModuleBase, QTabWidget):
         return index, page_frame
 
     def is_tab_name_in_use(self, tab_name: str) -> bool:
-        """ Check if tab name is in use. case-sensitive.
+        """Check if tab name is in use. case-sensitive.
 
-            :param tab_name: tab name
-            :return: True if tab name already in use, else False
+        :param tab_name: tab name
+        :return: True if tab name already in use, else False
         """
 
         return any(tab_name == name for _, name in self.get_iter_tab_names())
 
     def find_tab_index(self, tab_name: str) -> int:
-        """ Finds tab index with name.
+        """Finds tab index with name.
 
-            :param tab_name: tab name
-            :return: index of tab or -1 when not found.
+        :param tab_name: tab name
+        :return: index of tab or -1 when not found.
         """
         for index, name in self.get_iter_tab_names():
             if tab_name == name:
@@ -117,7 +117,7 @@ class TabModuleBase(UiModuleBase, QTabWidget):
         return -1
 
     def get_iter_tab_names(self, reversed_: bool = False) -> Iterator[Tuple[int, str]]:
-        """ Yields the tab names ordered by the tab index. """
+        """Yields the tab names ordered by the tab index."""
 
         def _iter_helper(i):
             return i, self.tabText(i)
@@ -128,16 +128,16 @@ class TabModuleBase(UiModuleBase, QTabWidget):
             yield from (_iter_helper(index) for index in range(self.count()))
 
     def reset_all_tabs(self):
-        """ Removes all tabs """
+        """Removes all tabs"""
 
         for index, name in self.get_iter_tab_names(reversed_=True):
             self.unload_tab(index)
 
     @property
     def tab_order_widgets(self) -> List[QWidget]:
-        """ Overwritten property from base class
+        """Overwritten property from base class
 
-            Handles Tab-Stop Order in TabWidget
+        Handles Tab-Stop Order in TabWidget
         """
         tab_stop_widgets = []
         for index, _ in self.get_iter_tab_names():
@@ -156,9 +156,9 @@ class TabModuleBase(UiModuleBase, QTabWidget):
         return tab_stop_widgets
 
     def unload(self, self_unload: bool = False):
-        """ Will be called, when module will be unloaded.
+        """Will be called, when module will be unloaded.
 
-            :param self_unload: only self unload, defaults to False
+        :param self_unload: only self unload, defaults to False
         """
         self.reset_all_tabs()
         super().unload(self_unload)
@@ -168,10 +168,10 @@ class TabModuleBase(UiModuleBase, QTabWidget):
         del self
 
     def unload_object_name(self, object_name: str, restore_empty_frame: bool = True):
-        """ Unloads object with given Qt object name
+        """Unloads object with given Qt object name
 
-            :param object_name: object name
-            :param restore_empty_frame: True = replace old module with empty frame widget
+        :param object_name: object name
+        :param restore_empty_frame: True = replace old module with empty frame widget
         """
         frame = self.get_widget(object_name)
         if frame:
@@ -185,7 +185,7 @@ class TabModuleBase(UiModuleBase, QTabWidget):
             module.unload(True)
 
     def unload_tab(self, tab: Union[int, str]):
-        """ Unloads tab an inserted modules.
+        """Unloads tab an inserted modules.
 
         :param tab: tab index or tab name
         :return:
@@ -203,7 +203,8 @@ class TabModuleBase(UiModuleBase, QTabWidget):
         widget = self.widget(tab_index)
         children: List[UiModuleBase] = widget.findChildren(QWidget)
         module_widgets = [
-            (child, child.objectName()) for child in children
+            (child, child.objectName())
+            for child in children
             if isinstance(child, UiModuleBase) or hasattr(child, "_ui_module_base")
         ]
         for child, _ in module_widgets:
@@ -236,11 +237,11 @@ class TabModuleBase(UiModuleBase, QTabWidget):
         self.removeTab(tab_index)
 
     def hideEvent(self, event: QHideEvent):
-        """ Generic hide event. """
+        """Generic hide event."""
         event.accept()
         self.widgetVisibilityChanged.emit(False)
 
     def showEvent(self, event: QHideEvent):
-        """ Generic show event. """
+        """Generic show event."""
         event.accept()
         self.widgetVisibilityChanged.emit(True)

@@ -4,13 +4,13 @@
 
 import webbrowser
 
-from qgis.PyQt.QtWidgets import QMainWindow, QTextEdit, QMessageBox
-from qgis.PyQt.QtGui import QCloseEvent
 from qgis.PyQt.QtCore import Qt
+from qgis.PyQt.QtGui import QCloseEvent
 from qgis.PyQt.QtNetwork import QNetworkReply
+from qgis.PyQt.QtWidgets import QMainWindow, QMessageBox, QTextEdit
 
-from .base_class import UiModuleBase, ModuleBase
 from ..qgis.qgis_network_requests import get
+from .base_class import ModuleBase, UiModuleBase
 
 FORM_CLASS, _ = UiModuleBase.get_uic_classes(__file__)
 
@@ -19,10 +19,9 @@ KEY_LAST_NEWS_DATE = "LAST_NEWS_DATE"
 
 
 class StaticPluginNews(UiModuleBase, QMainWindow, FORM_CLASS):
-
     def __init__(self, *args, **kwargs: dict):
         UiModuleBase.__init__(self, *args, **kwargs)
-        QMainWindow.__init__(self, kwargs.get('parent', None))
+        QMainWindow.__init__(self, kwargs.get("parent", None))
         self.setupUi(self)
         self.fill_news(self.get_plugin().news_url, self.TextEdit_View_News)
         self.fill_news(self.get_plugin().changelog_url, self.TextEdit_View_Changelogs)
@@ -45,12 +44,7 @@ class StaticPluginNews(UiModuleBase, QMainWindow, FORM_CLASS):
         """opens QMainWindow used for StaticPluginNews class"""
         if cls.__name__ in parent:
             return
-        ui = parent.add_module(
-            cls.__name__,
-            cls,
-            parent=parent.get_main_plugin().iface.mainWindow(),
-            tab=tab
-        )
+        ui = parent.add_module(cls.__name__, cls, parent=parent.get_main_plugin().iface.mainWindow(), tab=tab)
         ui.show()
 
     def keyReleaseEvent(self, event):
@@ -70,23 +64,24 @@ class StaticPluginNews(UiModuleBase, QMainWindow, FORM_CLASS):
 
         response = get(url)
         if response.error() != QNetworkReply.NoError or response.status_code != 200:
-            text_widget.setMarkdown(f"## Fehler\n\nVerbindung fehlgeschlagen.\n\n"
-                                    f"Statuscode: {response.status_code}\n\n"
-                                    f"{response.errorString()}")
+            text_widget.setMarkdown(
+                f"## Fehler\n\nVerbindung fehlgeschlagen.\n\n"
+                f"Statuscode: {response.status_code}\n\n"
+                f"{response.errorString()}"
+            )
         else:
             text_widget.setMarkdown(response.text)
 
     @classmethod
     def compare_last_date_news(cls, plugin):
-        """opens News window, if first line has changed in specific staticpluginnews.md file. """
+        """opens News window, if first line has changed in specific staticpluginnews.md file."""
 
         response = get(plugin.news_url)
         if response.error() != QNetworkReply.NoError or response.status_code != 200:
             QMessageBox.information(
                 plugin.iface.mainWindow(),
                 "Verbindungsfehler",
-                "News konnten nicht abgefragt werden. Verbindung fehlgeschlagen.\n"
-                f"Statuscode: {response.status_code}"
+                f"News konnten nicht abgefragt werden. Verbindung fehlgeschlagen.\nStatuscode: {response.status_code}",
             )
         else:
             # connection ok

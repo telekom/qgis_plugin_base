@@ -4,7 +4,6 @@
 """Generate ordered, overlapping page rectangles along input lines."""
 
 import math
-
 from dataclasses import dataclass
 from typing import List, Optional, Tuple
 
@@ -16,51 +15,51 @@ T_TOLERANCE = 1e-9
 
 
 class PlotRectanglesFromLines(QObject):
-    """ Creates rectangles along lines, following the order and the direction of the lines.
+    """Creates rectangles along lines, following the order and the direction of the lines.
 
-        The lines are processed in the given order (e.g. main roads first, then side roads).
-        Each line is walked from its first to its last point and cut into consecutive sections.
-        Each section is covered by one rectangle, so the rectangles of a line follow its direction.
-        Several templates can be given (e.g. portrait and landscape); per section the template covering
-        the longest part of the line is used.
+    The lines are processed in the given order (e.g. main roads first, then side roads).
+    Each line is walked from its first to its last point and cut into consecutive sections.
+    Each section is covered by one rectangle, so the rectangles of a line follow its direction.
+    Several templates can be given (e.g. portrait and landscape); per section the template covering
+    the longest part of the line is used.
 
-        **Algorithm (walk along each line):**
+    **Algorithm (walk along each line):**
 
-        1. Parts of the line already covered by the inner area of an existing rectangle (rectangle minus the
-           ``overlap / 2`` margin) are skipped, e.g. for lines with an overlapping course or a line running back
-           on itself. A section starts at the first uncovered point.
-        2. For each template, the line is followed as long as the bounding box of the section fits into the
-           reduced plot area of the template (template size minus overlap). If the next vertex does not fit,
-           the exact point on the segment where the limit is reached is calculated and the section ends there.
-        3. The template with the longest covered line length is used; on equal length the first template
-           in the list wins (e.g. at the end of a line, when several templates cover the rest).
-        4. A rectangle with the full size of this template is centered on the bounding box of the section,
-           so each side keeps a margin of at least ``overlap / 2`` of the rectangle size.
-           Neighboring rectangles of a line therefore overlap around the cut point.
-        5. The next section starts at the cut point; continue with step 1 until the end of the line.
+    1. Parts of the line already covered by the inner area of an existing rectangle (rectangle minus the
+       ``overlap / 2`` margin) are skipped, e.g. for lines with an overlapping course or a line running back
+       on itself. A section starts at the first uncovered point.
+    2. For each template, the line is followed as long as the bounding box of the section fits into the
+       reduced plot area of the template (template size minus overlap). If the next vertex does not fit,
+       the exact point on the segment where the limit is reached is calculated and the section ends there.
+    3. The template with the longest covered line length is used; on equal length the first template
+       in the list wins (e.g. at the end of a line, when several templates cover the rest).
+    4. A rectangle with the full size of this template is centered on the bounding box of the section,
+       so each side keeps a margin of at least ``overlap / 2`` of the rectangle size.
+       Neighboring rectangles of a line therefore overlap around the cut point.
+    5. The next section starts at the cut point; continue with step 1 until the end of the line.
 
-        Resulting behavior:
+    Resulting behavior:
 
-        - Rectangles are ordered by line and, within a line, by the direction of the line.
-        - Each line starts with a new rectangle; lines are not joined, even if they touch.
-        - Parts already covered by rectangles (of previous lines or the same line) get no additional rectangles.
-          A line completely covered by existing rectangles results in no rectangle.
-        - Rectangles are axis-aligned (not rotated along the line).
+    - Rectangles are ordered by line and, within a line, by the direction of the line.
+    - Each line starts with a new rectangle; lines are not joined, even if they touch.
+    - Parts already covered by rectangles (of previous lines or the same line) get no additional rectangles.
+      A line completely covered by existing rectangles results in no rectangle.
+    - Rectangles are axis-aligned (not rotated along the line).
 
-        .. code-block:: python
+    .. code-block:: python
 
-            plot_rectangles = PlotRectanglesFromLines(lines, [landscape_rectangle, portrait_rectangle])
-            plot_rectangles.progressChanged.connect(...)
-            rectangles = plot_rectangles.run()
-            used_templates = plot_rectangles.rectangle_template_indices
+        plot_rectangles = PlotRectanglesFromLines(lines, [landscape_rectangle, portrait_rectangle])
+        plot_rectangles.progressChanged.connect(...)
+        rectangles = plot_rectangles.run()
+        used_templates = plot_rectangles.rectangle_template_indices
 
-        :param lines: sorted list of lines, each line is a list of points; all points must be in the same
-                      coordinate reference system as the templates. Empty lines are ignored,
-                      a line with a single point results in one rectangle.
-        :param templates: template rectangles; only their sizes (size of one plot) are used,
-                          not their positions. The order defines the priority on equal line coverage.
-        :param overlap: fraction of the rectangle size, range from 0 to 0.9 (0=no overlap)
-        :param parent: optional QObject parent
+    :param lines: sorted list of lines, each line is a list of points; all points must be in the same
+                  coordinate reference system as the templates. Empty lines are ignored,
+                  a line with a single point results in one rectangle.
+    :param templates: template rectangles; only their sizes (size of one plot) are used,
+                      not their positions. The order defines the priority on equal line coverage.
+    :param overlap: fraction of the rectangle size, range from 0 to 0.9 (0=no overlap)
+    :param parent: optional QObject parent
     """
 
     # pyqtSignal(current step, max steps, text)
@@ -68,8 +67,13 @@ class PlotRectanglesFromLines(QObject):
     # pyqtSignal(current step, max steps, text)
     subProgressChanged = pyqtSignal(int, int, str, name="subProgressChanged")
 
-    def __init__(self, lines: List[List[QgsPointXY]], templates: List[QgsRectangle], overlap: float = 0.075,
-                 parent: Optional[QObject] = None):
+    def __init__(
+        self,
+        lines: List[List[QgsPointXY]],
+        templates: List[QgsRectangle],
+        overlap: float = 0.075,
+        parent: Optional[QObject] = None,
+    ):
         """Initialize the line inputs, page templates, and overlap fraction."""
 
         super().__init__(parent)
@@ -94,8 +98,8 @@ class PlotRectanglesFromLines(QObject):
         self.__covered_areas: List[Tuple[float, float, float, float]] = []
 
     def run(self) -> List[QgsRectangle]:
-        """ Runs rectangle calculation and returns the rectangles.
-            Already calculated rectangles will be cleared.
+        """Runs rectangle calculation and returns the rectangles.
+        Already calculated rectangles will be cleared.
         """
         self.__rectangles.clear()
         self.__rectangle_line_indices.clear()
@@ -112,7 +116,7 @@ class PlotRectanglesFromLines(QObject):
         return self.rectangles
 
     def __add_line(self, line_index: int, line: List[QgsPointXY]):
-        """ Walks along the line and adds a rectangle per section with the best fitting template. """
+        """Walks along the line and adds a rectangle per section with the best fitting template."""
         if not line:
             return
 
@@ -137,10 +141,11 @@ class PlotRectanglesFromLines(QObject):
             segment_index = section.segment_index
             start = section.end
 
-    def __skip_covered(self, line: List[QgsPointXY], segment_index: int,
-                       start: Tuple[float, float]) -> Tuple[int, Tuple[float, float], bool]:
-        """ Moves start along the line as long as it is inside the covered areas.
-            Returns the new segment index, the new start and True, if the rest of the line is covered.
+    def __skip_covered(
+        self, line: List[QgsPointXY], segment_index: int, start: Tuple[float, float]
+    ) -> Tuple[int, Tuple[float, float], bool]:
+        """Moves start along the line as long as it is inside the covered areas.
+        Returns the new segment index, the new start and True, if the rest of the line is covered.
         """
         ax, ay = start
         for index in range(segment_index, len(line) - 1):
@@ -149,8 +154,11 @@ class PlotRectanglesFromLines(QObject):
 
             # Express each covered part as a fraction of this segment: t=0 is (ax, ay),
             # t=1 is (bx, by). The intervals may overlap or touch one another.
-            intervals = [interval for area in self.__covered_areas
-                         if (interval := self.__clip_segment(ax, ay, dx, dy, area)) is not None]
+            intervals = [
+                interval
+                for area in self.__covered_areas
+                if (interval := self.__clip_segment(ax, ay, dx, dy, area)) is not None
+            ]
             t = 0.0
             extended = True
             while extended:
@@ -174,9 +182,10 @@ class PlotRectanglesFromLines(QObject):
         return any(xmin <= x <= xmax and ymin <= y <= ymax for xmin, ymin, xmax, ymax in self.__covered_areas)
 
     @staticmethod
-    def __clip_segment(ax: float, ay: float, dx: float, dy: float,
-                       area: Tuple[float, float, float, float]) -> Optional[Tuple[float, float]]:
-        """ Returns the parameter interval (t0, t1) of the segment inside the area (Liang-Barsky) or None. """
+    def __clip_segment(
+        ax: float, ay: float, dx: float, dy: float, area: Tuple[float, float, float, float]
+    ) -> Optional[Tuple[float, float]]:
+        """Returns the parameter interval (t0, t1) of the segment inside the area (Liang-Barsky) or None."""
         xmin, ymin, xmax, ymax = area
         # Start with the full segment [0, 1], then clip it against the rectangle's
         # four sides. Each (p, q) pair represents one linear boundary constraint.
@@ -199,10 +208,11 @@ class PlotRectanglesFromLines(QObject):
                 return None
         return t0, t1
 
-    def __walk(self, line: List[QgsPointXY], segment_index: int, start: Tuple[float, float],
-               template: QgsRectangle) -> '_Section':
-        """ Follows the line from start (located on the segment segment_index) as long as the section
-            fits into the reduced plot area of the template.
+    def __walk(
+        self, line: List[QgsPointXY], segment_index: int, start: Tuple[float, float], template: QgsRectangle
+    ) -> "_Section":
+        """Follows the line from start (located on the segment segment_index) as long as the section
+        fits into the reduced plot area of the template.
         """
         width_overlap = template.width() * (1 - self.overlap)
         height_overlap = template.height() * (1 - self.overlap)
@@ -218,9 +228,11 @@ class PlotRectanglesFromLines(QObject):
             segment_length = math.hypot(bx - ax, by - ay)
             # Find the furthest fraction of this segment that keeps both bbox
             # dimensions within the template's usable width and height.
-            t = min(1.0,
-                    self.__max_step(ax, bx - ax, bbox[0], bbox[2], width_overlap),
-                    self.__max_step(ay, by - ay, bbox[1], bbox[3], height_overlap))
+            t = min(
+                1.0,
+                self.__max_step(ax, bx - ax, bbox[0], bbox[2], width_overlap),
+                self.__max_step(ay, by - ay, bbox[1], bbox[3], height_overlap),
+            )
 
             if t < 1.0:
                 # Cut inside this segment. Interpolation gives the exact endpoint;
@@ -237,8 +249,8 @@ class PlotRectanglesFromLines(QObject):
 
     @staticmethod
     def __max_step(start: float, delta: float, bbox_min: float, bbox_max: float, size: float) -> float:
-        """ Returns the largest fraction of delta, so the bounding box extended by the new value
-            keeps the given size in this axis.
+        """Returns the largest fraction of delta, so the bounding box extended by the new value
+        keeps the given size in this axis.
         """
         if delta > 0:
             # Moving upward/rightward: the new coordinate may reach bbox_min + size.
@@ -265,8 +277,9 @@ class PlotRectanglesFromLines(QObject):
         center_y = (bbox[1] + bbox[3]) / 2
         half_width = template.width() / 2
         half_height = template.height() / 2
-        self.__rectangles.append(QgsRectangle(center_x - half_width, center_y - half_height,
-                                              center_x + half_width, center_y + half_height))
+        self.__rectangles.append(
+            QgsRectangle(center_x - half_width, center_y - half_height, center_x + half_width, center_y + half_height)
+        )
         self.__rectangle_line_indices.append(line_index)
         self.__rectangle_template_indices.append(template_index)
 
@@ -274,8 +287,14 @@ class PlotRectanglesFromLines(QObject):
         # a margin leaves room for overlap with the next page around a cut point.
         inner_half_width = half_width * (1 - self.overlap)
         inner_half_height = half_height * (1 - self.overlap)
-        self.__covered_areas.append((center_x - inner_half_width, center_y - inner_half_height,
-                                     center_x + inner_half_width, center_y + inner_half_height))
+        self.__covered_areas.append(
+            (
+                center_x - inner_half_width,
+                center_y - inner_half_height,
+                center_x + inner_half_width,
+                center_y + inner_half_height,
+            )
+        )
 
     @property
     def lines(self) -> List[List[QgsPointXY]]:
@@ -299,12 +318,12 @@ class PlotRectanglesFromLines(QObject):
 
     @property
     def rectangle_line_indices(self) -> List[int]:
-        """ Index of the source line for each rectangle (same order as rectangles). """
+        """Index of the source line for each rectangle (same order as rectangles)."""
         return self.__rectangle_line_indices
 
     @property
     def rectangle_template_indices(self) -> List[int]:
-        """ Index of the used template for each rectangle (same order as rectangles). """
+        """Index of the used template for each rectangle (same order as rectangles)."""
         return self.__rectangle_template_indices
 
     def __repr__(self):

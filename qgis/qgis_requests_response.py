@@ -7,18 +7,16 @@
 import json
 
 from qgis.core import QgsNetworkReplyContent
-from qgis.PyQt.QtNetwork import QNetworkRequest, QNetworkReply
-
+from qgis.PyQt.QtNetwork import QNetworkReply, QNetworkRequest
 from requests.compat import chardet
 from requests.structures import CaseInsensitiveDict
 
 
-class RequestError(Exception):
-    ...
+class RequestError(Exception): ...
 
 
 class QgisResponse:
-    """ Method and attribute names bases on `requests.modules.Response` """
+    """Method and attribute names bases on `requests.modules.Response`"""
 
     def __init__(self, network_reply: QgsNetworkReplyContent):
 
@@ -27,19 +25,19 @@ class QgisResponse:
         self.encoding = None
         """ encoding for the response e.g., "utf-8" """
 
-        self.headers = CaseInsensitiveDict({
-            bytes(header).decode(): network_reply.rawHeader(header) for header in network_reply.rawHeaderList()
-        })
+        self.headers = CaseInsensitiveDict(
+            {bytes(header).decode(): network_reply.rawHeader(header) for header in network_reply.rawHeaderList()}
+        )
 
     def __repr__(self):
         return f"<QgisResponse [{self.status_code}]>"
 
     def error(self) -> QNetworkReply.NetworkError:
-        """ See `QgsNetworkReplyContent.error` """
+        """See `QgsNetworkReplyContent.error`"""
         return self.network_reply.error()
 
     def errorString(self) -> str:
-        """ See `QgsNetworkReplyContent.errorString` """
+        """See `QgsNetworkReplyContent.errorString`"""
         return self.network_reply.errorString()
 
     @property
@@ -91,7 +89,7 @@ class QgisResponse:
         return content
 
     def json(self):
-        """ Call it to get the content as a json object (dict/list). """
+        """Call it to get the content as a json object (dict/list)."""
 
         return json.loads(self.content)
 
@@ -111,14 +109,10 @@ class QgisResponse:
         http_error_msg = ""
 
         if 400 <= self.status_code < 500:
-            http_error_msg = (
-                f"{self.status_code} Client Error: {self.errorString()} for url: {self.url}"
-            )
+            http_error_msg = f"{self.status_code} Client Error: {self.errorString()} for url: {self.url}"
 
         elif 500 <= self.status_code < 600:
-            http_error_msg = (
-                f"{self.status_code} Server Error: {self.errorString()} for url: {self.url}"
-            )
+            http_error_msg = f"{self.status_code} Server Error: {self.errorString()} for url: {self.url}"
 
         if http_error_msg:
             raise RequestError(http_error_msg)

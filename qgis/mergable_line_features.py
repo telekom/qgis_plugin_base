@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-""" Sort connected line features into ordered groups. """
+"""Sort connected line features into ordered groups."""
 
 from typing import Dict, List, Optional, Tuple, Union
 
@@ -23,7 +23,7 @@ from .geometry_sort_line import get_neighbor_type
 
 
 class GroupMergableLineFeatures(QObject):
-    """ Sort connected line features and report progress. """
+    """Sort connected line features and report progress."""
 
     # pyqtSignal(current step, max steps, text)
     progressChanged = pyqtSignal(int, int, str, name="progressChanged")
@@ -34,11 +34,11 @@ class GroupMergableLineFeatures(QObject):
         epsilon: float = constants.EPSILON,
         parent: Optional[QObject] = None,
     ):
-        """ Initialize the feature grouper.
+        """Initialize the feature grouper.
 
-            :param features: Features to group by their coordinates.
-            :param epsilon: Coordinate comparison tolerance.
-            :param parent: Optional QObject parent.
+        :param features: Features to group by their coordinates.
+        :param epsilon: Coordinate comparison tolerance.
+        :param parent: Optional QObject parent.
         """
         super().__init__(parent)
 
@@ -56,29 +56,30 @@ class GroupMergableLineFeatures(QObject):
 
     @staticmethod
     def __get_polyline(feature: QgsFeature) -> List[QgsPointXY]:
-        """ Return a line feature's vertices, rejecting non-line geometries.
+        """Return a line feature's vertices, rejecting non-line geometries.
 
-            :param feature: Feature whose geometry is converted to a polyline.
+        :param feature: Feature whose geometry is converted to a polyline.
 
-            :return: Vertices in the feature geometry.
+        :return: Vertices in the feature geometry.
 
-            :raises ValueError: If the feature geometry is not a line.
+        :raises ValueError: If the feature geometry is not a line.
         """
         geometry = feature.geometry()
         if geometry.type() != QgsWkbTypes.LineGeometry:
             geometry_type_name = QgsWkbTypes.geometryDisplayString(geometry.type())
-            raise ValueError(f"Given geometry type of feature (id={feature.id()}) is not a LineGeometry, "
-                             f"got '{geometry_type_name}'")
+            raise ValueError(
+                f"Given geometry type of feature (id={feature.id()}) is not a LineGeometry, got '{geometry_type_name}'"
+            )
 
         poly_line = get_polyline(geometry)
         return poly_line
 
     def run(self) -> List[List[QgsFeature]]:
-        """ Sort features into groups connected by line endpoints.
+        """Sort features into groups connected by line endpoints.
 
-            Disconnected features are returned in separate groups.
+        Disconnected features are returned in separate groups.
 
-            :return: Feature groups ordered along their connected geometries.
+        :return: Feature groups ordered along their connected geometries.
         """
         # internal mappings
         feature_list = [(f.id(), self.__get_polyline(f), f) for f in self.__features]
@@ -96,22 +97,17 @@ class GroupMergableLineFeatures(QObject):
         remaining_feature_ids = iter(feature_dict)
 
         def pop_next_feature() -> Tuple[int, List[QgsPointXY], QgsFeature]:
-            """ Remove and return the next feature not already consumed. """
-            return all_feature_dict.pop(
-                next(fid for fid in remaining_feature_ids if fid in all_feature_dict)
-            )
+            """Remove and return the next feature not already consumed."""
+            return all_feature_dict.pop(next(fid for fid in remaining_feature_ids if fid in all_feature_dict))
 
         # init values with the first feature to pop from the main dictionary
-        all_sorted_geometries: List[List[Tuple[int, List[QgsPointXY], QgsFeature]]] = [
-            [pop_next_feature()]
-        ]
+        all_sorted_geometries: List[List[Tuple[int, List[QgsPointXY], QgsFeature]]] = [[pop_next_feature()]]
         current_sorting_list = all_sorted_geometries[-1]
         # remove from the spatial index
         spatial.deleteFeature(current_sorting_list[0][2])
         current_poly_line = current_sorting_list[0][1].copy()
 
         while all_feature_dict:
-
             self.progressChanged.emit(max_progress - len(all_feature_dict), max_progress, "")
 
             found = False
@@ -171,10 +167,7 @@ class GroupMergableLineFeatures(QObject):
 
             if not found:
                 # save the current values on self
-                self.fid_to_possible_poly_line.update({
-                    fid: current_poly_line
-                    for (fid, *_) in current_sorting_list
-                })
+                self.fid_to_possible_poly_line.update({fid: current_poly_line for (fid, *_) in current_sorting_list})
 
                 # start the next iteration
                 all_sorted_geometries.append([pop_next_feature()])
@@ -183,13 +176,9 @@ class GroupMergableLineFeatures(QObject):
                 spatial.deleteFeature(current_sorting_list[0][2])
 
         # save the (last) current values on self
-        self.fid_to_possible_poly_line.update({
-            fid: current_poly_line
-            for (fid, *_) in current_sorting_list
-        })
+        self.fid_to_possible_poly_line.update({fid: current_poly_line for (fid, *_) in current_sorting_list})
 
         # create the sorted feature list
-        sorted_features = [[feature_dict[fid] for fid, *_ in sorted_list]
-                            for sorted_list in all_sorted_geometries]
+        sorted_features = [[feature_dict[fid] for fid, *_ in sorted_list] for sorted_list in all_sorted_geometries]
 
         return sorted_features

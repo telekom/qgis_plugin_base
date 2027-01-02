@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
-""" Base classes for plugin modules and UI modules. """
+"""Base classes for plugin modules and UI modules."""
 
 import configparser
 import contextlib
@@ -9,59 +9,80 @@ import inspect
 import json
 import logging
 import os.path
-import sip
 import sys
 import time
-
 from pathlib import Path
-from pyplugin_installer import installer as pyplugin_installer
-from qgis.core import Qgis, QgsApplication, QgsLocatorFilter, QgsMapLayer, QgsNetworkAccessManager, QgsSettings
-from qgis.gui import QgisInterface, QgsFileWidget
-from qgis.PyQt import uic
-from qgis.PyQt.QtCore import (pyqtBoundSignal, pyqtSignal, QCoreApplication, QMetaObject, QObject, QTranslator,
-                              QUrl)
-from qgis.PyQt.QtGui import QCursor, QDesktopServices, QIcon, QAction
-from qgis.PyQt.QtWidgets import (QApplication, QCheckBox, QComboBox, QFrame, QGridLayout, QLabel,
-                                 QLineEdit, QListView, QListWidget, QMainWindow, QMenu, QMessageBox,
-                                 QPushButton, QRadioButton, QSpinBox, QTableView, QTableWidget, QTextBrowser,
-                                 QTextEdit, QToolBar, QToolButton, QToolTip, QTreeView, QTreeWidget, QWidget)
-from qgis.PyQt.QtXml import QDomDocument, QDomElement
 from re import fullmatch, search
 from typing import Any, Callable, Dict, List, Optional, Tuple, Type, Union
 from xml.sax.saxutils import escape
 
+import sip
+from pyplugin_installer import installer as pyplugin_installer
+from qgis.core import Qgis, QgsApplication, QgsLocatorFilter, QgsMapLayer, QgsNetworkAccessManager, QgsSettings
+from qgis.gui import QgisInterface, QgsFileWidget
+from qgis.PyQt import uic
+from qgis.PyQt.QtCore import QCoreApplication, QMetaObject, QObject, QTranslator, QUrl, pyqtBoundSignal, pyqtSignal
+from qgis.PyQt.QtGui import QAction, QCursor, QDesktopServices, QIcon
+from qgis.PyQt.QtWidgets import (
+    QApplication,
+    QCheckBox,
+    QComboBox,
+    QFrame,
+    QGridLayout,
+    QLabel,
+    QLineEdit,
+    QListView,
+    QListWidget,
+    QMainWindow,
+    QMenu,
+    QMessageBox,
+    QPushButton,
+    QRadioButton,
+    QSpinBox,
+    QTableView,
+    QTableWidget,
+    QTextBrowser,
+    QTextEdit,
+    QToolBar,
+    QToolButton,
+    QToolTip,
+    QTreeView,
+    QTreeWidget,
+    QWidget,
+)
+from qgis.PyQt.QtXml import QDomDocument, QDomElement
+
+from ..constants import ACCESSIBILITY_DEFAULT_COLOR, FILE_ENDINGS_PY_TO_UI
+from ..qgis.functions import get_qgis_setting
+from ..qgis.qgis_env import activate_processing_plugin
+from ..version import Version
 from .base_logging import Logging
 from .functions import get_expected_plugin_folder_name, get_relative_path
 from .signal_connection import Connection
 from .typing_ import MB, PLUGIN, UIMB
 from .widgets import apply_widget_options, is_widget_compatible
-from ..constants import ACCESSIBILITY_DEFAULT_COLOR, FILE_ENDINGS_PY_TO_UI
-from ..qgis.functions import get_qgis_setting
-from ..qgis.qgis_env import activate_processing_plugin
-from ..version import Version
 
 
 class ModuleBase(Logging):
-    """ Base class for each module class (must be inherited!)
+    """Base class for each module class (must be inherited!)
 
-        Following attributes can not be set:
+    Following attributes can not be set:
 
-            - `attribute`s with value type QgsMapLayer
-                -> when you need to disable this check: `self._unallowed_attribute_types = tuple()`
-            - `iface` attribute - reserved ad property
+        - `attribute`s with value type QgsMapLayer
+            -> when you need to disable this check: `self._unallowed_attribute_types = tuple()`
+        - `iface` attribute - reserved ad property
 
-        .. code-block:: python
+    .. code-block:: python
 
-            # minimum class inheritance structure
-            # QObject is necessary to emit pyqt signals
-            class MyModule(ModuleBase, QObject):
-                ...
+        # minimum class inheritance structure
+        # QObject is necessary to emit pyqt signals
+        class MyModule(ModuleBase, QObject): ...
 
 
-        Expecting key word arguments:
-        :param parent_module: None or ModuleBase
-        :param plugin: class Plugin (ModuleBase)
-        :param name: str
+    Expecting key word arguments:
+    :param parent_module: None or ModuleBase
+    :param plugin: class Plugin (ModuleBase)
+    :param name: str
     """
 
     WARNING = logging.WARNING
@@ -70,7 +91,7 @@ class ModuleBase(Logging):
     ERROR = logging.ERROR
     CRITICAL = logging.CRITICAL
 
-    IGNORE_LOG_NAMES = '(_(Ui)?ModuleBase.*)'
+    IGNORE_LOG_NAMES = "(_(Ui)?ModuleBase.*)"
 
     # When the module itself will be unloaded
     beforeUnload = pyqtSignal(name="beforeUnload")
@@ -86,9 +107,9 @@ class ModuleBase(Logging):
     uiModuleAdded = pyqtSignal(object, name="uiModuleAdded")
 
     def __init__(self, **kwargs: dict):
-        """ Initialize the module, its logger and translators.
+        """Initialize the module, its logger and translators.
 
-            :param kwargs: module arguments, see class description
+        :param kwargs: module arguments, see class description
         """
         # check mro if highest class is a module base (ui or not)
         # this check is important to keep parent and child relationships valid
@@ -97,16 +118,16 @@ class ModuleBase(Logging):
 
         self._translators: List[QTranslator] = []
 
-        self._unallowed_attribute_types = (QgsMapLayer, )
+        self._unallowed_attribute_types = (QgsMapLayer,)
 
         self._modules: Dict[str, MB] = {}
-        self._connections: List[Tuple[Union[pyqtBoundSignal, pyqtSignal],
-                                      Callable, QMetaObject.Connection,
-                                      Connection]] = []
+        self._connections: List[
+            Tuple[Union[pyqtBoundSignal, pyqtSignal], Callable, QMetaObject.Connection, Connection]
+        ] = []
         self._parent: Optional[Union[UIMB, MB]] = kwargs.get("parent_module")
-        self._plugin: PLUGIN = kwargs['plugin']
+        self._plugin: PLUGIN = kwargs["plugin"]
         self.module_name: str = kwargs["name"]
-        self.logging_level_debug: bool = kwargs.get('logging_level_debug', False)
+        self.logging_level_debug: bool = kwargs.get("logging_level_debug", False)
 
         # accessibility
         self._accessibility_config_path = self._plugin.accessibility_config_path
@@ -135,7 +156,7 @@ class ModuleBase(Logging):
         self.__auto_install_translators()
 
     def __auto_install_translators(self):
-        """ Auto-install the QM files for UI and message translations. """
+        """Auto-install the QM files for UI and message translations."""
 
         # get the file stem for this module
         # "magic_interface_module.py" -> "magic_interface_module"
@@ -155,7 +176,7 @@ class ModuleBase(Logging):
         self.install_translator(path_i18n / self.get_qtranslator_file_name(ui_content), context=ui_content_context)
 
     def get_module_logger_name(self) -> str:
-        """ Returns the logger name (usually relative file path from the plugin root). """
+        """Returns the logger name (usually relative file path from the plugin root)."""
 
         try:
             # try to get the python file, where the class is defined
@@ -168,9 +189,9 @@ class ModuleBase(Logging):
         return file_name
 
     def __raise_for_invalid_inheritance(self):
-        """ Raises exceptions on class inheritance errors.
-            Class inheritance check differs from compiled classes and normal classes from readable source code.
-            There is a small challenge to validate class from compiled code.
+        """Raises exceptions on class inheritance errors.
+        Class inheritance check differs from compiled classes and normal classes from readable source code.
+        There is a small challenge to validate class from compiled code.
 
         """
 
@@ -180,11 +201,13 @@ class ModuleBase(Logging):
         allowed_modules_class_names = [class_.__name__ for class_ in allowed_modules_classes]
 
         if QObject.__name__ not in mro_class_names:
-            raise TypeError("""<html><head/><body><p>Missing """
-                            """<span style=" font-size:6pt; font-style:italic;">"""
-                            """PyQt5.QtCore.</span><span style=" font-weight:600;">"""
-                            """QObject</span> class inheritance in """
-                            f"""module class {self.__class__.__name__}</p></body></html>""")
+            raise TypeError(
+                """<html><head/><body><p>Missing """
+                """<span style=" font-size:6pt; font-style:italic;">"""
+                """PyQt5.QtCore.</span><span style=" font-weight:600;">"""
+                """QObject</span> class inheritance in """
+                f"""module class {self.__class__.__name__}</p></body></html>"""
+            )
 
         if mro[0].__name__ not in allowed_modules_class_names and mro[1].__name__ not in allowed_modules_class_names:
             # no UiModuleBase and no ModuleBase used in inheritance
@@ -203,7 +226,6 @@ class ModuleBase(Logging):
                 break
 
             if not ok:
-
                 # find first class, which inherits a module base
                 use_class = None
                 for class_ in mro[1:]:
@@ -214,39 +236,47 @@ class ModuleBase(Logging):
                         use_class = class_
                         break
 
-                use_class_names = (UiModuleBase.__name__, use_class.__name__,
-                                   ModuleBase.__name__, self.__class__.__name__)
+                use_class_names = (
+                    UiModuleBase.__name__,
+                    use_class.__name__,
+                    ModuleBase.__name__,
+                    self.__class__.__name__,
+                )
                 # prepending to a tuple reads clearer than unpacking a generator
-                new_mro = ((use_class.__name__,)  # noqa: RUF005
-                           + tuple(x.__name__ for x in mro if x.__name__ not in use_class_names))
+                new_mro = (
+                    (use_class.__name__,)  # noqa: RUF005
+                    + tuple(x.__name__ for x in mro if x.__name__ not in use_class_names)
+                )
                 origin_mro = tuple(x.__name__ for x in mro if x.__name__ != self.__class__.__name__)
-                raise TypeError("\noriginal inheritance:\n\t"
-                                f"{self.__class__.__name__}({', '.join(origin_mro)})\n\n"
-                                "expected class inheritance (first inheritance should be a module base):\n\t"
-                                f"{self.__class__.__name__}({', '.join(new_mro)})\n\n"
-                                "Hint: class name 'Ui_MainWindow' is usually FORM_CLASS from ui file.\n"
-                                "This is a approximate hint to let you fix your issue")
+                raise TypeError(
+                    "\noriginal inheritance:\n\t"
+                    f"{self.__class__.__name__}({', '.join(origin_mro)})\n\n"
+                    "expected class inheritance (first inheritance should be a module base):\n\t"
+                    f"{self.__class__.__name__}({', '.join(new_mro)})\n\n"
+                    "Hint: class name 'Ui_MainWindow' is usually FORM_CLASS from ui file.\n"
+                    "This is a approximate hint to let you fix your issue"
+                )
 
     @staticmethod
     def show_cursor_tool_tip(text: str):
-        """ Shows the given text as tooltip on the current cursor position.
+        """Shows the given text as tooltip on the current cursor position.
 
-            :param text: Tooltip text to show
+        :param text: Tooltip text to show
         """
         pos = QCursor.pos()
         QToolTip.showText(pos, text)
 
     @staticmethod
     def enable_processing() -> bool:
-        """ Enables qgis processing module, if not active.
-            Returns `True`, if processing plugin is enabled or has been enabled.
+        """Enables qgis processing module, if not active.
+        Returns `True`, if processing plugin is enabled or has been enabled.
         """
 
         return activate_processing_plugin()
 
     @property
     def iface(self) -> Optional[QgisInterface]:
-        """ Return the module's own QGIS interface, otherwise the one from qgis.utils. """
+        """Return the module's own QGIS interface, otherwise the one from qgis.utils."""
         from qgis.utils import iface
 
         own_iface = getattr(self, "_iface", None)
@@ -257,8 +287,8 @@ class ModuleBase(Logging):
 
     # noinspection PyPep8Naming
     def mainWindow(self) -> Optional[QWidget]:
-        """ Returns QWidget/QMainWindow from current QgisInterface instance.
-            If not iface present, it returns None.
+        """Returns QWidget/QMainWindow from current QgisInterface instance.
+        If not iface present, it returns None.
         """
         iface = self.iface
         if iface:
@@ -268,37 +298,42 @@ class ModuleBase(Logging):
 
     @property
     def unloaded(self) -> bool:
-        """ Return True, if the module has been unloaded. """
+        """Return True, if the module has been unloaded."""
         return self.__unloaded
 
     @unloaded.setter
     def unloaded(self, value: bool):
         self.__unloaded = value
 
-    def add_action(self, name: str, icon: QIcon, callback_action: Optional[Callable],
-                   *,
-                   toolbar_name: Optional[str] = None,
-                   toolbar_displayname: Optional[str] = None,
-                   to_plugin_menu: bool = True,
-                   init_enabled: bool = True,
-                   tool_tip: str = "",
-                   tool_button: Optional[QToolButton] = None,
-                   is_tool_button_default: bool = False) -> QAction:
-        """ Adds a new QAction with the given name and icon (and optional callback) to the module.
+    def add_action(
+        self,
+        name: str,
+        icon: QIcon,
+        callback_action: Optional[Callable],
+        *,
+        toolbar_name: Optional[str] = None,
+        toolbar_displayname: Optional[str] = None,
+        to_plugin_menu: bool = True,
+        init_enabled: bool = True,
+        tool_tip: str = "",
+        tool_button: Optional[QToolButton] = None,
+        is_tool_button_default: bool = False,
+    ) -> QAction:
+        """Adds a new QAction with the given name and icon (and optional callback) to the module.
 
-            :param name: visual action name for user
-            :param icon: icon path, empty string means no icon
-            :param callback_action: function/method/lambda to call or explicit None
-            :param toolbar_name: object name for QToolBar
-            :param toolbar_displayname: visual toolbar name for hide and show.
-                                        only necessary, when no new bar is needed
-            :param to_plugin_menu: Add to plugin menu bar in the QGIS Python plugin menu
-            :param init_enabled: init enable state, defaults to True
-            :param tool_tip: tool tip string
-            :param tool_button: The QToolButton the action should be added to.
-            :param is_tool_button_default: Sets the QToolButton default action to the created action.
+        :param name: visual action name for user
+        :param icon: icon path, empty string means no icon
+        :param callback_action: function/method/lambda to call or explicit None
+        :param toolbar_name: object name for QToolBar
+        :param toolbar_displayname: visual toolbar name for hide and show.
+                                    only necessary, when no new bar is needed
+        :param to_plugin_menu: Add to plugin menu bar in the QGIS Python plugin menu
+        :param init_enabled: init enable state, defaults to True
+        :param tool_tip: tool tip string
+        :param tool_button: The QToolButton the action should be added to.
+        :param is_tool_button_default: Sets the QToolButton default action to the created action.
 
-            :return: new created QAction
+        :return: new created QAction
         """
         from qgis.utils import iface
 
@@ -326,28 +361,32 @@ class ModuleBase(Logging):
 
         if to_plugin_menu:
             from qgis.utils import iface
-            if not hasattr(self.get_plugin(), 'plugin_menu_name'):
+
+            if not hasattr(self.get_plugin(), "plugin_menu_name"):
                 raise AttributeError(f"{self.get_plugin()} has no attribute `plugin_menu_name`")
-            iface.addPluginToMenu(getattr(self.get_plugin(), 'plugin_menu_name'), action)
+            iface.addPluginToMenu(getattr(self.get_plugin(), "plugin_menu_name"), action)
 
         self._actions.append(action)
 
         return action
 
-    def add_tool_button(self, *,
-                        toolbar_name: Optional[str] = None,
-                        toolbar_displayname: Optional[str] = None,
-                        init_enabled: bool = True,
-                        tool_tip: str = "") -> QToolButton:
-        """ Adds a new QToolButton to the module.
+    def add_tool_button(
+        self,
+        *,
+        toolbar_name: Optional[str] = None,
+        toolbar_displayname: Optional[str] = None,
+        init_enabled: bool = True,
+        tool_tip: str = "",
+    ) -> QToolButton:
+        """Adds a new QToolButton to the module.
 
-            :param toolbar_name: object name for QToolBar
-            :param toolbar_displayname: visual toolbar name for hide and show.
-                                        only necessary, when no new bar is needed
-            :param init_enabled: init enable state, defaults to True
-            :param tool_tip: tool tip string
+        :param toolbar_name: object name for QToolBar
+        :param toolbar_displayname: visual toolbar name for hide and show.
+                                    only necessary, when no new bar is needed
+        :param init_enabled: init enable state, defaults to True
+        :param tool_tip: tool tip string
 
-            :return: new created QToolButton
+        :return: new created QToolButton
         """
         from qgis.utils import iface
 
@@ -370,13 +409,14 @@ class ModuleBase(Logging):
 
         return tool_button
 
-    def add_module(self, keyword: str, module_class: Type[MB], parent: Optional[QWidget] = None, *args: list,
-                   **kwargs) -> MB:
-        """ Add new module to this module and returns it. It can be a ModuleBase or UiModuleBase
+    def add_module(
+        self, keyword: str, module_class: Type[MB], parent: Optional[QWidget] = None, *args: list, **kwargs
+    ) -> MB:
+        """Add new module to this module and returns it. It can be a ModuleBase or UiModuleBase
 
-            :param keyword: keyword for module dictionary (must be unique)
-            :param module_class: module class to load
-            :param parent: parent widget for WindowModality, defaults to None
+        :param keyword: keyword for module dictionary (must be unique)
+        :param module_class: module class to load
+        :param parent: parent widget for WindowModality, defaults to None
         """
         # a small timer
         start_time = time.time()
@@ -390,12 +430,7 @@ class ModuleBase(Logging):
         self.moduleAdding.emit(keyword, module_class)
 
         # updating default arguments for new base module
-        dict_ = {
-            'parent': parent,
-            'parent_module': self,
-            'name': keyword,
-            'module_name': keyword
-        }
+        dict_ = {"parent": parent, "parent_module": self, "name": keyword, "module_name": keyword}
         kwargs.update(dict_)
         if not kwargs.get("plugin"):
             kwargs["plugin"] = self.get_plugin()
@@ -417,22 +452,24 @@ class ModuleBase(Logging):
         except (StopIteration, ModuleNotFoundError):
             ...
 
-        self.log(f"[add_module] Module '{module_class.__name__}' with key '{keyword}' "
-                 f"loaded in {time.time() - start_time:.4f} s",
-                 level=self.DEBUG,
-                 module_base_method="add_module",
-                 module_base_class_name=module_class.__name__,
-                 module_base_keyword=keyword,
-                 module_base_load_time=time.time() - start_time)
+        self.log(
+            f"[add_module] Module '{module_class.__name__}' with key '{keyword}' "
+            f"loaded in {time.time() - start_time:.4f} s",
+            level=self.DEBUG,
+            module_base_method="add_module",
+            module_base_class_name=module_class.__name__,
+            module_base_keyword=keyword,
+            module_base_load_time=time.time() - start_time,
+        )
 
         return module
 
     def get_icon_path(self, icon: str, folder: Optional[str] = None) -> str:
-        """ Returns joined os path from icons folder.
-            If no file ending is given, then only svg, png and jpg are valid.
+        """Returns joined os path from icons folder.
+        If no file ending is given, then only svg, png and jpg are valid.
 
-            :param icon: icon name with or without file ending
-            :param folder: optional folder path to search
+        :param icon: icon name with or without file ending
+        :param folder: optional folder path to search
         """
 
         plugin = self.get_plugin()
@@ -459,12 +496,12 @@ class ModuleBase(Logging):
         return path
 
     def install_translator(self, file: Union[str, Path], *, context: Optional[str] = None) -> bool:
-        """ Install translation file (.qm).
+        """Install translation file (.qm).
 
-            :param file: path to the QM file
-            :param context: Optional required context in the TS file for the QM file
+        :param file: path to the QM file
+        :param context: Optional required context in the TS file for the QM file
 
-            :return: True on success
+        :return: True on success
         """
 
         if not isinstance(file, str):
@@ -496,8 +533,8 @@ class ModuleBase(Logging):
 
     @staticmethod
     def get_qtranslator_file_name(name: str):
-        """ Returns the expected file name for the given name.
-            "{name}_{language}.qm"
+        """Returns the expected file name for the given name.
+        "{name}_{language}.qm"
         """
         # get the current language/translation from QGIS
         #   can be the short version, e.g. "de" or the long version "de_DE"
@@ -506,31 +543,29 @@ class ModuleBase(Logging):
         return f"{name}_{language}.qm"
 
     def translate_ui(self, text: str):
-        """ Returns the translated text for UI elements.
-            If no translation is found, then the given text will be returned.
+        """Returns the translated text for UI elements.
+        If no translation is found, then the given text will be returned.
 
-            The context "<class name>" is required.
+        The context "<class name>" is required.
 
-            :param text: Text to translate
+        :param text: Text to translate
         """
-        result = QgsApplication.instance().translate(
-            f"{self.__class__.__name__}", text)
+        result = QgsApplication.instance().translate(f"{self.__class__.__name__}", text)
         return result
 
     def translate_content(self, text: str):
-        """ Returns the translated text for further messages.
-            If no translation is found, then the given message will be returned.
+        """Returns the translated text for further messages.
+        If no translation is found, then the given message will be returned.
 
-            The context "<class name>Content" is required.
+        The context "<class name>Content" is required.
 
-            :param text: Text to translate
+        :param text: Text to translate
         """
-        result = QgsApplication.instance().translate(
-            f"{self.__class__.__name__}Content", text)
+        result = QgsApplication.instance().translate(f"{self.__class__.__name__}Content", text)
         return result
 
     def install_filter(self, filter_: QgsLocatorFilter):
-        """ Register a locator filter for the search bar in QGIS. """
+        """Register a locator filter for the search bar in QGIS."""
 
         if not isinstance(filter_, QgsLocatorFilter):
             raise TypeError(f"Expecting instance of type QgsLocatorFilter, got {filter_.__class__.__name__}")
@@ -538,17 +573,17 @@ class ModuleBase(Logging):
         self.iface.registerLocatorFilter(filter_)
 
     def remove_actions(self):
-        """ Removes actions from all toolbars.
-            Empty toolbars will be removed too.
+        """Removes actions from all toolbars.
+        Empty toolbars will be removed too.
         """
         for toolbar_name in list(self._toolbars_managed):
             self.unload_toolbar(toolbar_name)
 
     def unload_toolbar(self, toolbar_object_name: str):
-        """ Unloads all actions from given toolbar name.
-            Does nothing, if object name is not in the toolbar's list.
+        """Unloads all actions from given toolbar name.
+        Does nothing, if object name is not in the toolbar's list.
 
-            :param toolbar_object_name: Toolbar's object name.
+        :param toolbar_object_name: Toolbar's object name.
         """
         if toolbar_object_name not in self._toolbars_managed:
             return
@@ -560,7 +595,6 @@ class ModuleBase(Logging):
             return
 
         for action in actions.copy():
-
             if sip.isdeleted(action):
                 actions.remove(action)
                 continue
@@ -593,26 +627,24 @@ class ModuleBase(Logging):
         toolbar.deleteLater()
         del self._toolbars_managed[toolbar_object_name]
 
-    def connect(self, obj: Union[pyqtBoundSignal, pyqtSignal],
-                callable_: Callable, **kwargs) -> Tuple[Union[pyqtBoundSignal, pyqtSignal],
-                                                        Callable,
-                                                        QMetaObject.Connection,
-                                                        Connection]:
-        """ Connects new callable to a Qt signal and store the connection.
-            Set connections will be unloaded later in `unload` method.
+    def connect(
+        self, obj: Union[pyqtBoundSignal, pyqtSignal], callable_: Callable, **kwargs
+    ) -> Tuple[Union[pyqtBoundSignal, pyqtSignal], Callable, QMetaObject.Connection, Connection]:
+        """Connects new callable to a Qt signal and store the connection.
+        Set connections will be unloaded later in `unload` method.
 
-            Keep in mind, that some Qt connections will call the connected method/function with extra arguments,
-            e.g. sometimes QPushButton with a boolean.
+        Keep in mind, that some Qt connections will call the connected method/function with extra arguments,
+        e.g. sometimes QPushButton with a boolean.
 
-            For further kwargs see description in Connection class.
+        For further kwargs see description in Connection class.
 
-            Hint: Do not save the returned value on `self` or in a similar way. On module unload, let the ModuleBase
-            disconnect all connections. A returned connect-value saved on `self` may keep the connection alive.
+        Hint: Do not save the returned value on `self` or in a similar way. On module unload, let the ModuleBase
+        disconnect all connections. A returned connect-value saved on `self` may keep the connection alive.
 
-            :param obj: QObject
-            :param callable_: function/method
+        :param obj: QObject
+        :param callable_: function/method
 
-            :return: qt connection object
+        :return: qt connection object
         """
 
         con = Connection(callable_, self.logger, **kwargs)
@@ -624,12 +656,12 @@ class ModuleBase(Logging):
         return entry
 
     def webbrowser_open(self, path: Union[str, Path]):
-        """ Opens path/file with default programm.
-            Opens Webbrowser, Excel and so on.
+        """Opens path/file with default programm.
+        Opens Webbrowser, Excel and so on.
 
-            Special handling for webaddresses:
-                - priors chrome browser, firefox and the ms edge
-                - fall back to system browser if path not found
+        Special handling for webaddresses:
+            - priors chrome browser, firefox and the ms edge
+            - fall back to system browser if path not found
         """
 
         if isinstance(path, Path):
@@ -639,12 +671,16 @@ class ModuleBase(Logging):
         self.log(f"File/Path '{path}' {opened=}", level=self.INFO)
 
     # several early exits for the distinct version states keep this flow readable
-    def set_ui_version_info(self, label: Optional[QLabel] = None, show_new_version_info: bool = True,  # noqa: PLR0911
-                            show_network_error: bool = True):
-        """ Reads the version from the repo and the local installation
-            and informs the user about possible updates.
+    def set_ui_version_info(
+        self,
+        label: Optional[QLabel] = None,
+        show_new_version_info: bool = True,  # noqa: PLR0911
+        show_network_error: bool = True,
+    ):
+        """Reads the version from the repo and the local installation
+        and informs the user about possible updates.
 
-            :returns: `True`, if new update (commit or version number changed), otherwise `False`.
+        :returns: `True`, if new update (commit or version number changed), otherwise `False`.
         """
 
         repo_version = self.get_plugin().repo_version
@@ -661,13 +697,11 @@ class ModuleBase(Logging):
 
         if hasattr(repo_version, "qgis_minimum_version"):
             # compare QGIS version with the found set QGIS version from the XML file (qgis plugin repo)
-            if (repo_version.qgis_minimum_version
-                    and qgis_version_int < repo_version.qgis_minimum_version):
+            if repo_version.qgis_minimum_version and qgis_version_int < repo_version.qgis_minimum_version:
                 # QGIS version is to old, no further plugin version check
                 return False
 
-            if (repo_version.qgis_maximum_version
-                    and qgis_version_int > repo_version.qgis_maximum_version):
+            if repo_version.qgis_maximum_version and qgis_version_int > repo_version.qgis_maximum_version:
                 # QGIS version is to new, no further plugin version check
                 return False
 
@@ -699,17 +733,17 @@ class ModuleBase(Logging):
                     f"{error}\n\n"
                     "Bitte stelle sicher, dass du mit dem Firmennetz verbunden bist "
                     "und die Authentifizierung in QGIS eingerichtet ist.\n"
-                    "Sollte sich keine Lösung finden, wende dich bitte an den Support über 'Feedback'"
+                    "Sollte sich keine Lösung finden, wende dich bitte an den Support über 'Feedback'",
                 )
             return False
 
         if version == repo_version:
-
             if repo_commit != commit and commit is not None:
                 # commit value must be set in metadata.txt
                 if label is not None:
-                    label.setText(f"Installiert: v{version} ({release_info}) "
-                                  f"- Update verfügbar - Commit-Status geändert")
+                    label.setText(
+                        f"Installiert: v{version} ({release_info}) - Update verfügbar - Commit-Status geändert"
+                    )
                     label.setStyleSheet("font-weight: bold; color: rgb(200, 0, 0); }")
                 if show_new_version_info:
                     box = QMessageBox()
@@ -745,7 +779,7 @@ class ModuleBase(Logging):
                     f"{plugin_menu} ({version}) - Wichtiger Hinweis!",
                     f"Die Versionsüberprüfung ergab, dass die installierte {plugin_menu} ({version}) "
                     f"neuer ist als die über das Repositorium bereitgestellte Version ({repo_version}).\n"
-                    "Bitte stelle sicher, dass du keine Version aus unsicheren Quellen installierst."
+                    "Bitte stelle sicher, dass du keine Version aus unsicheren Quellen installierst.",
                 )
 
                 # reload plugin data in repo
@@ -784,11 +818,11 @@ class ModuleBase(Logging):
         return False
 
     def get_main_plugin(self, next_plugin=False) -> Union[MB, PLUGIN]:
-        """ Finds the highest available plugin-object.
-            Plugin must base on Plugin class.
+        """Finds the highest available plugin-object.
+        Plugin must base on Plugin class.
 
-            :param next_plugin: True to find the next Plugin object in module hierarchy,
-                                False to find the manager/the highest Plugin object
+        :param next_plugin: True to find the next Plugin object in module hierarchy,
+                            False to find the manager/the highest Plugin object
 
         """
         from .base_plugin import Plugin
@@ -805,7 +839,6 @@ class ModuleBase(Logging):
         iterations = 0
 
         while True:
-
             if iterations > 100:
                 raise StopIteration(f"{self} no plugin found")
 
@@ -818,22 +851,22 @@ class ModuleBase(Logging):
             iterations += 1
 
     def get_plugin(self) -> Union[MB, PLUGIN]:
-        """ Finds the next available plugin-object.
-            Plugin must be based on Plugin class.
+        """Finds the next available plugin-object.
+        Plugin must be based on Plugin class.
         """
         return self.get_main_plugin(next_plugin=True)
 
     def get_parent(self):
-        """ Return the parent module or None. """
+        """Return the parent module or None."""
         return self._parent
 
     def get_toolbar(self, toolbar_name: str, toolbar_object_name: str, main_window: QMainWindow) -> QToolBar:
-        """ Creates new toolbar or returns existing one with given params.
+        """Creates new toolbar or returns existing one with given params.
 
-            :param toolbar_name: object name for QToolBar
-            :param toolbar_object_name: object name for QToolBar
-            :param main_window: QMainWindow with toolbar
-            :return: found or created QToolBar
+        :param toolbar_name: object name for QToolBar
+        :param toolbar_object_name: object name for QToolBar
+        :param main_window: QMainWindow with toolbar
+        :return: found or created QToolBar
         """
 
         toolbar = None
@@ -856,7 +889,7 @@ class ModuleBase(Logging):
         return toolbar
 
     def reset_qt_connections(self):
-        """ Disconnects qt signal from QObject """
+        """Disconnects qt signal from QObject"""
         for obj, callable_, *_ in self._connections:
             with contextlib.suppress(RuntimeError, TypeError):
                 obj.disconnect(callable_)
@@ -864,9 +897,9 @@ class ModuleBase(Logging):
         self._connections.clear()
 
     def unload(self, self_unload: bool = False):
-        """ Will be called, when module will be unloaded
+        """Will be called, when module will be unloaded
 
-            :param self_unload: only self unload, defaults to False
+        :param self_unload: only self unload, defaults to False
         """
         if self.unloaded:
             return
@@ -888,7 +921,7 @@ class ModuleBase(Logging):
         self._filters.clear()
         self.iface.invalidateLocatorResults()
 
-        parent_name = getattr(self.get_parent(), 'module_name', '<no parent>')
+        parent_name = getattr(self.get_parent(), "module_name", "<no parent>")
         self.log(f"parent module {parent_name} unloads me ({self.module_name})")
         for module_name, module in tuple(self._modules.items()):
             self.log(f"module {self.module_name} unloads module {module_name}")
@@ -917,14 +950,14 @@ class ModuleBase(Logging):
             ...
 
     def get_option(self, key: str, default=None, type_: type = str, overwrite_module_key: bool = False) -> Any:
-        """ Get value from given ini-key.
+        """Get value from given ini-key.
 
-            :param key: Key to save with in user profile
-            :param default: Default value, if not value with key found (None).
-            :param type_: Target type, when save ini-value has been fetched.
-                          String value will be converted to target type.
-            :param overwrite_module_key: True to use key, how it is provided.
-                                         False to add module/plugin suffix (default).
+        :param key: Key to save with in user profile
+        :param default: Default value, if not value with key found (None).
+        :param type_: Target type, when save ini-value has been fetched.
+                      String value will be converted to target type.
+        :param overwrite_module_key: True to use key, how it is provided.
+                                     False to add module/plugin suffix (default).
 
         """
         plugin_dir = Path(self.get_plugin().plugin_dir).name
@@ -939,12 +972,12 @@ class ModuleBase(Logging):
         return get_qgis_setting(path, default, type_)
 
     def set_option(self, key: str, value: Any, overwrite_module_key: bool = False) -> Any:
-        """ Save value to current user profile (ini-file).
+        """Save value to current user profile (ini-file).
 
-            :param key: Key to save with in user profile
-            :param value: Value to save. will become a string (with str or json.dumps)
-            :param overwrite_module_key: True to use key, how it is provided.
-                                         False to add module/plugin suffix (default).
+        :param key: Key to save with in user profile
+        :param value: Value to save. will become a string (with str or json.dumps)
+        :param overwrite_module_key: True to use key, how it is provided.
+                                     False to add module/plugin suffix (default).
 
         """
         plugin_dir = Path(self.get_plugin().plugin_dir).name
@@ -986,9 +1019,9 @@ class ModuleBase(Logging):
     # noinspection PyPep8Naming
     @staticmethod
     def getThemeIcon(icon: str):  # pylint: disable=invalid-name
-        """ Return the QGIS theme icon with the given name (".svg" is appended, if missing).
+        """Return the QGIS theme icon with the given name (".svg" is appended, if missing).
 
-            :param icon: icon name
+        :param icon: icon name
         """
         if not icon.endswith(".svg"):
             icon += ".svg"
@@ -997,21 +1030,21 @@ class ModuleBase(Logging):
     # noinspection PyPep8Naming
     @staticmethod
     def getThemePixmap(icon: str, *args, **kwargs):  # pylint: disable=invalid-name
-        """ Return the QGIS theme pixmap with the given name (".svg" is appended, if missing).
+        """Return the QGIS theme pixmap with the given name (".svg" is appended, if missing).
 
-            :param icon: icon name
-            :param args: positional arguments for QgsApplication.getThemePixmap
-            :param kwargs: keyword arguments for QgsApplication.getThemePixmap
+        :param icon: icon name
+        :param args: positional arguments for QgsApplication.getThemePixmap
+        :param kwargs: keyword arguments for QgsApplication.getThemePixmap
         """
         if not icon.endswith(".svg"):
             icon += ".svg"
         return QgsApplication.getThemePixmap(icon, *args, **kwargs)
 
     def __setattr__(self, key, value):
-        """ Set an attribute; rejects disallowed value types and the reserved name `iface`.
+        """Set an attribute; rejects disallowed value types and the reserved name `iface`.
 
-            :param key: attribute name
-            :param value: attribute value
+        :param key: attribute name
+        :param value: attribute value
         """
         # some validity checks
         try:
@@ -1022,19 +1055,19 @@ class ModuleBase(Logging):
         if attr and isinstance(value, attr):
             # escape ><
             s = escape(str(value))
-            raise AttributeError(f"attribute {key} with value {s} of "
-                                 f"type {type(value).__name__} can not be set")
+            raise AttributeError(f"attribute {key} with value {s} of type {type(value).__name__} can not be set")
 
         if key == "iface":
-            raise AttributeError("attribute `iface` is reserved as property to get local `_iface` "
-                                 "or import from qgis.utils")
+            raise AttributeError(
+                "attribute `iface` is reserved as property to get local `_iface` or import from qgis.utils"
+            )
 
         super().__setattr__(key, value)
 
     def __contains__(self, item: Union[str, MB]):
-        """ Return True, if a sub module with the given key or the given module object exists.
+        """Return True, if a sub module with the given key or the given module object exists.
 
-            :param item: module key or module object
+        :param item: module key or module object
         """
 
         # works, if item is str
@@ -1044,14 +1077,14 @@ class ModuleBase(Logging):
         return item in self._modules.values()
 
     def __iter__(self):
-        """ Iterate over the (key, module) pairs of the sub modules. """
+        """Iterate over the (key, module) pairs of the sub modules."""
 
         yield from self._modules.items()
 
     def __getitem__(self, item):
-        """ Return the sub module with the given key.
+        """Return the sub module with the given key.
 
-            :param item: module key
+        :param item: module key
         """
         try:
             return self._modules[item]
@@ -1059,7 +1092,7 @@ class ModuleBase(Logging):
             raise KeyError(f"module '{self.module_name}' has no sub module '{item}'")
 
     def __repr__(self):
-        """ Return a representation with module name and parent module name. """
+        """Return a representation with module name and parent module name."""
         name = self.module_name or "< no name >"
         parent = self.get_parent()
         parent = "None" if parent is None else parent.module_name
@@ -1068,51 +1101,50 @@ class ModuleBase(Logging):
 
 
 class UiModuleBase(ModuleBase):
-    """ Needs a widget named `MainWidget` in inherited class or ui file.
-        `MainWidget` gets a new attribute `_ui_module_base` to have a reference to this module.
+    """Needs a widget named `MainWidget` in inherited class or ui file.
+    `MainWidget` gets a new attribute `_ui_module_base` to have a reference to this module.
 
-        Information: If you want to use this base class to create a directy usable widget, e.g. TabWidget,
-                     then call `make_valid` method.
+    Information: If you want to use this base class to create a directy usable widget, e.g. TabWidget,
+                 then call `make_valid` method.
 
-        .. code-block:: python
+    .. code-block:: python
 
-            # minimum class inheritance structure
-            # `QMainWindow` example, depends on use case
-            # extra definition of QObject not necessary. It is in QMainWindow
-            class MyUiModule(UiModuleBase, QMainWindow):
-                ...
+        # minimum class inheritance structure
+        # `QMainWindow` example, depends on use case
+        # extra definition of QObject not necessary. It is in QMainWindow
+        class MyUiModule(UiModuleBase, QMainWindow): ...
     """
 
     Yes = QMessageBox.Yes
     No = QMessageBox.No
 
     def __init__(self, **kwargs):
-        """ Initialize the UI module and set up the accessibility handling.
+        """Initialize the UI module and set up the accessibility handling.
 
-            :param kwargs: module arguments, see ModuleBase
+        :param kwargs: module arguments, see ModuleBase
         """
         # will be set via self.setupUI during ui dings bums wuahhahaha
         self.MainWidget: Optional[QWidget] = None
 
         super().__init__(**kwargs)
 
-        if hasattr(self, 'setupUi'):
+        if hasattr(self, "setupUi"):
             original_setupUi = self.setupUi
 
             def enhanced_setupUi(*args: Any, **kwargs: Any) -> Any:
-                """ Enhances the setupUi method
-                    Calls the original setupUi method and then sets up the accessibility Ui
-                    right at the creation of the Ui
+                """Enhances the setupUi method
+                Calls the original setupUi method and then sets up the accessibility Ui
+                right at the creation of the Ui
 
-                    :param args: Positional arguments passed to the original `setupUi` method.
-                    :param kwargs: Keyword arguments passed to the original `setupUi` method.
-                    :return: The result of the original `setupUi` method.
+                :param args: Positional arguments passed to the original `setupUi` method.
+                :param kwargs: Keyword arguments passed to the original `setupUi` method.
+                :return: The result of the original `setupUi` method.
                 """
                 # Call the original setupUi method
                 result = original_setupUi(*args, **kwargs)
                 self._accessibility_config.read(self._accessibility_config_path)
                 # Apply accessibility settings if enabled
-                if self._accessibility_config.getboolean('accessibility', 'enable', fallback=False):
+                if self._accessibility_config.getboolean("accessibility", "enable", fallback=False):
                     self.setup_accessibility()
                 return result
 
@@ -1130,38 +1162,38 @@ class UiModuleBase(ModuleBase):
         self.__file__: Optional[str] = sys.modules[self.__class__.__module__].__file__
 
     def setup_accessibility(self):
-        """ Sets up enhanced focus borders for various input widgets
-            for better accessibility and visibility.
+        """Sets up enhanced focus borders for various input widgets
+        for better accessibility and visibility.
         """
 
         # Define widget types with their section names and classes
         widget_types = [
-            ('QWidget.QLineEdit', QLineEdit),
-            ('QWidget.QComboBox', QComboBox),
-            ('QWidget.QSpinBox', QSpinBox),
-            ('QWidget.QCheckBox', QCheckBox),
-            ('QWidget.QPushButton', QPushButton),
-            ('QWidget.QListWidget', QListWidget),
-            ('QWidget.QTreeWidget', QTreeWidget),
-            ('QWidget.QTableWidget', QTableWidget),
-            ('QWidget.QTextBrowser', QTextBrowser),
-            ('QWidget.QTextEdit', QTextEdit),
-            ('QWidget.QListView', QListView),
-            ('QWidget.QTreeView', QTreeView),
-            ('QWidget.QTableView', QTableView),
-            ('QWidget.QRadioButton', QRadioButton),
+            ("QWidget.QLineEdit", QLineEdit),
+            ("QWidget.QComboBox", QComboBox),
+            ("QWidget.QSpinBox", QSpinBox),
+            ("QWidget.QCheckBox", QCheckBox),
+            ("QWidget.QPushButton", QPushButton),
+            ("QWidget.QListWidget", QListWidget),
+            ("QWidget.QTreeWidget", QTreeWidget),
+            ("QWidget.QTableWidget", QTableWidget),
+            ("QWidget.QTextBrowser", QTextBrowser),
+            ("QWidget.QTextEdit", QTextEdit),
+            ("QWidget.QListView", QListView),
+            ("QWidget.QTreeView", QTreeView),
+            ("QWidget.QTableView", QTableView),
+            ("QWidget.QRadioButton", QRadioButton),
         ]
 
         # Ensure the 'enhanced-borders' option exists in the accessibility config
         # If it doesn't exist, create it with a default value of 'true'
-        if not self._accessibility_config.has_option('accessibility', 'enhanced-borders'):
-            self._accessibility_config.set('accessibility', 'enhanced-borders', 'true')
+        if not self._accessibility_config.has_option("accessibility", "enhanced-borders"):
+            self._accessibility_config.set("accessibility", "enhanced-borders", "true")
             # Save the updated configuration to file
-            with open(self._accessibility_config_path, 'w', encoding='utf-8') as configfile:
+            with open(self._accessibility_config_path, "w", encoding="utf-8") as configfile:
                 self._accessibility_config.write(configfile)
 
         # Read the enhanced borders setting from config (defaults to True if not found)
-        enhanced_borders = self._accessibility_config.getboolean('accessibility', 'enhanced-borders', fallback=True)
+        enhanced_borders = self._accessibility_config.getboolean("accessibility", "enhanced-borders", fallback=True)
         # Set border width based on enhanced borders setting: 2px if enhanced, 1px if normal
         border_width = 2 if enhanced_borders else 1
 
@@ -1172,13 +1204,13 @@ class UiModuleBase(ModuleBase):
                 # Create new section for this widget type
                 self._accessibility_config.add_section(section)
                 # Set default focus color for this widget type
-                self._accessibility_config.set(section, 'focus', ACCESSIBILITY_DEFAULT_COLOR)
+                self._accessibility_config.set(section, "focus", ACCESSIBILITY_DEFAULT_COLOR)
                 # Save the configuration with the new section
-                with open(self._accessibility_config_path, 'w', encoding='utf-8') as configfile:
+                with open(self._accessibility_config_path, "w", encoding="utf-8") as configfile:
                     self._accessibility_config.write(configfile)
 
             # Read the focus color from config for this widget type
-            focus_color = tuple(map(int, self._accessibility_config.get(section, 'focus').split(',')))
+            focus_color = tuple(map(int, self._accessibility_config.get(section, "focus").split(",")))
 
             # Find all widgets of this type in the current module and apply styling
             for widget in self.findChildren(widget_type):
@@ -1194,34 +1226,41 @@ class UiModuleBase(ModuleBase):
 
                 # Apply additional frame styling for certain widget types when enhanced borders are enabled
                 # This is needed because some widgets can't have bigger borders by default
-                if (widget_type in {QListWidget, QTreeWidget, QListView, QTreeView, QTableView, QTextBrowser, QTextEdit}
-                        and enhanced_borders):
+                if (
+                    widget_type in {QListWidget, QTreeWidget, QListView, QTreeView, QTableView, QTextBrowser, QTextEdit}
+                    and enhanced_borders
+                ):
                     widget.setFrameShape(QListWidget.WinPanel)
 
     @staticmethod
     def _raise_for_invalid_ui_module_class(module_class: Type[UIMB]):
-        """ Raise a ValueError if the given module_class does not inherit from UiModuleBase.
+        """Raise a ValueError if the given module_class does not inherit from UiModuleBase.
 
-            :param module_class: The class to check for inheritance from UiModuleBase.
+        :param module_class: The class to check for inheritance from UiModuleBase.
 
-            :raises ValueError: if module_class does not inherit UiModuleBase
+        :raises ValueError: if module_class does not inherit UiModuleBase
         """
         if not issubclass(module_class, UiModuleBase):
             raise ValueError(f"'{module_class.__name__}' must inherit UiModuleBase")
 
-    def _register_ui_module(self, keyword: str, module_class: Type[UIMB],
-                            use_directly: bool = False,
-                            parent: Optional[QWidget] = None, *args: list,
-                            **kwargs) -> UIMB:
-        """ Register a UI module without placing its widget yet.
+    def _register_ui_module(
+        self,
+        keyword: str,
+        module_class: Type[UIMB],
+        use_directly: bool = False,
+        parent: Optional[QWidget] = None,
+        *args: list,
+        **kwargs,
+    ) -> UIMB:
+        """Register a UI module without placing its widget yet.
 
-            :param keyword: keyword for module dictionary (must be unique)
-            :param module_class: module class to load
-            :param use_directly: use given module class directly as new widget?
-            :param parent: parent widget for WindowModality, defaults to None
+        :param keyword: keyword for module dictionary (must be unique)
+        :param module_class: module class to load
+        :param use_directly: use given module class directly as new widget?
+        :param parent: parent widget for WindowModality, defaults to None
 
-            :return: created module instance
-            :raises ValueError: if module_class does not inherit UiModuleBase
+        :return: created module instance
+        :raises ValueError: if module_class does not inherit UiModuleBase
         """
         self._raise_for_invalid_ui_module_class(module_class)
         module = self.add_module(keyword, module_class, parent, *args, **kwargs)
@@ -1232,21 +1271,25 @@ class UiModuleBase(ModuleBase):
 
         return module
 
-    def _install_ui_module_widget(self, plugin_widget: QWidget, module: UIMB,
-                                  *,
-                                  delete_replaced_widget: bool = True,
-                                  delete_replaced_children: bool = True) -> Optional[QWidget]:
-        """ Replace ``plugin_widget`` with ``module.MainWidget`` and keep module attributes in sync.
+    def _install_ui_module_widget(
+        self,
+        plugin_widget: QWidget,
+        module: UIMB,
+        *,
+        delete_replaced_widget: bool = True,
+        delete_replaced_children: bool = True,
+    ) -> Optional[QWidget]:
+        """Replace ``plugin_widget`` with ``module.MainWidget`` and keep module attributes in sync.
 
-            :param plugin_widget: The widget to be replaced by the module's main widget.
-            :param module: The UI module whose main widget will replace the plugin_widget.
-            :param delete_replaced_widget: If True, the replaced plugin_widget will be deleted after
-                replacement. Defaults to True.
-            :param delete_replaced_children: If True, all child widgets of the replaced plugin_widget
-                will be deleted before replacement. Defaults to True.
+        :param plugin_widget: The widget to be replaced by the module's main widget.
+        :param module: The UI module whose main widget will replace the plugin_widget.
+        :param delete_replaced_widget: If True, the replaced plugin_widget will be deleted after
+            replacement. Defaults to True.
+        :param delete_replaced_children: If True, all child widgets of the replaced plugin_widget
+            will be deleted before replacement. Defaults to True.
 
-            :return: The newly installed widget if successful, or None if the parent layout is not found.
-            :raises AttributeError: if the module does not have a MainWidget attribute.
+        :return: The newly installed widget if successful, or None if the parent layout is not found.
+        :raises AttributeError: if the module does not have a MainWidget attribute.
         """
         # where to place the new widget into
         parent_widget = plugin_widget.parent()
@@ -1294,9 +1337,9 @@ class UiModuleBase(ModuleBase):
         return widget
 
     def _emit_ui_module_added(self, module: UIMB):
-        """ Emit signals indicating that a UI module has been added.
+        """Emit signals indicating that a UI module has been added.
 
-            :param module: The UI module that has been added.
+        :param module: The UI module that has been added.
         """
 
         self.uiModuleAdded.emit(module)
@@ -1307,36 +1350,39 @@ class UiModuleBase(ModuleBase):
         except (StopIteration, ModuleNotFoundError):
             ...
 
-    def replace_ui_module(self, current_module: UIMB,
-                          module_class: Type[UIMB],
-                          *args: list,
-                          use_directly: bool = False,
-                          parent: Optional[QWidget] = None,
-                          delete_replaced_widget: bool = True,
-                          delete_replaced_children: bool = True,
-                          validate_module: Optional[Callable[[UIMB], None]] = None,
-                          finalize_module: Optional[Callable[[UIMB], None]] = None,
-                          **kwargs) -> UIMB:
-        """ Replace an already registered UI module with a new module instance.
+    def replace_ui_module(
+        self,
+        current_module: UIMB,
+        module_class: Type[UIMB],
+        *args: list,
+        use_directly: bool = False,
+        parent: Optional[QWidget] = None,
+        delete_replaced_widget: bool = True,
+        delete_replaced_children: bool = True,
+        validate_module: Optional[Callable[[UIMB], None]] = None,
+        finalize_module: Optional[Callable[[UIMB], None]] = None,
+        **kwargs,
+    ) -> UIMB:
+        """Replace an already registered UI module with a new module instance.
 
-            The old module is removed from ``_modules`` before the new one is
-            created so normal module registration can be reused. The old module
-            is intentionally not unloaded here; callers may need to transfer
-            runtime state first and should unload it with ``self_unload=False``.
+        The old module is removed from ``_modules`` before the new one is
+        created so normal module registration can be reused. The old module
+        is intentionally not unloaded here; callers may need to transfer
+        runtime state first and should unload it with ``self_unload=False``.
 
-            :param current_module: currently registered module instance to replace
-            :param module_class: replacement module class
-            :param use_directly: use given module class directly as new widget?
-            :param parent: parent widget for WindowModality, defaults to None
-            :param delete_replaced_widget: delete the replaced placeholder/widget
-            :param delete_replaced_children: delete child widgets from the replaced widget before replacement
-            :param validate_module: optional callback executed before widget replacement
-            :param finalize_module: optional callback executed after widget replacement and before added signals
+        :param current_module: currently registered module instance to replace
+        :param module_class: replacement module class
+        :param use_directly: use given module class directly as new widget?
+        :param parent: parent widget for WindowModality, defaults to None
+        :param delete_replaced_widget: delete the replaced placeholder/widget
+        :param delete_replaced_children: delete child widgets from the replaced widget before replacement
+        :param validate_module: optional callback executed before widget replacement
+        :param finalize_module: optional callback executed after widget replacement and before added signals
 
-            :raises KeyError: if the current module is not registered
-            :raises AttributeError: if the current module does not have a MainWidget attribute
-            :raises NotImplementedError: if the parent container of the frame has no layout and cannot
-                be reloaded
+        :raises KeyError: if the current module is not registered
+        :raises AttributeError: if the current module does not have a MainWidget attribute
+        :raises NotImplementedError: if the parent container of the frame has no layout and cannot
+            be reloaded
         """
         self._raise_for_invalid_ui_module_class(module_class)
 
@@ -1351,19 +1397,22 @@ class UiModuleBase(ModuleBase):
         self._modules.pop(keyword)
         module = None
         try:
-            module = self._register_ui_module(keyword, module_class, use_directly,
-                                              parent, *args, **kwargs)
+            module = self._register_ui_module(keyword, module_class, use_directly, parent, *args, **kwargs)
             if validate_module is not None:
                 validate_module(module)
 
-            if self._install_ui_module_widget(
+            if (
+                self._install_ui_module_widget(
                     current_widget,
                     module,
                     delete_replaced_widget=delete_replaced_widget,
-                    delete_replaced_children=delete_replaced_children) is None:
+                    delete_replaced_children=delete_replaced_children,
+                )
+                is None
+            ):
                 raise NotImplementedError(
-                    "Der Eltern-Container des Frames besitzt kein Layout und kann "
-                    "nicht neu geladen werden.")
+                    "Der Eltern-Container des Frames besitzt kein Layout und kann nicht neu geladen werden."
+                )
 
             if finalize_module is not None:
                 finalize_module(module)
@@ -1377,11 +1426,17 @@ class UiModuleBase(ModuleBase):
         self._emit_ui_module_added(module)
         return module
 
-    def add_ui_module(self, keyword: str, plugin_widget: Union[QWidget, None],
-                      module_class: Type[UIMB], use_directly: bool = False,
-                      parent: Optional[QWidget] = None, *args: list,
-                      **kwargs) -> UIMB:
-        """ Add new module to this module and returns it. It can be a ModuleBase or UiModuleBase
+    def add_ui_module(
+        self,
+        keyword: str,
+        plugin_widget: Union[QWidget, None],
+        module_class: Type[UIMB],
+        use_directly: bool = False,
+        parent: Optional[QWidget] = None,
+        *args: list,
+        **kwargs,
+    ) -> UIMB:
+        """Add new module to this module and returns it. It can be a ModuleBase or UiModuleBase
 
         Usage example:
             self.register_module('A Tab',  # Internal module dict key
@@ -1395,31 +1450,32 @@ class UiModuleBase(ModuleBase):
             :param parent: parent widget for WindowModality, defaults to None
         """
         start_time = time.time()
-        module = self._register_ui_module(keyword, module_class, use_directly,
-                                          parent, *args, **kwargs)
+        module = self._register_ui_module(keyword, module_class, use_directly, parent, *args, **kwargs)
 
         if plugin_widget is not None:
             self._install_ui_module_widget(plugin_widget, module)
 
         self._emit_ui_module_added(module)
 
-        self.log(f"[add_ui_module] UI module '{module_class.__name__}' with key '{keyword}' "
-                 f"loaded in {time.time() - start_time:.4f} s",
-                 level=self.DEBUG,
-                 module_base_method="add_ui_module",
-                 module_base_class_name=module_class.__name__,
-                 module_base_keyword=keyword,
-                 module_base_load_time=time.time() - start_time)
+        self.log(
+            f"[add_ui_module] UI module '{module_class.__name__}' with key '{keyword}' "
+            f"loaded in {time.time() - start_time:.4f} s",
+            level=self.DEBUG,
+            module_base_method="add_ui_module",
+            module_base_class_name=module_class.__name__,
+            module_base_keyword=keyword,
+            module_base_load_time=time.time() - start_time,
+        )
 
         return module
 
     def get_widget(self, object_name: str) -> Optional[QWidget]:
-        """ Returns widget with given objectName """
+        """Returns widget with given objectName"""
         return self.findChild(QWidget, object_name)
 
     # noinspection PyPep8Naming
     def setupUi(self, widget: QWidget):
-        """ Calls the setupUi method of the first class in the MRO that has it defined. """
+        """Calls the setupUi method of the first class in the MRO that has it defined."""
 
         use = None
         for x in reversed(self.__class__.__mro__[1:]):
@@ -1431,30 +1487,29 @@ class UiModuleBase(ModuleBase):
         self.post_checks()
 
         if self._post_check_results:
-
             QMessageBox.warning(
                 self,
                 "developer post process warnings ( after self.setupUi(self) )",
-                "\n".join(self._post_check_results)
+                "\n".join(self._post_check_results),
             )
 
     @staticmethod
     def is_object_name_valid(object_name: str) -> bool:
-        """ Checks if object name is valid.
+        """Checks if object name is valid.
 
-            :param object_name: object name
-            :return: True if ok, else raises ValueError
+        :param object_name: object name
+        :return: True if ok, else raises ValueError
         """
-        if not fullmatch(r'[A-Za-z_][A-Za-z_0-9]+', object_name):
+        if not fullmatch(r"[A-Za-z_][A-Za-z_0-9]+", object_name):
             raise ValueError(f"object name '{object_name}' is not valid")
 
         return True
 
     def is_object_name_free(self, object_name: str) -> bool:
-        """ Checks if object name is free and valid.
+        """Checks if object name is free and valid.
 
-            :param object_name: object name
-            :return: True if ok, else raises ValueError
+        :param object_name: object name
+        :return: True if ok, else raises ValueError
         """
         objects = self.findChildren(QWidget, object_name)
         names = [x.objectName() for x in objects]
@@ -1469,14 +1524,15 @@ class UiModuleBase(ModuleBase):
 
         return True
 
-    def _create_frame(self, layout: QGridLayout, object_name: str,
-                      position: Optional[Tuple[int, int]] = None) -> QFrame:
-        """ Creates an empty frame in given layout as dummy.
+    def _create_frame(
+        self, layout: QGridLayout, object_name: str, position: Optional[Tuple[int, int]] = None
+    ) -> QFrame:
+        """Creates an empty frame in given layout as dummy.
 
-            :param layout: Layout where to insert new frame
-            :param object_name: object_name for new frame and attribute name for `self`
-            :param position: tuple(row, column) with position data in layout
-            :return: created frame
+        :param layout: Layout where to insert new frame
+        :param object_name: object_name for new frame and attribute name for `self`
+        :param position: tuple(row, column) with position data in layout
+        :return: created frame
         """
         # self.is_object_name_free(object_name)
         if not isinstance(layout, QGridLayout):
@@ -1497,15 +1553,20 @@ class UiModuleBase(ModuleBase):
 
         return page_frame
 
-    def _create_widget(self, layout: QGridLayout, widget_type: Type[QWidget], object_name: str,
-                       position: Optional[Tuple[int, int]] = None) -> QWidget:
-        """ Creates a widget of the given type in the specified layout.
+    def _create_widget(
+        self,
+        layout: QGridLayout,
+        widget_type: Type[QWidget],
+        object_name: str,
+        position: Optional[Tuple[int, int]] = None,
+    ) -> QWidget:
+        """Creates a widget of the given type in the specified layout.
 
-            :param layout: Layout where to insert new widget
-            :param widget_type: widget type to create
-            :param object_name: object_name for new widget and attribute name for `self`
-            :param position: tuple(row, column) with position data in layout
-            :return: created widget
+        :param layout: Layout where to insert new widget
+        :param widget_type: widget type to create
+        :param object_name: object_name for new widget and attribute name for `self`
+        :param position: tuple(row, column) with position data in layout
+        :return: created widget
         """
         # self.is_object_name_free(object_name)
         if not isinstance(layout, QGridLayout):
@@ -1528,8 +1589,8 @@ class UiModuleBase(ModuleBase):
     def _get_module(module_or_widget: Union[QWidget, MB]) -> Optional[Union[UIMB, QWidget]]:
 
         # simple loaded element
-        if hasattr(module_or_widget, '_ui_module_base'):
-            return getattr(module_or_widget, '_ui_module_base')
+        if hasattr(module_or_widget, "_ui_module_base"):
+            return getattr(module_or_widget, "_ui_module_base")
 
         iteration = 0
         while not isinstance(module_or_widget, ModuleBase):
@@ -1542,8 +1603,8 @@ class UiModuleBase(ModuleBase):
             module_or_widget = module_or_widget.parent()
 
             # parent has no this information
-            if hasattr(module_or_widget, '_ui_module_base'):
-                return getattr(module_or_widget, '_ui_module_base')
+            if hasattr(module_or_widget, "_ui_module_base"):
+                return getattr(module_or_widget, "_ui_module_base")
 
             iteration += 1
 
@@ -1551,7 +1612,7 @@ class UiModuleBase(ModuleBase):
 
     @staticmethod
     def is_my_plugin_in_dev_mode() -> bool:
-        """ Checks if the plugin this submodule is a submodule to is in dev mode """
+        """Checks if the plugin this submodule is a submodule to is in dev mode"""
         my_plugin_name = get_expected_plugin_folder_name()
         settings_path = f"plugins/{my_plugin_name}/Developer-Modus"
         dev_mode = QgsSettings().value(settings_path) is not None
@@ -1559,12 +1620,12 @@ class UiModuleBase(ModuleBase):
 
     @classmethod
     def get_ui_file(cls, python_file: str) -> str:
-        """ Returns found ui file in same directory of `python_file`
-            and instead of 'py' as file ending looks for 'ui'.
-            Python file and ui file must be in same folder.
+        """Returns found ui file in same directory of `python_file`
+        and instead of 'py' as file ending looks for 'ui'.
+        Python file and ui file must be in same folder.
 
-            :param python_file: path to python file -> __file__
-            :return:
+        :param python_file: path to python file -> __file__
+        :return:
         """
         base = Path(python_file).stem
         folder = Path(python_file).parent
@@ -1572,7 +1633,7 @@ class UiModuleBase(ModuleBase):
 
     @classmethod
     def get_uic_classes(cls, python_or_ui_file: str) -> Tuple[Any, Type[QWidget]]:
-        """ Returns ui classes for given ui-file.
+        """Returns ui classes for given ui-file.
             If a Python file path is given, the relative ui-file-path will be used.
 
         .. code-block: python
@@ -1594,7 +1655,7 @@ class UiModuleBase(ModuleBase):
 
     @classmethod
     def get_tab_stops_from_ui_file(cls, python_or_ui_file: str) -> List[str]:
-        """ Returns a list of defined Tabstops in the given ui file. """
+        """Returns a list of defined Tabstops in the given ui file."""
 
         if not python_or_ui_file.endswith((".ui", *FILE_ENDINGS_PY_TO_UI)):
             raise ValueError(f"unexpected file ending for '{python_or_ui_file}'")
@@ -1618,7 +1679,7 @@ class UiModuleBase(ModuleBase):
         return object_names
 
     def get_tab_stop_widgets(self, object_names: List[str]):
-        """ Returns a list of widgets for the given object names. """
+        """Returns a list of widgets for the given object names."""
         main_object = self.MainWidget or self
 
         objects = []
@@ -1634,9 +1695,9 @@ class UiModuleBase(ModuleBase):
         return objects
 
     def initialize_tab_stop_widgets(self):
-        """ Fills `tab_order_widgets` with the widgets of the tab stops defined in the ui file.
+        """Fills `tab_order_widgets` with the widgets of the tab stops defined in the ui file.
 
-            :raises ValueError: if the ui file defines tab stops, but none of their widgets were found
+        :raises ValueError: if the ui file defines tab stops, but none of their widgets were found
         """
         names = self.get_tab_stops_from_ui_file(self.__file__)
         self.tab_order_widgets = self.get_tab_stop_widgets(names)
@@ -1644,23 +1705,24 @@ class UiModuleBase(ModuleBase):
             raise ValueError(f"No Widgets found with names: {names}")
 
     def insert_tab_stop_widgets_behind(self, widget_behind: QWidget, widgets: List[QWidget]):
-        """ Inserts the given widgets behind the `widget_behind` on defined widgets.
-            `self._tab_order_widgets` must be filled first and `widget_behind` has to be in this list.
+        """Inserts the given widgets behind the `widget_behind` on defined widgets.
+        `self._tab_order_widgets` must be filled first and `widget_behind` has to be in this list.
         """
         len_ = len(self._tab_order_widgets)
         index = self._tab_order_widgets.index(widget_behind)
-        self._tab_order_widgets = (self._tab_order_widgets[:min(index + 1, len_)] + widgets
-                                   + self._tab_order_widgets[min(index + 1, len_):])
+        self._tab_order_widgets = (
+            self._tab_order_widgets[: min(index + 1, len_)] + widgets + self._tab_order_widgets[min(index + 1, len_) :]
+        )
 
     def insert_tab_stop_widgets_before(self, widget_before: QWidget, widgets: List[QWidget]):
-        """ Inserts the given widgets before the `widget_before` on defined widgets.
-            `self._tab_order_widgets` must be filled first and `widget_before` has to be in this list.
+        """Inserts the given widgets before the `widget_before` on defined widgets.
+        `self._tab_order_widgets` must be filled first and `widget_before` has to be in this list.
         """
         index = self._tab_order_widgets.index(widget_before)
         self._tab_order_widgets = self._tab_order_widgets[:index] + widgets + self._tab_order_widgets[index:]
 
     def reload_tab_stop_order(self):
-        """ Sets the tab stop order with defined tab stops """
+        """Sets the tab stop order with defined tab stops"""
         widgets = self.tab_order_widgets
         # clean up widget list
         remove = []
@@ -1678,42 +1740,43 @@ class UiModuleBase(ModuleBase):
 
     @property
     def tab_order_widgets(self) -> List[QWidget]:
-        """ Overwrite this property, when neccessary """
+        """Overwrite this property, when neccessary"""
         return self._tab_order_widgets
 
     @tab_order_widgets.setter
     def tab_order_widgets(self, widgets: List[QWidget]):
-        """ Overwrite this property, when neccessary """
+        """Overwrite this property, when neccessary"""
         if not isinstance(widgets, list):
             raise TypeError("widget is not a list")
         self._tab_order_widgets = widgets
 
     def make_valid(self):
-        """ Make object valid to use itself als 'MainWidget' """
-        if getattr(self, 'MainWidget', None) is not None:
+        """Make object valid to use itself als 'MainWidget'"""
+        if getattr(self, "MainWidget", None) is not None:
             raise TypeError("make_valid cannot be called, already 'MainWidget' here")
 
         self.MainWidget: QWidget = self
 
     def post_checks(self):
-        """ Runs some basic checks.
+        """Runs some basic checks.
 
-            Following checks are made:
+        Following checks are made:
 
-                * QComboBox's have expected sizeAdjustPolicy for adjusting in layouts correctly
+            * QComboBox's have expected sizeAdjustPolicy for adjusting in layouts correctly
 
-            This method has to be called manually in __init__.
+        This method has to be called manually in __init__.
         """
 
         # check combo boxes, if their sizeAdjustPolicy is ok for layouts
         for child in self.findChildren(QComboBox):
             policy = child.sizeAdjustPolicy()
-            expects = (QComboBox.AdjustToMinimumContentsLengthWithIcon,
-                       QComboBox.AdjustToContents)
+            expects = (QComboBox.AdjustToMinimumContentsLengthWithIcon, QComboBox.AdjustToContents)
             if policy not in expects and child.objectName():
-                text = f"post_checks(): QComboBox {child.objectName()} " \
-                       f"has possible invalid Qt configuration in 'sizeAdjustPolicy'. " \
-                       f"Got '{policy}' expecting '{expects}' "
+                text = (
+                    f"post_checks(): QComboBox {child.objectName()} "
+                    f"has possible invalid Qt configuration in 'sizeAdjustPolicy'. "
+                    f"Got '{policy}' expecting '{expects}' "
+                )
 
                 if text in self._post_check_results:
                     continue
@@ -1722,7 +1785,7 @@ class UiModuleBase(ModuleBase):
                 self._post_check_results.append(text)
 
     def replace_with_empty_frame(self):
-        """ Unload this module and replace it with an empty frame """
+        """Unload this module and replace it with an empty frame"""
 
         layout = self.MainWidget.parent().layout()
         if layout is None:
@@ -1734,12 +1797,11 @@ class UiModuleBase(ModuleBase):
 
         for column in range(layout.columnCount()):
             for row in range(layout.rowCount()):
-
                 # locate item at row and column in grid
                 layout_item = layout.itemAtPosition(row, column)
                 layout_widget = layout_item.widget()
                 module = self._get_module(layout_widget)
-                if not hasattr(layout_widget, 'MainWidget') and not hasattr(module, 'MainWidget'):
+                if not hasattr(layout_widget, "MainWidget") and not hasattr(module, "MainWidget"):
                     continue
 
                 module = self._get_module(layout_widget)
@@ -1759,7 +1821,7 @@ class UiModuleBase(ModuleBase):
         raise TypeError("Nothing found to replace :o")
 
     def replace_widget_with_class(self, current: QWidget, class_: Type[QWidget]) -> QWidget:
-        """ Replace current QWidget with another base class """
+        """Replace current QWidget with another base class"""
         new = class_(parent=current.parent())
 
         # copy font settings
@@ -1772,13 +1834,16 @@ class UiModuleBase(ModuleBase):
         if is_widget_compatible(current, class_):
             apply_widget_options(current, new)
         else:
-            self.log(f"No options applied from the given {current.objectName()} ({type(current).__name__}) "
-                     f"to the new type {class_.__name__}", level=self.DEBUG)
+            self.log(
+                f"No options applied from the given {current.objectName()} ({type(current).__name__}) "
+                f"to the new type {class_.__name__}",
+                level=self.DEBUG,
+            )
 
         return self.replace_widget_with_widget(current, new)
 
     def replace_widget_with_widget(self, current: QWidget, new: QWidget) -> QWidget:
-        """ Replace current QWidget with another widget """
+        """Replace current QWidget with another widget"""
         name = current.objectName()
         layout = current.parent().layout()
         current.setObjectName("")
@@ -1805,7 +1870,7 @@ class UiModuleBase(ModuleBase):
         return new
 
     def about_to_quit(self):
-        """ QCoreApplication is about to quit/close """
+        """QCoreApplication is about to quit/close"""
 
         self.log("QApplication is about to quit, cancel progress")
 
@@ -1814,11 +1879,11 @@ class UiModuleBase(ModuleBase):
             self.cancel()
 
     def question(self, title: str, question: str, parent: Optional[QWidget] = None) -> QMessageBox.StandardButton:
-        """ Create QMessageBox from question type.
+        """Create QMessageBox from question type.
 
-            :param title: message box's title
-            :param question: message box's question
-            :param parent: message box's parent widget, defaults to `self`
+        :param title: message box's title
+        :param question: message box's question
+        :param parent: message box's parent widget, defaults to `self`
         """
         if parent is None:
             parent = self
@@ -1826,11 +1891,11 @@ class UiModuleBase(ModuleBase):
         return QMessageBox.question(parent, title, question)
 
     def information(self, title: str, text: str, parent: Optional[QWidget] = None) -> QMessageBox.StandardButton:
-        """ Create QMessageBox from information type.
+        """Create QMessageBox from information type.
 
-            :param title: message box's title
-            :param text: message box's text
-            :param parent: message box's parent widget, defaults to `self`
+        :param title: message box's title
+        :param text: message box's text
+        :param parent: message box's parent widget, defaults to `self`
         """
         if parent is None:
             parent = self
@@ -1838,11 +1903,11 @@ class UiModuleBase(ModuleBase):
         return QMessageBox.information(parent, title, text)
 
     def critical(self, title: str, text: str, parent: Optional[QWidget] = None) -> QMessageBox.StandardButton:
-        """ Create QMessageBox from critical type.
+        """Create QMessageBox from critical type.
 
-            :param title: message box's title
-            :param text: message box's text
-            :param parent: message box's parent widget, defaults to `self`
+        :param title: message box's title
+        :param text: message box's text
+        :param parent: message box's parent widget, defaults to `self`
         """
         if parent is None:
             parent = self
@@ -1850,11 +1915,11 @@ class UiModuleBase(ModuleBase):
         return QMessageBox.critical(parent, title, text)
 
     def warning(self, title: str, text: str, parent: Optional[QWidget] = None) -> QMessageBox.StandardButton:
-        """ Create QMessageBox from warning type.
+        """Create QMessageBox from warning type.
 
-            :param title: message box's title
-            :param text: message box's text
-            :param parent: message box's parent widget, defaults to `self`
+        :param title: message box's title
+        :param text: message box's text
+        :param parent: message box's parent widget, defaults to `self`
         """
         if parent is None:
             parent = self
@@ -1862,14 +1927,14 @@ class UiModuleBase(ModuleBase):
         return QMessageBox.warning(parent, title, text)
 
     def unload(self, self_unload: bool = False):
-        """ Will be called, when module will be unloaded.
+        """Will be called, when module will be unloaded.
 
-            A `QWidget` module is closed and detached from its parent here, the actual
-            destruction is deferred to Qt via `deleteLater`. A top level widget keeps its
-            parent, because reparenting destroys its native window immediately, which
-            crashes QGIS while Qt is still dispatching that window's close event.
+        A `QWidget` module is closed and detached from its parent here, the actual
+        destruction is deferred to Qt via `deleteLater`. A top level widget keeps its
+        parent, because reparenting destroys its native window immediately, which
+        crashes QGIS while Qt is still dispatching that window's close event.
 
-            :param self_unload: only self unload, defaults to False
+        :param self_unload: only self unload, defaults to False
         """
         if self.unloaded:
             return

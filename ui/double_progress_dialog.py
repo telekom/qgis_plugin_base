@@ -5,19 +5,19 @@
 from typing import Optional
 
 from qgis.core import QgsApplication
-from qgis.PyQt.QtWidgets import QProgressBar, QDialog, QWidget, QGridLayout, QSizePolicy, QLabel
 from qgis.PyQt.QtCore import Qt
+from qgis.PyQt.QtWidgets import QDialog, QGridLayout, QLabel, QProgressBar, QSizePolicy, QWidget
 
 
 class DoubleProgressDialog(QDialog):
-    """ Basic dialog with 2 progressbars to show a progress with a main and a sub progressbar.
-        Does not require a (Ui)ModuleBase.
+    """Basic dialog with 2 progressbars to show a progress with a main and a sub progressbar.
+    Does not require a (Ui)ModuleBase.
 
-        .. code-block:: python
+    .. code-block:: python
 
-            dialog = DoubleProgressDialog(title="Nice title")
-            dialog.main_bar.setValue(2)
-            ...
+        dialog = DoubleProgressDialog(title="Nice title")
+        dialog.main_bar.setValue(2)
+        ...
     """
 
     def __init__(self, parent: Optional[QWidget] = None, title: str = ""):

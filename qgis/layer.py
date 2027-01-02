@@ -3,16 +3,23 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 import os
-
 from pathlib import Path
-from typing import Optional, Tuple, List, Dict, Any
+from typing import Any, Dict, List, Optional, Tuple
 
-from qgis.core import (QgsMapLayer, QgsVectorLayer, QgsWkbTypes, QgsError, QgsRectangle,
-                       QgsApplication, QgsField, QgsCoordinateReferenceSystem)
+from qgis.core import (
+    QgsApplication,
+    QgsCoordinateReferenceSystem,
+    QgsError,
+    QgsField,
+    QgsMapLayer,
+    QgsRectangle,
+    QgsVectorLayer,
+    QgsWkbTypes,
+)
 
 
 def get_layer_source(layer: QgsMapLayer) -> str:
-    """ Returns file path to layer """
+    """Returns file path to layer"""
     source = layer.source()
     source = source.split("|")[0]  # "path/awdawd.gpkg|name"
 
@@ -20,10 +27,10 @@ def get_layer_source(layer: QgsMapLayer) -> str:
 
 
 def is_layer_local(layer: QgsMapLayer) -> bool:
-    """ Returns True, if layer is on a drive (e.g. C:)
+    """Returns True, if layer is on a drive (e.g. C:)
 
-        :param layer: vector layer
-        :return: True = Layer wurden lokal gespeichert, False = Layer liegt auf einem Netzlaufwerk
+    :param layer: vector layer
+    :return: True = Layer wurden lokal gespeichert, False = Layer liegt auf einem Netzlaufwerk
     """
     try:
         return Path(get_layer_source(layer)).is_file()
@@ -33,10 +40,10 @@ def is_layer_local(layer: QgsMapLayer) -> bool:
 
 
 def get_layer_table_name(layer: QgsMapLayer) -> Optional[str]:
-    """ Returns table name in saved gis file. In GeoPackage it is the table name.
+    """Returns table name in saved gis file. In GeoPackage it is the table name.
 
-        :param layer: vector layer
-        :return: returns table (from gis files supporting multiple layers per file), else None
+    :param layer: vector layer
+    :return: returns table (from gis files supporting multiple layers per file), else None
 
     """
     source = layer.source()
@@ -48,29 +55,29 @@ def get_layer_table_name(layer: QgsMapLayer) -> Optional[str]:
     start_text = "layername="
     if name.startswith(start_text):
         # experienced with GeoPackage files
-        return name[len(start_text):]
+        return name[len(start_text) :]
 
     # not needed yet to implement other checks
     return None
 
 
 def check_file_type(layer: QgsMapLayer, allowed_source_types: List[str]) -> Tuple[bool, str]:
-    """ Check if layer has a valid file ending.
+    """Check if layer has a valid file ending.
 
-        :param layer:
-        :param allowed_source_types:
+    :param layer:
+    :param allowed_source_types:
     """
 
     src = layer.source()
     path, name = os.path.split(src)
     if not path:
         # temporary layer/no path
-        return False, ''
+        return False, ""
 
     if not is_layer_local(layer):
         # layer is not avaialable in the file system
         # memory layer or WFS/WMS?
-        return False, ''
+        return False, ""
 
     # get the layer source (file path), internal table name removed ("|layername=")
     source = get_layer_source(layer)
@@ -82,7 +89,7 @@ def check_file_type(layer: QgsMapLayer, allowed_source_types: List[str]) -> Tupl
 
 
 def get_error_list(layer: QgsMapLayer) -> List[str]:
-    """ Returns a error list, if `layer.error()` is not empty. """
+    """Returns a error list, if `layer.error()` is not empty."""
     error: QgsError = layer.error()
     if not error.isEmpty():
         # some errors here
@@ -90,18 +97,19 @@ def get_error_list(layer: QgsMapLayer) -> List[str]:
         for i, message in enumerate(error.messageList()):
             messages.append(
                 f"i={i}: file='{message.file()}', function='{message.function()}', line='{message.line()}', "
-                f"tag='{message.tag()}', message='{message.message()}'")
+                f"tag='{message.tag()}', message='{message.message()}'"
+            )
         return messages
 
     return []
 
 
 def clone_vector_layer_format(vector_layer: QgsVectorLayer) -> QgsVectorLayer:
-    """ Clones the given vector layer in to an empty vector layer with same crs, fields and geometry type.
-        New layer won't have any features.
+    """Clones the given vector layer in to an empty vector layer with same crs, fields and geometry type.
+    New layer won't have any features.
 
-        :param vector_layer:
-        :return: empty and cloned vector layer
+    :param vector_layer:
+    :return: empty and cloned vector layer
     """
     wkb_type: str = QgsWkbTypes.displayString(vector_layer.wkbType())
     authid = vector_layer.dataProvider().crs().authid()
@@ -112,29 +120,39 @@ def clone_vector_layer_format(vector_layer: QgsVectorLayer) -> QgsVectorLayer:
     return layer
 
 
-def get_wfs_layer(type_name: str, url: str, srs_name: str, version: str = "auto", table: str = "", sql: str = "",
-                  bbox: Optional[QgsRectangle] = None, auth_cfg: Optional[str] = None) -> QgsVectorLayer:
-    """ Returns a vector layer from given params.
+def get_wfs_layer(
+    type_name: str,
+    url: str,
+    srs_name: str,
+    version: str = "auto",
+    table: str = "",
+    sql: str = "",
+    bbox: Optional[QgsRectangle] = None,
+    auth_cfg: Optional[str] = None,
+) -> QgsVectorLayer:
+    """Returns a vector layer from given params.
 
-        See `constants` "WFS_xx_DEFAULT" names to use default/regular
+    See `constants` "WFS_xx_DEFAULT" names to use default/regular
 
-        :param type_name:
-        :param url:
-        :param srs_name:
-        :param version:
-        :param table:
-        :param sql:
-        :param bbox:
-        :param auth_cfg:
+    :param type_name:
+    :param url:
+    :param srs_name:
+    :param version:
+    :param table:
+    :param sql:
+    :param bbox:
+    :param auth_cfg:
 
     """
     auth_mgr = QgsApplication.authManager()
     ids = auth_mgr.configIds()
 
-    uri = ("""pagingEnabled='true' restrictToRequestBBOX='1' """
-           f"""srsname='{srs_name}' typename='{type_name}' """
-           f"""url='{url}' version='{version}' """
-           f"""table="{table}" """)
+    uri = (
+        """pagingEnabled='true' restrictToRequestBBOX='1' """
+        f"""srsname='{srs_name}' typename='{type_name}' """
+        f"""url='{url}' version='{version}' """
+        f"""table="{table}" """
+    )
 
     # add only authcfg to the uri, if the authcfg is available in the authmanager
     if auth_cfg and auth_cfg in ids:
@@ -142,8 +160,7 @@ def get_wfs_layer(type_name: str, url: str, srs_name: str, version: str = "auto"
 
     if bbox:
         bbox.normalize()
-        uri += " bbox=%s,%s,%s,%s" % (bbox.xMinimum(), bbox.yMinimum(),
-                                      bbox.xMaximum(), bbox.yMaximum())
+        uri += " bbox=%s,%s,%s,%s" % (bbox.xMinimum(), bbox.yMinimum(), bbox.xMaximum(), bbox.yMaximum())
 
     if sql:
         uri += f" sql={sql}"
@@ -154,19 +171,19 @@ def get_wfs_layer(type_name: str, url: str, srs_name: str, version: str = "auto"
 
 
 def get_layers_by_fields(layers: List[QgsVectorLayer], field_map: Dict[str, Any]) -> List[QgsVectorLayer]:
-    """ Find layers with given minimum layer structure from field_map.
+    """Find layers with given minimum layer structure from field_map.
 
-        .. code-block:: python
+    .. code-block:: python
 
-            # required field_map structure
-            {
-                "attribute a": -1,  # field required, field/data type will be not checked
-                "attribute b": QVariant.Int  # field required with the given QVariant (data type)
-            }
+        # required field_map structure
+        {
+            "attribute a": -1,  # field required, field/data type will be not checked
+            "attribute b": QVariant.Int,  # field required with the given QVariant (data type)
+        }
 
-        :param layers:
-        :param field_map: E.g. `{'fieldname': QVariant.Int}`, use value `-1` to only look for fieldname
-        :return: found layers
+    :param layers:
+    :param field_map: E.g. `{'fieldname': QVariant.Int}`, use value `-1` to only look for fieldname
+    :return: found layers
     """
     to_return = []
 
@@ -193,20 +210,20 @@ def get_layers_by_fields(layers: List[QgsVectorLayer], field_map: Dict[str, Any]
 
 
 def create_layer_by_template(name: str, epsg: str, template: Dict[Any, Any]) -> QgsVectorLayer:
-    """ Creates new layer with given `epsg` and `template`.
+    """Creates new layer with given `epsg` and `template`.
 
-        :param name: layer name
-        :param epsg: crs auth id
-        :param template: template to use (containing columns, layer type)
-        :return:
-        :rtype:
+    :param name: layer name
+    :param epsg: crs auth id
+    :param template: template to use (containing columns, layer type)
+    :return:
+    :rtype:
     """
     layer_type: str = {
         QgsWkbTypes.Point: "Point",
         QgsWkbTypes.LineString: "Linestring",
         QgsWkbTypes.Polygon: "Polygon",
         QgsWkbTypes.NoGeometry: "NoGeometry",
-    }[template['WKBTYPE']]
+    }[template["WKBTYPE"]]
 
     if not epsg.casefold().startswith("epsg:"):
         epsg = f"EPSG:{epsg}"
@@ -215,8 +232,8 @@ def create_layer_by_template(name: str, epsg: str, template: Dict[Any, Any]) -> 
 
     # Erstelle Attribut-Listen für Provider
     attributes = []
-    for name, value in template['Attributes'].items():
-        field = QgsField(name, value['type'])
+    for name, value in template["Attributes"].items():
+        field = QgsField(name, value["type"])
         attributes.append(field)
 
     new_layer.dataProvider().addAttributes(attributes)
@@ -226,10 +243,10 @@ def create_layer_by_template(name: str, epsg: str, template: Dict[Any, Any]) -> 
 
 
 def get_layer_crs(layer: QgsMapLayer) -> Tuple[bool, QgsCoordinateReferenceSystem]:
-    """ Returns tuple with available crs on data provider and crs validity.
+    """Returns tuple with available crs on data provider and crs validity.
 
-        :param layer: map layer
-        :return: bool (0) -> True = crs set on QgsDataProvider or False only set on map layer, crs (1)
+    :param layer: map layer
+    :return: bool (0) -> True = crs set on QgsDataProvider or False only set on map layer, crs (1)
     """
     layer_crs = layer.dataProvider().crs()
     if layer_crs.authid() == "":
@@ -240,11 +257,11 @@ def get_layer_crs(layer: QgsMapLayer) -> Tuple[bool, QgsCoordinateReferenceSyste
 
 
 def check_crs(layer: QgsVectorLayer, crs: str) -> Tuple[bool, str]:
-    """ compares crs names
+    """compares crs names
 
-        :param layer:
-        :param crs: crs.authid() (e.g. "EPSG:3857")
-        :return: bool (0, True = crs is provider crs) and found authid (1)
+    :param layer:
+    :param crs: crs.authid() (e.g. "EPSG:3857")
+    :return: bool (0, True = crs is provider crs) and found authid (1)
     """
     if layer.dataProvider().crs().authid().lower() != crs.lower():
         return False, layer.dataProvider().crs().authid()

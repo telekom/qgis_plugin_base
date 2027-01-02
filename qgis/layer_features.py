@@ -2,27 +2,45 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 
-from qgis.core import (QgsVectorLayer, QgsPointXY, QgsFeatureRequest, QgsRectangle,
-                       QgsSpatialIndex, QgsFeature, QgsGeometry)
-
 from typing import List, Optional, Tuple
 
-from .geometry import (get_polyline, is_point_on_line, remove_duplicated_ranges,
-                       get_point, transform_point, transform_geometry)
-from .geometry_sort_line import sort_lines_features
+from qgis.core import (
+    QgsFeature,
+    QgsFeatureRequest,
+    QgsGeometry,
+    QgsPointXY,
+    QgsRectangle,
+    QgsSpatialIndex,
+    QgsVectorLayer,
+)
+
 from ..constants import EPSILON
+from .geometry import (
+    get_point,
+    get_polyline,
+    is_point_on_line,
+    remove_duplicated_ranges,
+    transform_geometry,
+    transform_point,
+)
+from .geometry_sort_line import sort_lines_features
 
-def get_feature_ids_spatial_poly(origin_layer: QgsVectorLayer, polyline: List[QgsPointXY],
-                                 request: QgsFeatureRequest = None, epsilon: float = EPSILON):
-    """ Queries and orders feature-ids along polyline.
-        Performance-Warning: Spatialindex will be used to order features
 
-        :param origin_layer: layer where to find and order features
-        :param polyline: layer where to find and order features
-        :param request: request, defaults to None
-        :param epsilon: tolerance for comparing points, defaults to EPSILON
+def get_feature_ids_spatial_poly(
+    origin_layer: QgsVectorLayer,
+    polyline: List[QgsPointXY],
+    request: QgsFeatureRequest = None,
+    epsilon: float = EPSILON,
+):
+    """Queries and orders feature-ids along polyline.
+    Performance-Warning: Spatialindex will be used to order features
 
-        :return: returns ordered feature-id list
+    :param origin_layer: layer where to find and order features
+    :param polyline: layer where to find and order features
+    :param request: request, defaults to None
+    :param epsilon: tolerance for comparing points, defaults to EPSILON
+
+    :return: returns ordered feature-id list
     """
 
     feature_ids = []  # Liste von Fids in der Reihenfolge der polyline
@@ -46,7 +64,6 @@ def get_feature_ids_spatial_poly(origin_layer: QgsVectorLayer, polyline: List[Qg
 
     nid = 1
     for f in origin_layer.getFeatures(request):
-
         # Multi Linien Geometrie kann nicht ausgewertet werden, nehme immer erstes Segment
         seg = get_polyline(f.geometry())
 
@@ -73,7 +90,6 @@ def get_feature_ids_spatial_poly(origin_layer: QgsVectorLayer, polyline: List[Qg
         feature_ids_end = [point_dic[i] for i in ids_end]
 
         for p_id_start in spatial.nearestNeighbor(start_point, 10):
-
             feature_id_start = point_dic[p_id_start]
             if feature_id_start in feature_ids:
                 # bereits ermittelt
@@ -95,17 +111,21 @@ def get_feature_ids_spatial_poly(origin_layer: QgsVectorLayer, polyline: List[Qg
     return feature_ids
 
 
-def get_feature_ids_containing(origin_layer: QgsVectorLayer, polyline: List[QgsPointXY],
-                               request: QgsFeatureRequest = None, epsilon: float = EPSILON):
-    """ Queries and orders feature-ids along polyline.
-        Performance-Warning: Spatialindex will be used to order features
+def get_feature_ids_containing(
+    origin_layer: QgsVectorLayer,
+    polyline: List[QgsPointXY],
+    request: QgsFeatureRequest = None,
+    epsilon: float = EPSILON,
+):
+    """Queries and orders feature-ids along polyline.
+    Performance-Warning: Spatialindex will be used to order features
 
-        :param origin_layer: layer where to find and order features
-        :param polyline: layer where to find and order features
-        :param request: request, defaults to None
-        :param epsilon: tolerance for comparing points, defaults to EPSILON
+    :param origin_layer: layer where to find and order features
+    :param polyline: layer where to find and order features
+    :param request: request, defaults to None
+    :param epsilon: tolerance for comparing points, defaults to EPSILON
 
-        :return: returns ordered feature-id list
+    :return: returns ordered feature-id list
     """
     # prevent recursive import
     from .spatial_line_ends_to_point_v2 import LineEndsToPointSpatialIndexV2
@@ -141,7 +161,6 @@ def get_feature_ids_containing(origin_layer: QgsVectorLayer, polyline: List[QgsP
         return None
 
     for index in range(len(polyline) - 1):
-
         start_point = polyline[index]
         end_point = polyline[index + 1]
         fid = get_fid(start_point, end_point)
@@ -152,10 +171,10 @@ def get_feature_ids_containing(origin_layer: QgsVectorLayer, polyline: List[QgsP
 
 
 def get_intersecting_features(geometry: QgsGeometry, layer: QgsVectorLayer) -> List[QgsFeature]:
-    """ Returns a list from with intersecting features to given geometry
+    """Returns a list from with intersecting features to given geometry
 
-        :param geometry: geometry's coordinates must be in layers crs
-        :param layer: layer where to find feature
+    :param geometry: geometry's coordinates must be in layers crs
+    :param layer: layer where to find feature
     """
     request = QgsFeatureRequest().setFlags(QgsFeatureRequest.ExactIntersect)
     request = request.setFilterRect(QgsRectangle(geometry.boundingBox()))
@@ -167,11 +186,11 @@ def get_intersecting_features(geometry: QgsGeometry, layer: QgsVectorLayer) -> L
 
 
 def get_touching_features(geometry: QgsGeometry, layer: QgsVectorLayer) -> List[QgsFeature]:
-    """ Returns a list of touching features.
-        E.g. polyline start/end touches another feature's geometry.
+    """Returns a list of touching features.
+    E.g. polyline start/end touches another feature's geometry.
 
-        :param geometry: geometry's coordinates must be in layers crs
-        :param layer: layer where to find feature
+    :param geometry: geometry's coordinates must be in layers crs
+    :param layer: layer where to find feature
     """
     # create a feature request with a scaled boundingBox from 'geometry'
     # features must exactly intersect with the bbox
@@ -189,25 +208,24 @@ def get_touching_features(geometry: QgsGeometry, layer: QgsVectorLayer) -> List[
     return features
 
 
-def get_fids_from_poly_line(layer: QgsVectorLayer, poly_line: List[QgsPointXY],
-                            epsilon: float = EPSILON) -> List[int]:
-    """ Returns a sorted feature list with given layer and poly_line.
-        Duplicated ranges between points will be skipped.
-        A possible line is matched, when current vertex index and next vertex are sharing the same line feature id.
+def get_fids_from_poly_line(layer: QgsVectorLayer, poly_line: List[QgsPointXY], epsilon: float = EPSILON) -> List[int]:
+    """Returns a sorted feature list with given layer and poly_line.
+    Duplicated ranges between points will be skipped.
+    A possible line is matched, when current vertex index and next vertex are sharing the same line feature id.
 
-        Point at vertex 10 and point at vertex 11 are on line feature with fid 10.
-        Then feature with id 10 will be added.
+    Point at vertex 10 and point at vertex 11 are on line feature with fid 10.
+    Then feature with id 10 will be added.
 
-        No connection test made here.
+    No connection test made here.
 
-        Example:
-            polyline = [1, 2, 3, 4, 10, 11, 4, 5, 6, 6, 7, 9, 7]
-            out = [1, 2, 3, 4, 5, 6, 7]
-            duplicates and spaces between duplicates ignored
+    Example:
+        polyline = [1, 2, 3, 4, 10, 11, 4, 5, 6, 6, 7, 9, 7]
+        out = [1, 2, 3, 4, 5, 6, 7]
+        duplicates and spaces between duplicates ignored
 
-        :param layer: vector layer (single geometry type)
-        :param poly_line: list of points, likely in dijkstra
-        :param epsilon: epsilon for internal spatial index `LineEndsToPointSpatialIndexV2`
+    :param layer: vector layer (single geometry type)
+    :param poly_line: list of points, likely in dijkstra
+    :param epsilon: epsilon for internal spatial index `LineEndsToPointSpatialIndexV2`
     """
     from .spatial_line_ends_to_point_v2 import LineEndsToPointSpatialIndexV2
 
@@ -237,21 +255,22 @@ def get_fids_from_poly_line(layer: QgsVectorLayer, poly_line: List[QgsPointXY],
     return fids
 
 
-def get_feature_ids_poly(origin_layer: QgsVectorLayer, polyline: List[QgsPointXY],
-                         epsilon: float = EPSILON) -> List[int]:
-    """ requires origin_layer with only line-features under polyline
+def get_feature_ids_poly(
+    origin_layer: QgsVectorLayer, polyline: List[QgsPointXY], epsilon: float = EPSILON
+) -> List[int]:
+    """requires origin_layer with only line-features under polyline
 
-        :param origin_layer: vector layer (LineGeometry)
-        :type origin_layer: QgsVectorLayer
+    :param origin_layer: vector layer (LineGeometry)
+    :type origin_layer: QgsVectorLayer
 
-        :param polyline: list of points
-        :type polyline: List[QgsPointXY]
+    :param polyline: list of points
+    :type polyline: List[QgsPointXY]
 
-        :param epsilon: tolerance for comparing points, defaults to EPSILON
-        :type epsilon: float
+    :param epsilon: tolerance for comparing points, defaults to EPSILON
+    :type epsilon: float
 
-        :return: returns ordered feature-id list
-        :rtype: List[int]
+    :return: returns ordered feature-id list
+    :rtype: List[int]
     """
 
     try:
@@ -274,21 +293,23 @@ def get_feature_ids_poly(origin_layer: QgsVectorLayer, polyline: List[QgsPointXY
     return feature_ids
 
 
-def get_points_from_help_line(geometry: QgsGeometry, main_line_layer: QgsVectorLayer,
-                              reference_line_layer: QgsVectorLayer,
-                              epsilon: float = EPSILON) -> Optional[Tuple[Tuple[int, QgsPointXY],
-                                                                                      Tuple[int, QgsPointXY]]]:
-    """ Finds intersection points from geometry in main and reference layer.
-        The first found intersection point per layer will be used.
-        Returned coordinates will be in main line layer crs.
+def get_points_from_help_line(
+    geometry: QgsGeometry,
+    main_line_layer: QgsVectorLayer,
+    reference_line_layer: QgsVectorLayer,
+    epsilon: float = EPSILON,
+) -> Optional[Tuple[Tuple[int, QgsPointXY], Tuple[int, QgsPointXY]]]:
+    """Finds intersection points from geometry in main and reference layer.
+    The first found intersection point per layer will be used.
+    Returned coordinates will be in main line layer crs.
 
-        :param geometry: geometry, coordinates must be in same crs like main layer
-        :param main_line_layer: main layer
-        :param reference_line_layer: reference layer
-        :param epsilon: epsilon/tolerance
+    :param geometry: geometry, coordinates must be in same crs like main layer
+    :param main_line_layer: main layer
+    :param reference_line_layer: reference layer
+    :param epsilon: epsilon/tolerance
 
-        :returns: main layer intersection point and reference intersection point,
-                  defaults to None
+    :returns: main layer intersection point and reference intersection point,
+              defaults to None
 
     """
 
@@ -317,14 +338,13 @@ def get_points_from_help_line(geometry: QgsGeometry, main_line_layer: QgsVectorL
             break
 
     # reference intersection
-    reference_geometry = transform_geometry(geometry,
-                                            main_line_layer.dataProvider().crs(),
-                                            reference_line_layer.dataProvider().crs())
+    reference_geometry = transform_geometry(
+        geometry, main_line_layer.dataProvider().crs(), reference_line_layer.dataProvider().crs()
+    )
     reference_point = None
     reference_feature = None
 
-    for reference_feature in get_intersecting_features(reference_geometry,
-                                                       reference_line_layer):
+    for reference_feature in get_intersecting_features(reference_geometry, reference_line_layer):
         inter = reference_geometry.intersection(reference_feature.geometry())
 
         # is this a valid intersection?
@@ -348,14 +368,12 @@ def get_points_from_help_line(geometry: QgsGeometry, main_line_layer: QgsVectorL
 
     # both points found
     if reference_point and main_point:
-
         # transform point to main layer crs
-        reference_point = transform_point(reference_point,
-                                          reference_line_layer.dataProvider().crs(),
-                                          main_line_layer.dataProvider().crs())
+        reference_point = transform_point(
+            reference_point, reference_line_layer.dataProvider().crs(), main_line_layer.dataProvider().crs()
+        )
 
-        return (main_feature.id(), main_point), \
-               (reference_feature.id(), reference_point)
+        return (main_feature.id(), main_point), (reference_feature.id(), reference_point)
 
     # minimum one point not found
     return None

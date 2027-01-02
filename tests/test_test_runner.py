@@ -1,12 +1,11 @@
 # SPDX-FileCopyrightText: 2026 Deutsche Telekom Technik GmbH
 # SPDX-License-Identifier: GPL-3.0-only
 
-""" Tests for the standalone QGIS pytest runner. """
+"""Tests for the standalone QGIS pytest runner."""
 
 import runpy
 import shutil
 import sys
-
 from pathlib import Path
 from types import ModuleType
 from typing import List
@@ -16,11 +15,11 @@ import pytest
 
 @pytest.mark.parametrize("exit_code", [0, 1])
 def test_standalone_runner(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, exit_code: int):
-    """ Verify QGIS setup, test selection, import paths, exit status and result cleanup.
+    """Verify QGIS setup, test selection, import paths, exit status and result cleanup.
 
-        :param monkeypatch: fixture for isolating the runner
-        :param tmp_path: temporary folder for the runner copy
-        :param exit_code: pytest status to propagate
+    :param monkeypatch: fixture for isolating the runner
+    :param tmp_path: temporary folder for the runner copy
+    :param exit_code: pytest status to propagate
     """
     # A copy prevents the runner from removing results of the active test run.
     root = tmp_path.resolve() / f"runner_base_{exit_code}"
@@ -37,14 +36,14 @@ def test_standalone_runner(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, exit
     calls = []
 
     def setup_qgis():
-        """ Record QGIS initialization. """
+        """Record QGIS initialization."""
         calls.append("setup")
         return object()
 
     def run_pytest(args: List[str]) -> int:
-        """ Record the test run and return the selected status.
+        """Record the test run and return the selected status.
 
-            :param args: pytest arguments
+        :param args: pytest arguments
         """
         assert args == [f"--rootdir={root}", f"--confcutdir={root}", str(root / "tests")]
         assert sys.path[0] == str(root.parent)

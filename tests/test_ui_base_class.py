@@ -1,18 +1,16 @@
 # -*- coding: utf-8 -*-
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
-import pytest
-
 from pathlib import Path
 
+import pytest
 from qgis.PyQt import sip
 from qgis.PyQt.QtCore import QObject
 from qgis.PyQt.QtWidgets import QTabWidget, QWidget
 
-from .fixtures import plugin_qgis_new_project
-
 from ..ui.base_class import UiModuleBase
 from ..ui.base_tab_widget import TabModuleBase
+from .fixtures import plugin_qgis_new_project
 
 
 def test_get_tab_stops_from_ui_file():
@@ -67,8 +65,8 @@ def tab_module_class():
 @pytest.mark.parametrize("separate_main_widget", [False, True])
 @pytest.mark.parametrize("tab_reference", [0, "test"])
 def test_unload_tab_skips_recursively_unloaded_modules(
-        plugin_qgis_new_project, tab_module_class, separate_main_widget,
-        tab_reference, delete_nested_widgets):
+    plugin_qgis_new_project, tab_module_class, separate_main_widget, tab_reference, delete_nested_widgets
+):
     tabs = TabModuleBase.__new__(TabModuleBase)
     QTabWidget.__init__(tabs)
     page = QWidget()
@@ -104,8 +102,7 @@ def test_unload_tab_skips_recursively_unloaded_modules(
 
 
 @pytest.mark.parametrize("separate_main_widget", [False, True])
-def test_reload_tabs_with_optional_same_named_module(
-        plugin_qgis_new_project, tab_module_class, separate_main_widget):
+def test_reload_tabs_with_optional_same_named_module(plugin_qgis_new_project, tab_module_class, separate_main_widget):
     tabs = TabModuleBase.__new__(TabModuleBase)
     QTabWidget.__init__(tabs)
     tabs.tab_object_names = {}

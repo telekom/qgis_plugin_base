@@ -2,46 +2,44 @@
 # SPDX-FileCopyrightText: 2025 Deutsche Telekom Technik GmbH <f.vonstudsinske@telekom.de>
 # SPDX-License-Identifier: GPL-3.0-only
 import os
-
 from pathlib import Path
+from typing import List, Optional
 
-from qgis.PyQt.QtWidgets import QLabel, QGroupBox
-from qgis.PyQt.QtXml import QDomElement, QDomDocument
-from qgis.PyQt import QtWidgets
 from qgis.core import QgsApplication
+from qgis.PyQt import QtWidgets
+from qgis.PyQt.QtWidgets import QGroupBox, QLabel
+from qgis.PyQt.QtXml import QDomDocument, QDomElement
 
-from typing import Optional, List
-
-from ..constants import STYLE_SHEET_NEUTRAL, STYLE_SHEET_WARNING, STYLE_SHEET_ERROR, STYLE_SHEET_SUCCESS
+from ..constants import STYLE_SHEET_ERROR, STYLE_SHEET_NEUTRAL, STYLE_SHEET_SUCCESS, STYLE_SHEET_WARNING
 
 
 def grp_visibility_changed(group: QGroupBox):
-    """ Hides/Shows all children from group box, depends on check state.
+    """Hides/Shows all children from group box, depends on check state.
 
-        :param group:
+    :param group:
     """
     state = group.isChecked()
     children = group.children()
     if state:
         for child in children:
-            if not hasattr(child, 'show'):
+            if not hasattr(child, "show"):
                 # kann nicht eingeblendet werden, bspw. QLayout
                 continue
             child.show()
     else:
         for child in children:
             # kann nicht ausgeblendet werden, bspw. QLayout
-            if not hasattr(child, 'hide'):
+            if not hasattr(child, "hide"):
                 continue
             child.hide()
 
 
 def set_label_status(label: QLabel, text: str, style: str = STYLE_SHEET_NEUTRAL) -> None:
-    """ sets labels text and css style
+    """sets labels text and css style
 
-        :param label: label where to change text and stylesheet in css
-        :param text: text to set, keep it empty and label will be hidden
-        :param style: css stylesheet, defaults to `_qt_constants.STYLE_SHEET_NEUTRAL`
+    :param label: label where to change text and stylesheet in css
+    :param text: text to set, keep it empty and label will be hidden
+    :param style: css stylesheet, defaults to `_qt_constants.STYLE_SHEET_NEUTRAL`
     """
     try:
         label.setText(text)
@@ -57,38 +55,38 @@ def set_label_status(label: QLabel, text: str, style: str = STYLE_SHEET_NEUTRAL)
 
 
 def set_label_error(label: QLabel, text: str) -> None:
-    """ sets labels text
+    """sets labels text
 
-        :param label: label where to change text and stylesheet in css
-        :param text: text to set, keep it empty and label will be hidden
+    :param label: label where to change text and stylesheet in css
+    :param text: text to set, keep it empty and label will be hidden
     """
     set_label_status(label, text, STYLE_SHEET_ERROR)
 
 
 def set_label_warning(label: QLabel, text: str) -> None:
-    """ sets labels text
+    """sets labels text
 
-        :param label: label where to change text and stylesheet in css
-        :param text: text to set, keep it empty and label will be hidden
+    :param label: label where to change text and stylesheet in css
+    :param text: text to set, keep it empty and label will be hidden
     """
     set_label_status(label, text, STYLE_SHEET_WARNING)
 
 
 def set_label_success(label: QLabel, text: str) -> None:
-    """ sets labels text
+    """sets labels text
 
-        :param label: label where to change text and stylesheet in css
-        :param text: text to set, keep it empty and label will be hidden
+    :param label: label where to change text and stylesheet in css
+    :param text: text to set, keep it empty and label will be hidden
     """
     set_label_status(label, text, STYLE_SHEET_SUCCESS)
 
 
 def get_expected_plugin_path() -> Path:
-    """ Returns the expected plugin path.
-        This git-submodule must be included correctly in the plugin structure.
-        Otherwise, the returned path may not be correct or can fail.
+    """Returns the expected plugin path.
+    This git-submodule must be included correctly in the plugin structure.
+    Otherwise, the returned path may not be correct or can fail.
 
-        <qgis profile>/plugins/python/<plugin folder> {/submodules/base/ui/functions.py}
+    <qgis profile>/plugins/python/<plugin folder> {/submodules/base/ui/functions.py}
 
     """
 
@@ -98,8 +96,8 @@ def get_expected_plugin_path() -> Path:
 
 
 def get_expected_plugin_folder_name() -> Optional[str]:
-    """ Returns the expected QGIS plugin folder name from the file system.
-        The module base submodule has to be placed into <plugin>/submodules/<module_base>.
+    """Returns the expected QGIS plugin folder name from the file system.
+    The module base submodule has to be placed into <plugin>/submodules/<module_base>.
 
     """
     if path := get_expected_plugin_path():
@@ -109,13 +107,13 @@ def get_expected_plugin_folder_name() -> Optional[str]:
 
 
 def get_relative_path(path: Path) -> Optional[str]:
-    """ Returns a relative path inside the plugin from the root folder (e.g. where the plugin.py is.
+    """Returns a relative path inside the plugin from the root folder (e.g. where the plugin.py is.
 
-        .. code-block:: python
+    .. code-block:: python
 
-            path = Path("<qgis profile>/plugins/python/<plugin folder>/modules/animal/roflcopter.py")
-            relative_path = get_relative_path(path)
-            print(relative_path)  # -> "/<plugin folder>/modules/animal/roflcopter.py"
+        path = Path("<qgis profile>/plugins/python/<plugin folder>/modules/animal/roflcopter.py")
+        relative_path = get_relative_path(path)
+        print(relative_path)  # -> "/<plugin folder>/modules/animal/roflcopter.py"
     """
 
     # get the parent directory of the plugin
@@ -128,12 +126,12 @@ def get_relative_path(path: Path) -> Optional[str]:
 
 
 def get_python_plugins_paths() -> List[Path]:
-    """ Returns a list of python plugin paths.
-        The returned list is empty if the QgsApplication instance is missing.
-        First value in list (index 0) points to the user profile directory,
-        the second value to the core plugin path and all other values are the existing
-        paths from the QGIS environment variable QGIS_PLUGINPATH.
-        Paths from the QGIS_PLUGINPATH environment variable will only be added and not checked.
+    """Returns a list of python plugin paths.
+    The returned list is empty if the QgsApplication instance is missing.
+    First value in list (index 0) points to the user profile directory,
+    the second value to the core plugin path and all other values are the existing
+    paths from the QGIS environment variable QGIS_PLUGINPATH.
+    Paths from the QGIS_PLUGINPATH environment variable will only be added and not checked.
     """
     if QgsApplication.instance() is None:
         # no instance active, empty list
@@ -141,8 +139,8 @@ def get_python_plugins_paths() -> List[Path]:
 
     # base paths for qgis plugins
     paths = [
-        Path(QgsApplication.qgisSettingsDirPath()) / 'python' / 'plugins',
-        Path(QgsApplication.prefixPath()) / 'python' / 'plugins'
+        Path(QgsApplication.qgisSettingsDirPath()) / "python" / "plugins",
+        Path(QgsApplication.prefixPath()) / "python" / "plugins",
     ]
 
     # get the paths from the environment variable
@@ -154,7 +152,7 @@ def get_python_plugins_paths() -> List[Path]:
 
 
 def is_installed_in_qgis_plugin_folder() -> bool:
-    """ Is this plugin in the QGIS plugin folder (qgis plugins, user profile plugins or plugin paths) """
+    """Is this plugin in the QGIS plugin folder (qgis plugins, user profile plugins or plugin paths)"""
     # parent directory of this plugin
     root = get_expected_plugin_path().parent
 
@@ -163,8 +161,7 @@ def is_installed_in_qgis_plugin_folder() -> bool:
 
 
 def get_ui_class(ui_file: str | Path) -> type[QtWidgets.QWidget] | None:
-    """ Returns the first available widget within the UI file.
-    """
+    """Returns the first available widget within the UI file."""
     # read the UI file
     document = QDomDocument()
     document.setContent(Path(ui_file).read_bytes(), False)
